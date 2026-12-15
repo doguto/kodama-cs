@@ -1,6 +1,5 @@
 namespace Kodama
 {
-    // 定義ファイル上の位置
     public readonly struct Location
     {
         // 定義ファイルの名前. ファイルを読まずに作った位置では null
@@ -15,7 +14,6 @@ namespace Kodama
             Column = column;
         }
 
-        // "file:line:column"
         public override string ToString()
         {
             var position = Line + ":" + Column;

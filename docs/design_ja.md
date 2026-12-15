@@ -1,0 +1,502 @@
+# 設計
+
+日本語のみ.
+
+kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](https://github.com/doguto/kodama/blob/main/docs/design_ja.md)）を前提に、C# と Unity で変わる部分を中心に記載.
+
+## 目的と前提
+
+- Unity のゲーム AI と、インゲームのフロー（チュートリアル・イベント進行など）の記述に使う Behavior Tree
+- C++ 版と同じ定義ファイル（XML）・同じ意味論. strand の先端から再開、1 tick に Action は1つ、条件は式の中で呼ぶ
+- 対象は Unity のみ（6000.0 LTS 以上・C# 9・API 互換性 .NET Standard 2.1）. Unity 以外での利用は想定せず、そのための抽象化も持たない
+- tick はメインスレッドのみ
+- 1 tick 中のヒープ確保ゼロ（GC Alloc 0 B/tick）. Mono・IL2CPP の両方で
+- 多数のエージェントが出入りする前提. 個体の生成（Instantiate）を安く、構築の重い処理は種類ごとに1回
+
+### C++ 版との違いの要点
+
+| 項目 | C++ | C# |
+| --- | --- | --- |
+| 構築の単位 | `build` 1回で `Tree` 1本 | `TreeTemplate` を種類ごとに1回作り、個体ごとに `Instantiate` |
+| ポートの宣言 | `In<T> x{this, "x"}` | `[Port] In<T> x;`（Source Generator がスキーマと `Bind` を生成） |
+| ポートの実体 | スロットへのポインタ | `struct In<T>`. 中身は `Slot<T>` への参照1つ |
+| 個体ごとの依存 | ファクトリーのクロージャ | `[Inject]`. `Instantiate` 時に1回解決 |
+| 葉のアクションの基底 | `Action` | `ActionNode`（`System.Action` との衝突を避ける） |
+| 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えはテスト用の内部 API のみ）. `double` 秒. 期限の比較は整数のナノ秒 |
+| スレッド | 他スレッドから `post`・`wake` | メインスレッドのみ |
+| async | なし | Awaitable（本体）・UniTask（あるときだけ） |
+
+### C++ 版から外すもの
+
+ロボット（ROS 2 の制御ループ）のための機能で、Unity では使わないもの.
+
+| C++ | 外す理由 |
+| --- | --- |
+| `Tree::post` / `Inbox`（他スレッドからのロックなしの書き込み） | Unity ではメインスレッドから `Blackboard.Set` すれば足りる |
+| `Tree::sleep` / `wake` | Unity は `Update` から tick する |
+| 時計の差し替え（`set_clock`）の公開 API | 時刻は Unity の `Time` で決まる. テストだけが内部 API で差し替える |
+| `kodama_check_trees`（組み込みの葉だけを知る検査） | Importer とビルド前検査が、登録済みノードまで含めて検査する |
+
+## 全体像
+
+```mermaid
+flowchart LR
+  subgraph editor["Unity Editor"]
+    xml["*.kodama.xml"] --> importer["Importer<br/>解析・検査"]
+    importer -- "file:line:column" --> console[Console]
+    importer --> asset[("KodamaTreeAsset")]
+  end
+  subgraph compile["C# コンパイル"]
+    code["[KodamaNode] partial class"] --> gen["Source Generator"]
+    gen --> generated["ポートのスキーマ・Bind・登録"]
+  end
+  subgraph player["実行時"]
+    asset --> template["TreeTemplate<br/>種類ごとに1回・共有"]
+    generated --> template
+    template -- "Instantiate(blackboard, injections)" --> tree["Tree<br/>個体ごと"]
+    runner["KodamaRunner / KodamaTickGroup"] -- "Tick()" --> tree
+  end
+```
+
+## アセンブリ構成
+
+| アセンブリ | 依存 | 有効になる条件 | 内容 |
+| --- | --- | --- | --- |
+| `Kodama` | UnityEngine | 常に | 実行系・ビルダー・`TreeTemplate`・`KodamaTreeAsset`・`KodamaRunner`・`KodamaTickGroup`・Awaitable 版の async |
+| `Kodama.Editor` | `Kodama`・UnityEditor | Editor のみ | Importer・ビルド前検査・XSD の書き出し・実行中のツリーの表示 |
+| `Kodama.UniTask` | `Kodama`・`UniTask` | UniTask があるとき | UniTask 版の async |
+| `Kodama.SourceGenerator` | Roslyn 4.3（`netstandard2.0`. Unity の要件） | `Kodama` を参照するアセンブリ | ポートのスキーマ・`Bind`・`[Inject]`・登録コード・診断 |
+
+`Kodama.UniTask` は asmdef の `versionDefines` と `defineConstraints` で、UniTask があるときだけコンパイルする.
+
+```json
+{
+  "name": "Kodama.UniTask",
+  "references": ["Kodama", "UniTask"],
+  "defineConstraints": ["KODAMA_UNITASK"],
+  "versionDefines": [
+    { "name": "com.cysharp.unitask", "expression": "2.0.0", "define": "KODAMA_UNITASK" }
+  ]
+}
+```
+
+- UPM で UniTask が入っていれば `KODAMA_UNITASK` が定義され、なければアセンブリごとコンパイルされない（存在しない参照でもエラーにならない）
+- `versionDefines` はパッケージにしか効かない. UniTask を `.unitypackage` で Assets に入れた場合は、Scripting Define Symbols に `KODAMA_UNITASK` を手で追加
+- Awaitable は Unity 6 に標準であるので、本体に入れる
+- Source Generator の DLL は `Kodama` の asmdef の下に置き、`Kodama` を参照するアセンブリにだけ効かせる. async の基底クラスを継承するユーザーのアセンブリも `Kodama` を参照するので、同じく生成される
+
+## 構築と実行
+
+C++ 版は「起動時に1回 build、ツリーは1本」が前提. ゲームでは同じツリーの個体が多数出入りするため、構築を3段階に分け、重い処理を種類ごとに1回にする.
+
+| 段階 | いつ | 処理 | 結果 |
+| --- | --- | --- | --- |
+| 1. 検査 | Editor の読み込み時・ビルド前 | XML の解析・Analyzer. 誤りを位置付きで出し切る | `KodamaTreeAsset`（中身はテキスト） |
+| 2. Template | ツリーの種類ごとに1回. `KodamaBuilder.Build` の初回 | 解析 → Analyzer → Optimizer → 平坦化. スロット配置・リテラルの変換・式の型付き AST・ファクトリーを確定 | `TreeTemplate`. 不変で、全個体で共有 |
+| 3. Instantiate | 個体ごと | `Slot[]` とノードを生成し、ポートを番号で結ぶ. 名前の検索・文字列の操作なし | `Tree` |
+
+```csharp
+public sealed class EnemySpawner : MonoBehaviour
+{
+    [SerializeField] KodamaTreeAsset enemyAsset;   // Enemy.kodama.xml をインスペクターでドラッグ
+    TreeTemplate template;
+
+    // その場で構築してキャッシュ. 先に作りたければロード中などに呼ぶ
+    void Awake() => template = KodamaBuilder.Build(enemyAsset, "Enemy");
+
+    // 個体ごと. injections は [Inject] に渡すもの
+    Tree Spawn(Blackboard blackboard, InjectTable injections) => template.Instantiate(blackboard, injections);
+}
+```
+
+- 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[Inject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
+- キャッシュのキーは「入口のアセット・ツリーの id・登録されているノードの版（`NodeRegistry` の版）」の組. ホットリロードではキャッシュを捨てて作り直す
+- 構築を非同期・フレーム分割にしたくなるほど重いツリーが出てきたら `BuildAsync` を検討
+
+### Template を Blackboard から独立させる
+
+- キーの型は定義ファイルだけから決める（ポート・`<Variable>`・スクリプトの代入から推論）. C++ 版のように既存の Blackboard の型を推論の入力にしない
+- 外から渡した Blackboard との型の食い違いは、`Instantiate` 時に検査してエラー
+- これにより、同じ Template をどの個体・どの Blackboard でも使える
+
+### Blackboard
+
+- Template のスロット配置（キー → 番号）に従い、個体ごとに `Slot[]` を確保. 名前での検索は構築時と `Blackboard.Set/Get`（tick の外）のみ
+- 複数の個体で共有するデータ（分隊の目標など）は Blackboard では共有しない. 共有データを持つコンポーネントを `[Inject]` し、ノードがそこを読み書きする
+
+### 式とスクリプト
+
+Template には型付き AST を持たせ、`Instantiate` でその個体のスロットを結んだ実行用の式の木を作る（複製）.
+
+- tick のコストは C++ と同じ（スロットへの参照を1回たどるだけ）. 代わりに `Instantiate` で式のノード数だけ確保する
+- 式を全個体で共有し、評価時に `Slot[]` を番号で引く方式は採らない. tick ごとに参照が1段増えるうえ、式の中の Condition の呼び出しはポートと `[Inject]` を持つ個体ごとのオブジェクトなので、どのみち式の一部は個体ごとに作る必要がある
+
+### 再利用
+
+- `Tree.Reset()` で作り直さずに最初から. オブジェクトプールで個体を使い回す場合に使う
+- 構築済みの Template をインポート時に直列化して、実行時の解析を省く案は保留. Template をキャッシュすれば解析は種類ごとに1回で済み、ノードの C# を変えるたびに直列化した結果が無効になる複雑さに見合わない. 計測で必要になれば再検討
+
+## Source Generator
+
+C# のフィールド初期化子では `this` を参照できず、C++ の `In<T> x{this, "x"}` は書けない. そのため、属性を付けたフィールドから Source Generator がコードを生成する.
+
+| する | しない |
+| --- | --- |
+| `[Port]` からポートのスキーマ（静的）と `Bind` を生成 | XML の読み込み |
+| `[Inject]` の解決を `Bind` に生成 | ツリーのコード生成 |
+| `[KodamaNode]` から登録コードを生成 | |
+| 診断: `partial` でない・基底クラスが違う・`Out` に既定値・ノード名の重複・`Bind` の手書き | |
+
+### 生成するコード
+
+```csharp
+[KodamaNode("MoveTo")]
+public sealed partial class MoveTo : ActionNode
+{
+    [Port] In<Vector3> target;
+    [Port(Default = 3.5f)] In<float> speed;
+    [Port] Out<bool> arrived;
+    [Inject] NavMeshAgent nav;
+    // ...
+}
+```
+
+```csharp
+partial class MoveTo
+{
+    // 登録・Editor での検査はこれを読む. ユーザーのクラスを作らずにポートが分かる
+    internal static readonly PortSchema[] KodamaPorts =
+    {
+        PortSchema.In<Vector3>("target"),
+        PortSchema.In<float>("speed", 3.5f),
+        PortSchema.Out<bool>("arrived"),
+    };
+
+    // Instantiate 時に1回呼ばれる
+    protected override void Bind(in PortBinder ports, InjectTable injections)
+    {
+        target = ports.In<Vector3>(0);
+        speed = ports.In<float>(1);
+        arrived = ports.Out<bool>(2);
+        nav = injections.Require<NavMeshAgent>("MoveTo", "nav");   // 型で引く. 無ければノード名・フィールド名付きのエラー
+    }
+}
+
+// アセンブリごとの登録コード. Unity では起動時（RuntimeInitializeOnLoadMethod・InitializeOnLoadMethod）に NodeRegistry へ追加
+NodeRegistry.Add("MoveTo", NodeCategory.Action, MoveTo.KodamaPorts, static () => new MoveTo());
+```
+
+- ポート名の既定はフィールド名. `[Port("name")]` で変更
+- 既定値は属性に書ける定数のみ. それ以外（`Vector3` など）は文字列で書き、組み込みのパーサで変換. 組み込みは数値・`bool`・`string`・`Vector2`・`Vector3`・`Vector4`・`Quaternion`・`Color`. それ以外の型を使うときだけパーサを登録
+- ポートのスキーマが静的なので、登録時にインスタンスを作らない. コンストラクタで Unity の API に触るクラスでも、Editor の検査で安全
+- `In<T>` / `Out<T>` は struct. フィールドから `Slot<T>` を1回たどるだけで値に届き、個体あたりのオブジェクト数も減る
+- 実行系が知るのは生成された `KodamaPorts` と `Bind` のみ. テスト用のノードも `[KodamaNode]` で書き、生成コードを使う
+
+### `[Inject]`: 個体ごとの依存
+
+ゲーム AI のノードは「この個体の NavMeshAgent」のような個体ごとの依存を必ず持つ. C++ 版のようにファクトリーのクロージャで渡す方式は、Template を全個体で共有する設計と合わない.
+
+- 渡すものは利用者が明示的に登録する. 持ち主の GameObject から `GetComponent` で暗黙に集める方式は採らない（分隊の共有データのように持ち主に付いていないもの・ScriptableObject・普通の C# のクラスを渡せず、何が渡るかもコードから読めないため）
+
+```csharp
+var injections = new InjectTable()
+    .Add(GetComponent<NavMeshAgent>())
+    .Add(transform)
+    .Add(squad);   // 分隊のコンポーネントでも、普通のクラスでもよい
+
+var tree = template.Instantiate(blackboard, injections);
+```
+
+- `InjectTable` は型 → 値の表を持つだけの具体的なクラス（インターフェースによる抽象化はしない）. `[Inject]` のフィールドは型で引き、生成した `Bind` が `Instantiate` 時に1回だけ解決. tick 中の追加コストなし、リフレクションなし
+- 見つからなければ `Instantiate` で「ノード名・フィールド名・型」付きのエラー
+- `KodamaRunner` はインスペクターに渡すオブジェクトの一覧を持ち、コンポーネント・ScriptableObject をドラッグで登録. コードから追加する口も用意
+- DI コンテナ（VContainer など）とつなぐ場合も、そこから `InjectTable` に詰める. 専用の対応は持たない
+- Blackboard に参照を入れる方式（`In<NavMeshAgent>` に `{nav}`）も使えるが、XML に書く配線が増える
+
+### XML を Source Generator で読まない理由
+
+- Unity では XML を Source Generator に届ける条件（`<名前>.<アナライザー名>.additionalfile`）が特殊で、届かないという報告もあり不安定
+- ツリーをコードにするとホットリロードができない
+- C++ 版でもツリーのコード生成は tick 性能に差がなく不採用
+- XML の検査は Importer で完全にできる. 実行時のノードの型が分かるので検査範囲も広い
+- XML のキー名を C# の定数として使いたくなったら、Source Generator ではなく Importer が `.cs` を書き出す
+
+## ノードの API
+
+| | `ActionNode` | `SyncAction` | `Condition` | `Decorator` / `Control` |
+| --- | --- | --- | --- | --- |
+| 記述場所 | XML の要素 | XML の要素 | `If`・`While` などの式の中 | XML の要素（子1つ / 1つ以上） |
+| フック | `OnStart`・`OnTick`・`OnHalt` | `Tick()` | `Evaluate()` | `Tick`・`Next`・`Halt`・`Check` |
+| Running | 返せる | 返さない | 返さない | 子を積む・留まる |
+| 1 tick に1つの制限 | 対象 | 対象外 | 対象外 | 対象外 |
+
+Unity では 1 tick がおおむね1フレームなので、「Action の切り替えは1フレームに1回」.
+
+### 例
+
+```xml
+<Tree id="Enemy">
+  <Fallback>
+    <While if="CanSee(target: {player}, range: 15.0)">
+      <Sequence>
+        <MoveTo target="{player_pos}" speed="5.0" arrived="{arrived}"/>
+        <Attack damage="10"/>
+      </Sequence>
+    </While>
+    <Patrol route="{route}"/>
+  </Fallback>
+</Tree>
+```
+
+```csharp
+[KodamaNode("MoveTo")]
+public sealed partial class MoveTo : ActionNode
+{
+    [Port] In<Vector3> target;
+    [Port(Default = 3.5f)] In<float> speed;
+    [Port] Out<bool> arrived;
+    [Inject] NavMeshAgent nav;
+
+    protected override void OnStart()
+    {
+        nav.speed = speed.Value;
+        nav.SetDestination(target.Value);
+        arrived.Set(false);
+    }
+
+    protected override Status OnTick()
+    {
+        if (nav.pathPending || nav.remainingDistance > nav.stoppingDistance) return Status.Running;
+        arrived.Set(true);
+        return Status.Success;
+    }
+
+    // Running 中に外から中断されたときだけ呼ばれる
+    protected override void OnHalt() => nav.ResetPath();
+}
+
+// すぐ終わる葉. 同じ tick の中で続けて実行される
+[KodamaNode("PickNearestEnemy")]
+public sealed partial class PickNearestEnemy : SyncAction
+{
+    [Port] Out<Transform> result;
+    [Inject] EnemySensor sensor;
+
+    protected override Status Tick()
+    {
+        var nearest = sensor.Nearest();
+        if (nearest == null) return Status.Failure;
+        result.Set(nearest);
+        return Status.Success;
+    }
+}
+
+// 式の中で呼ぶ. 副作用を持たせない（Optimizer が畳み込むため）
+[KodamaNode("CanSee")]
+public sealed partial class CanSee : Condition
+{
+    [Port] In<Transform> target;
+    [Port] In<float> range;
+    [Inject] Transform self;
+
+    public override bool Evaluate()
+        => (target.Value.position - self.position).sqrMagnitude < range.Value * range.Value;
+}
+
+// 終わってから seconds 秒は入り直さない
+[KodamaNode("Cooldown")]
+public sealed partial class Cooldown : Decorator
+{
+    [Port] In<double> seconds;
+    double readyAt;
+
+    protected override NodeResult Tick() => Context.Now < readyAt ? Done(Status.Failure) : EnterChild();
+
+    protected override NodeResult Next(Status child)
+    {
+        readyAt = Context.Now + seconds.Value;
+        return Done(child);
+    }
+}
+
+// 子をランダムな順で試し、最初に Success した子で終わる
+[KodamaNode("RandomFallback")]
+public sealed partial class RandomFallback : Control
+{
+    int[] order;   // Initialize で確保. tick 中に確保しない
+    int cursor;
+
+    protected override void Initialize() => order = new int[ChildCount];
+
+    protected override NodeResult Tick()
+    {
+        Shuffle(order);
+        cursor = 0;
+        return EnterChild(order[cursor]);
+    }
+
+    protected override NodeResult Next(Status child)
+    {
+        if (child == Status.Success || ++cursor == order.Length) return Done(child);
+        return EnterChild(order[cursor]);
+    }
+}
+```
+
+## async
+
+BT の tick は毎 tick 状態を聞きに行く方式、async は終わったら知らせてくる方式. 境界は「開始する・終わったか聞く・キャンセルする」に落とす.
+
+### 層の分け方
+
+- `Kodama` の `AsyncActionBase`（`ActionNode` の派生）が、世代番号・キャンセル・例外の投げ直しを持つ
+- その上に、タスクの開始と完了の確認だけを実装する薄い基底クラスを置く. 両方入っていても紛れないよう名前を分ける
+
+| 基底クラス | アセンブリ | `RunAsync` の戻り値 |
+| --- | --- | --- |
+| `AwaitableActionNode` | `Kodama` | `Awaitable<Status>` |
+| `UniTaskActionNode` | `Kodama.UniTask` | `UniTask<Status>` |
+
+```csharp
+[KodamaNode("PlayCutscene")]
+public sealed partial class PlayCutscene : UniTaskActionNode
+{
+    [Port] In<string> clip;
+    [Inject] CutscenePlayer player;
+
+    protected override async UniTask<Status> RunAsync(CancellationToken cancellation)
+    {
+        await player.Play(clip.Value, cancellation);
+        return Status.Success;
+    }
+}
+```
+
+| フック | 動作 |
+| --- | --- |
+| `OnStart` | `RunAsync` を開始 |
+| `OnTick` | 終わっていなければ Running、終わっていればその Status |
+| `OnHalt` | キャンセルを要求（完了は待たない） |
+
+### 規則
+
+| 項目 | 規則 | 理由 |
+| --- | --- | --- |
+| 継続の実行場所 | 継続ではツリーに触らない. 完了は次の tick で拾う | 実行順を決定的に. 代わりに最大1フレーム遅れる |
+| `Out` への書き込み | 結果は `RunAsync` の戻り値で返し、tick の中で書く. 継続からの `Out.Set` は禁止 | tick の外で値が変わると条件の評価順が崩れる |
+| halt と古いタスク | halt はキャンセルを投げるだけ. 巻き戻り中に同じノードが再び開始したら、世代番号で古い完了を無視 | halt は同期で、片付けを await できない |
+| 例外 | 例外で終わったタスクは tick で投げ直す（`Tick()` の外へ）. halt による `OperationCanceledException` は捨てる | C++ 版と同じく、例外は握りつぶさない |
+| GC | UniTask・Awaitable とも状態機械をプールするので、ウォームアップ後はほぼゼロ. `CancellationTokenSource` はキャンセルしたときだけ作り直す（.NET Standard 2.1 に `TryReset` がない） | 毎 tick の経路では確保しない. 開始ごとはゼロにならない |
+
+### ツリー自体を await
+
+インゲームのフロー用に、ゲーム側の async コードからツリーを流して待てるようにする.
+
+```csharp
+var status = await tutorial.RunAsync(cancellation);          // Awaitable<Status>. 毎フレーム tick し、終わった Status を返す
+var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
+```
+
+### async にしないもの
+
+- イベント待ち: `WaitUntil` は毎フレームのポーリングで確保も増える. 組み込みの `<WaitSignal name="door_opened"/>` と `tree.Signal("door_opened")` を使う
+- Condition: 式は同期のみ
+
+## セーブ／ロード
+
+ライブラリは実行状態の保存・復元を持たない. 使う側が `Blackboard.Get` / `Set` で必要な値を読み書きして保存する.
+
+- 実行位置（strand）・各ノードの内部状態は保存しない. ロード後はツリーを根からやり直す
+- フローの進み具合は Blackboard のキー（`<Variable name="tutorial_step">` など）に持たせ、終わった段階は `If` で飛ばすように書く
+- 実行位置まで保存しない理由: 全ノードに保存・復元を持たせると実装と tick の両方が重くなり、async で書いた Action は保存できず、アップデートで XML が変わると保存した実行位置が新しいツリーと合わなくなるため
+
+## Unity 連携
+
+### KodamaTreeAsset
+
+`Assets/` に置いた `.kodama.xml` を Importer が読み込んで作る ScriptableObject. Unity から見た XML ファイルで、インスペクターで参照でき、Player ビルドに含まれる.
+
+| 中身 | 用途 |
+| --- | --- |
+| XML のテキストとファイルパス | Template の構築. エラーの `file:line:column` |
+| 定義するツリーの id の一覧 | id からアセットを引く・重複の検査 |
+| SubTree で呼ぶ他の `KodamaTreeAsset` への参照 | Importer が読み込み時に解決して記録. `Build` は入口のアセットからたどって集めるので、利用者が依存するファイルを並べる必要はない |
+
+ツリーの id はプロジェクト全体で一意. `<SubTree id="Chase"/>` は、どのファイルで定義された `Chase` でも id だけで呼べる. 重複は Importer がエラーにする. C++ 版の「渡したファイルの集まりの中で id は一意」に対応し、集まりがプロジェクト全体になる.
+
+### 定義ファイルの読み込み
+
+- 判定は拡張子のみ. `.kodama.xml` で終わるファイルだけが `KodamaTreeAsset` になり、普通の `.xml` は Unity 標準の TextAsset のまま
+- 複合拡張子 `kodama.xml` 専用の `ScriptedImporter` を既定にする. 末尾が `.xml` なので、外部エディタでは XML として色付け・整形が効く
+- `.xml` は「既定ではないが選べる拡張子」として登録. 普通の `.xml` を定義ファイルとして使う場合のみ、インスペクターの Importer の選択で手動で切り替える
+
+```csharp
+[ScriptedImporter(1, new[] { "kodama.xml" }, new[] { "xml" })]
+public sealed class KodamaTreeImporter : ScriptedImporter { ... }
+```
+
+- 読み込み時に解析と Analyzer で検査し、エラーは `file:line:column` 付きで Console へ. 登録済みノードのポートはスキーマ（静的）から読むので、ユーザーのクラスを作らずに検査できる
+- ノードの C# を変えたら定義ファイルを検査し直す. ポートのスキーマのハッシュを `AssetDatabase.RegisterCustomDependency` で更新し、Importer は `ctx.DependsOnCustomDependency` で依存
+- `IPreprocessBuildWithReport` で全定義ファイルを検査し、エラーがあれば Player のビルドを失敗させる
+- `KodamaRunner`: 入口のアセットとツリーの id を指定. Template はキャッシュから取り、インスペクターで登録したオブジェクトを `InjectTable` に詰めて `Instantiate`
+- `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. 将来は1フレームに tick する数の上限（時間分割）も
+- 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
+- 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. ツリーの設定（Runner のインスペクター）で選ぶ. 一時停止は timeScale か tick を止めることで表す
+- Edit Mode のテストでは `Time` が進まないので、テストだけが内部 API（`InternalsVisibleTo`）で時計を差し替える
+- ホットリロード: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
+
+### 開発フロー
+
+```mermaid
+flowchart LR
+  edit["外部エディタで<br/>*.kodama.xml を編集・保存"] --> refresh["Unity に戻ると<br/>変更を検知して読み込み直す"]
+  refresh --> check{"検査"}
+  check -- "誤り" --> console["Console に file:line:column<br/>Play 中なら前のツリーのまま"]
+  check -- "OK" --> reload["Play 中なら Template を作り直し<br/>各 Runner が Instantiate し直す"]
+  reload --> observe["動かしたまま挙動を確認"]
+  observe --> edit
+```
+
+- XML のみの変更: Play を止めずに試せる. Unity は既定でウィンドウにフォーカスが戻ったときに変更を検知
+- 差し替え後、Blackboard（位置・HP・目標など）は引き継ぐ. 実行位置は根からやり直し、実行中だった Action には `OnHalt`. 構造が変わったツリーの「同じ位置」は一般には決められないため
+- ノードの C# の変更: Unity の再コンパイル（Play 中なら停止）. ポートのスキーマが変わったら、それを使う定義ファイルを自動で検査し直し、XML 側の不一致を Play 前に Console に出す
+
+### 編集と観察の支援
+
+- XSD の書き出し: 登録されているノードとポートから XML スキーマを生成し、Rider・VS Code で要素名・属性名の補完と検査を効かせる. XML を手で書く前提なので優先度は高い
+- 実行中のツリーの表示: 選んだ個体のツリーを表示し、Running・Success・Failure を色で示す読み取り専用のウィンドウ. 最適化で変わったノードと XML の位置の対応が必要なため、各実行時ノードに元の位置を保持させる（Editor・Development Build のみ）
+
+## IL2CPP と GC
+
+| 制約 | 対応 |
+| --- | --- |
+| リフレクションで使う型はストリッピングで消える | ノードの生成はファクトリーのデリゲート、ポートと `[Inject]` は生成コード. `link.xml` 不要に |
+| `MakeGenericType` などで実行時に作るジェネリック型は AOT で用意されない | `Slot<T>` の生成はポートのスキーマ（`PortSchema.In<T>`）のジェネリックなメソッドに任せる. `<Variable>` の型は `long`・`double`・`bool`・`string` に固定 |
+| ジェネリックな virtual メソッドは遅い | 毎 tick の経路に置かない |
+| JIT がない（`Expression.Compile` はインタプリタ） | スクリプトは型の決まった式の木（`sealed` な派生クラス）にコンパイル. C++ と同じ方式 |
+| null チェック・境界チェックが生成される | 毎 tick の経路に `Il2CppSetOption` で無効化を指定 |
+| `System.Xml` は重い | 使わない. XML パーサは C++ 版から移植 |
+
+tick 中はボックス化・クロージャ・構造体でない列挙子の `foreach`・LINQ・文字列結合を使わない. テストで `Assert.That(() => tree.Tick(), Is.Not.AllocatingGCMemory())`（Unity Test Framework の制約）を確認.
+
+## テスト
+
+テストは Unity Test Framework で書く. Source Generator のみ Roslyn 上の単体テスト（`dotnet test`）.
+
+| 種類 | 実行場所 | 内容 |
+| --- | --- | --- |
+| 実行系・ビルダーの単体テスト | Edit Mode | C++ の `test/` を移植 |
+| 適合テスト | C++（ctest）と Edit Mode | 同じ XML から同じイベント列が出ること |
+| ファジング | Edit Mode | 最適化なし・ありでイベント列が一致すること |
+| GC | Edit Mode | tick の確保が 0（`Is.Not.AllocatingGCMemory()`） |
+| async | Play Mode | halt・再開始・例外・GC. UniTask 版は UniTask を入れたテスト用プロジェクトで |
+| Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・ホットリロード・`[Inject]` |
+| IL2CPP | Player ビルド | ストリッピング High で全組み込みノードと生成コードが動くこと |
+| Source Generator | `dotnet test` | 生成コードと診断 |
+
+- リポジトリにテスト用の Unity プロジェクト（`Sandbox/`）を置き、パッケージを `file:` で参照して `testables` に登録
+- CI は GameCI. Unity のライセンスを GitHub の Secret に登録する
+
+## 配布
+
+UPM の git URL（`https://github.com/doguto/kodama-cs.git?path=Packages/com.doguto.kodama`）. Source Generator の DLL はビルドしてパッケージに含めるので、リリースの手順に DLL の更新を入れる.

@@ -9,7 +9,7 @@
 | # | PR | 内容 | 依存 | レビューで見るところ |
 | --- | --- | --- | --- | --- |
 | 1 | リポジトリの骨組み | UPM パッケージ（`package.json`・asmdef 3つ）、テスト用の Unity プロジェクト `Sandbox/`（`testables`）、Source Generator の csproj、CI（GameCI・`dotnet test`） | なし | asmdef の依存、`Kodama.UniTask` の有効化の条件. CI には Unity のライセンスの Secret の登録が必要 |
-| 2-1 | Status とエラー | `Status`・`Location`・`KodamaBuildException`. テストの asmdef（`Kodama.Tests.Editor`） | 1 | エラーメッセージの形（`file:line:column: ...`）、テストの asmdef |
+| 2-1 | Status とエラー | `Status`・`Location`・`KodamaBuildException`. テストの asmdef（`Kodama.Tests.Editor`） | 1 | エラーメッセージの形（`file:line:column: ...`. テストは 7 以降の誤りを報告するテストで）、テストの asmdef |
 | 2-2 | スロット | `Slot<T>`（値と版番号）・`SlotType`（型ごとの生成・代入） | 2-1 | ボックス化しないこと、`MakeGenericType` を使わないこと |
 | 2-3 | リテラルの読み取り | 数値・`bool`・`string`・`Vector2` / `3` / `4`・`Quaternion`・`Color`. それ以外の型の登録 | 2-2 | 書き方（`1,2,3` など）、`InvariantCulture`、読めないときのエラー |
 | 2-4 | Blackboard | スロット配置（キー → 番号と型）・個体ごとの `Slot[]`・名前での `Get` / `Set`・型の検査 | 2-2 | 配置は共有、`Slot[]` は個体ごと |

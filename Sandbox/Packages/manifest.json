@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "com.doguto.kodama": "file:../../Packages/com.doguto.kodama",
+    "com.unity.test-framework": "1.4.5"
+  },
+  "testables": [
+    "com.doguto.kodama"
+  ]
+}

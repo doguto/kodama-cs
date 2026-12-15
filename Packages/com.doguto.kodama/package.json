@@ -1,0 +1,13 @@
+{
+  "name": "com.doguto.kodama",
+  "version": "0.1.0",
+  "displayName": "Kodama",
+  "description": "Behavior tree for Unity, ported from kodama (C++). Trees are written in XML (*.kodama.xml).",
+  "unity": "6000.0",
+  "license": "MIT",
+  "author": {
+    "name": "doguto",
+    "url": "https://github.com/doguto/kodama-cs"
+  },
+  "keywords": ["behavior tree", "behaviour tree", "ai"]
+}

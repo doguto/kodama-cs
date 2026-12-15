@@ -1,0 +1,20 @@
+{
+    "name": "Kodama.UniTask",
+    "rootNamespace": "Kodama",
+    "references": ["Kodama", "UniTask"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": ["KODAMA_UNITASK"],
+    "versionDefines": [
+        {
+            "name": "com.cysharp.unitask",
+            "expression": "2.0.0",
+            "define": "KODAMA_UNITASK"
+        }
+    ],
+    "noEngineReferences": false
+}

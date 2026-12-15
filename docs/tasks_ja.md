@@ -56,7 +56,7 @@ XML なしで、手で組んだツリーでテストする.
 | # | PR | 内容 | 依存 |
 | --- | --- | --- | --- |
 | 21 | async（Awaitable） | `AsyncActionBase`・`AwaitableActionNode`・`tree.RunAsync()` | 19 |
-| 22 | async（UniTask） | `Kodama.UniTask`・`UniTaskActionNode`・`RunUniTaskAsync()` | 21 |
+| 22 | async（UniTask） | `Kodama.UniTask`・`UniTaskActionNode`・`RunUniTaskAsync()`. CI は UniTask なし・ありの2通りで Unity のテストを回す（ありは CI の中で `Sandbox/Packages/manifest.json` に UniTask を追記. VContainer と同じ方式） | 21 |
 | 23 | IL2CPP の検証 | ストリッピング High の Player ビルド・`Il2CppSetOption`・ベンチ | 20 |
 | 24 | XSD の書き出し | 登録されているノードとポートから XML スキーマを生成 | 18 |
 | 25 | 実行中のツリーの表示 | 読み取り専用のウィンドウ | 20 |

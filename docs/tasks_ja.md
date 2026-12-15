@@ -8,7 +8,7 @@
 
 | # | PR | 内容 | 依存 | レビューで見るところ |
 | --- | --- | --- | --- | --- |
-| 1 | リポジトリの骨組み | UPM パッケージ（`package.json`・asmdef 3つ）、テスト用の Unity プロジェクト `Sandbox/`（`testables`）、Source Generator の csproj、CI（GameCI・`dotnet test`） | なし | asmdef の依存、`Kodama.UniTask` の有効化の条件. CI には Unity のライセンスの Secret の登録が必要 |
+| 1 | リポジトリの骨組み | UPM パッケージ（`package.json`・asmdef 3つ）、テスト用の Unity プロジェクト `Sandbox/`（`testables`）、Source Generator の csproj、CI（GameCI・Source Generator のビルド） | なし | asmdef の依存、`Kodama.UniTask` の有効化の条件. CI には Unity のライセンスの Secret の登録が必要 |
 | 2 | 基本の型 | `Status`・`KodamaException` と位置情報・`Slot<T>`・`Blackboard`・`In<T>` / `Out<T>`（struct）・`PortSchema` / `PortBinder`・`InjectTable` | 1 | ポートを struct にしたこと、スロットの持ち方 |
 | 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2 | 生成するコードの形. 以降のテストはこれでノードを書く |
 

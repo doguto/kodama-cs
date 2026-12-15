@@ -7,10 +7,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{3FCB8351-7D3
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kodama.SourceGenerator", "src\Kodama.SourceGenerator\Kodama.SourceGenerator.csproj", "{FFE06C0A-D2F9-418A-A136-E633DFD8D14E}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{536696CF-A96F-4F5C-93AD-8D37D05415B0}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kodama.SourceGenerator.Tests", "test\Kodama.SourceGenerator.Tests\Kodama.SourceGenerator.Tests.csproj", "{79EAE021-CDE3-48A7-938B-0011CCDA1311}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,13 +20,8 @@ Global
 		{FFE06C0A-D2F9-418A-A136-E633DFD8D14E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FFE06C0A-D2F9-418A-A136-E633DFD8D14E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FFE06C0A-D2F9-418A-A136-E633DFD8D14E}.Release|Any CPU.Build.0 = Release|Any CPU
-		{79EAE021-CDE3-48A7-938B-0011CCDA1311}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{79EAE021-CDE3-48A7-938B-0011CCDA1311}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{79EAE021-CDE3-48A7-938B-0011CCDA1311}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{79EAE021-CDE3-48A7-938B-0011CCDA1311}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{FFE06C0A-D2F9-418A-A136-E633DFD8D14E} = {3FCB8351-7D3B-4864-8EA3-FCDB4756DC7E}
-		{79EAE021-CDE3-48A7-938B-0011CCDA1311} = {536696CF-A96F-4F5C-93AD-8D37D05415B0}
 	EndGlobalSection
 EndGlobal

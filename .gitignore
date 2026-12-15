@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# Unity（Sandbox/）
+Sandbox/[Ll]ibrary/
+Sandbox/[Tt]emp/
+Sandbox/[Ll]ogs/
+Sandbox/[Uu]ser[Ss]ettings/
+Sandbox/[Bb]uild/
+Sandbox/[Mm]emoryCaptures/
+Sandbox/*.csproj
+Sandbox/*.sln

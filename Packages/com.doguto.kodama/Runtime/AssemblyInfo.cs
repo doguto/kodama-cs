@@ -1,0 +1,4 @@
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("Kodama.Editor")]
+[assembly: InternalsVisibleTo("Kodama.Tests.Editor")]

@@ -1,0 +1,90 @@
+# タスク
+
+日本語のみ.
+
+[design_ja.md](design_ja.md) の実装を、レビューしやすい PR の単位に分けたもの. 1 PR は数百行を目安にし、上から順に1つずつ出す. 3 と 4、7 と 8 は並行可.
+
+## フェーズ 1: 土台
+
+| # | PR | 内容 | 依存 | レビューで見るところ |
+| --- | --- | --- | --- | --- |
+| 1 | リポジトリの骨組み | UPM パッケージ（`package.json`・asmdef 3つ）、テスト用の Unity プロジェクト `Sandbox/`（`testables`）、Source Generator の csproj、CI（GameCI・`dotnet test`） | なし | asmdef の依存、`Kodama.UniTask` の有効化の条件. CI には Unity のライセンスの Secret の登録が必要 |
+| 2 | 基本の型 | `Status`・`KodamaException` と位置情報・`Slot<T>`・`Blackboard`・`In<T>` / `Out<T>`（struct）・`PortSchema` / `PortBinder`・`InjectTable` | 1 | ポートを struct にしたこと、スロットの持ち方 |
+| 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2 | 生成するコードの形. 以降のテストはこれでノードを書く |
+
+## フェーズ 2: 実行系
+
+XML なしで、手で組んだツリーでテストする.
+
+| # | PR | 内容 | 依存 | レビューで見るところ |
+| --- | --- | --- | --- | --- |
+| 4 | strand と Tree | `Node` / `NodeResult`・`Strand`・`Tree`（`Tick`・`Halt`・`Reset`）・`Context`（時刻は必要なときだけ読む）・`ActionNode`・`SyncAction`・`Decorator`・`Control` の基底・1 tick に Action は1つ・`check` | 2, 3 | C++ の strand との対応 |
+| 5 | 組み込みの Control | `Sequence`・`SequenceWithMemory`・`Fallback`・`Parallel`・`ParallelAll`・`SyncSequence`・`SyncFallback` | 4 | C++ の `test_nodes` から移植したテスト |
+| 6 | 組み込みの Decorator と葉 | `Inverter`・`ForceSuccess`・`ForceFailure`・`Repeat`・`Retry`・`KeepRunningUntilFailure`・`Timeout`・`Delay`・`Sleep`・`AlwaysSuccess`・`AlwaysFailure` | 4 | 時刻を使うノードのテスト（テスト用の時計の差し替え） |
+
+## フェーズ 3: 定義ファイルから Template を作る
+
+| # | PR | 内容 | 依存 | レビューで見るところ |
+| --- | --- | --- | --- | --- |
+| 7 | XML パーサ | C++ から移植. `System.Xml` は使わない. 行・列を保持 | 2 | エラーの位置 |
+| 8 | スクリプト（構文） | 字句解析・構文解析・AST | 2 | C++ の `test_script` から移植したテスト |
+| 9 | スクリプト（型と実行） | 型の検査・型付きの式の木へのコンパイル・Condition の呼び出し | 8 | ボックス化がないこと |
+| 10 | Analyzer（基本） | IR・構造の検査・ポートの検査・`<Variable>`・型推論（SubTree なし） | 7, 9 | 型を定義ファイルだけから決め、Blackboard から独立していること |
+| 11 | Analyzer（SubTree） | シグネチャ・SubTree の展開・キーの付け替え | 10 | C++ の `test_analyzer` から移植したテスト |
+| 12 | Generator と Template | 平坦化・スロット配置・`TreeTemplate`・`Instantiate`（式の複製・`InjectTable`）. `If`・`While`・`IfElse`・`Switch`・`Script` もここで実行可能に | 5, 6, 11 | 3段階の構築の中心. `Instantiate` に辞書・文字列の操作がないこと |
+| 13 | GC のテスト | 全組み込みノードで tick の確保が 0（`Is.Not.AllocatingGCMemory()`） | 12 | |
+
+## フェーズ 4: 最適化
+
+| # | PR | 内容 | 依存 |
+| --- | --- | --- | --- |
+| 14 | Optimizer の枠組みとファジング | 枠組みと、最適化なし・ありでイベント列が一致することのファジング | 12 |
+| 15 | 構造の最適化 | `flatten`・`single_child`・`transparent_decorator`・`sync_group`・`slot_layout` | 14 |
+| 16 | 定数とリテラルの最適化 | `constant_leaf`・`constant_child`・`literal_condition`・`literal_branch`・`literal_case`・`status_map`・`expired_timeout` | 14 |
+| 17 | スクリプトの最適化 | `script_fold`・`script_merge` | 14 |
+
+## フェーズ 5: Unity 連携
+
+| # | PR | 内容 | 依存 |
+| --- | --- | --- | --- |
+| 18 | Importer | `KodamaTreeAsset`・`.kodama.xml` の判定・読み込み時の検査・SubTree の呼び先の解決・プロジェクト全体での id の一意性・ポートのスキーマが変わったら検査し直す | 12 |
+| 19 | Runner | `KodamaBuilder.Build`（キャッシュ）・`KodamaRunner`（インスペクターでの `InjectTable` の登録・timeScale の選択）・`KodamaTickGroup` | 18 |
+| 20 | ビルド前検査とホットリロード | `IPreprocessBuildWithReport`・Play 中の読み直しと `Instantiate` のやり直し | 19 |
+
+## フェーズ 6: async と拡張
+
+| # | PR | 内容 | 依存 |
+| --- | --- | --- | --- |
+| 21 | async（Awaitable） | `AsyncActionBase`・`AwaitableActionNode`・`tree.RunAsync()` | 19 |
+| 22 | async（UniTask） | `Kodama.UniTask`・`UniTaskActionNode`・`RunUniTaskAsync()` | 21 |
+| 23 | IL2CPP の検証 | ストリッピング High の Player ビルド・`Il2CppSetOption`・ベンチ | 20 |
+| 24 | XSD の書き出し | 登録されているノードとポートから XML スキーマを生成 | 18 |
+| 25 | 実行中のツリーの表示 | 読み取り専用のウィンドウ | 20 |
+
+## フェーズ 7: ベンチマーク
+
+計測は Player ビルド（Mono・IL2CPP）で行う. Editor の Play Mode の数値は使わない.
+
+| # | PR | 内容 | 依存 | レビューで見るところ |
+| --- | --- | --- | --- | --- |
+| 26 | ベンチの枠組み | `bench/` の Unity プロジェクト・Player ビルドと計測の自動化・結果の CSV と集計. ケースは C++ の `bench/` と同じ（葉1個・横・深さ・条件の再評価・SubTree・配達ロボットのシナリオ）に加え、`Instantiate` の時間と確保量、N 個体（100・1,000・10,000）の1フレームの時間. 指標は tick 時間の p50・p99 と GC Alloc | 19, 23 | ケースが C++ 版と同じ動作か. 計測方法（ウォームアップ・回数・中央値） |
+| 27 | 他ライブラリとの比較 | 同じケースを他の BT ライブラリで書いて計測. 結果と注意点を `bench/README_ja.md` に | 26 | 各ライブラリで同じ動作になっているか. 書けないケースの扱い |
+
+比較の対象:
+
+| ライブラリ | ライセンス | 扱い |
+| --- | --- | --- |
+| Unity Behavior（`com.unity.behavior`） | Unity Companion License | UPM で導入 |
+| NPBehave | MIT | 取得スクリプトで導入 |
+| Fluid Behavior Tree | MIT | 取得スクリプトで導入 |
+| Bonsai | MIT | 取得スクリプトで導入 |
+| Active Logic | AGPL-3.0 | リポジトリに含めない. 取得スクリプトで手元にのみ導入 |
+
+- 他ライブラリのソースはリポジトリに含めず、取得スクリプト（版を固定）で導入
+- 有料のアセット（Behavior Designer・NodeCanvas など）は対象外
+- イベント駆動のライブラリ（NPBehave・Bonsai）は条件の扱いが違うため、毎 tick 再評価するケースでは仕事量が異なることを明記
+
+## 着手前に決めること
+
+- `WaitSignal` / `tree.Signal()`: C++ 版にないノード. C# 版のみに足すか、C++ 版にも入れるか
+- C++ 版との適合テスト: kodama（C++）にまだ `conformance/` がない. C++ 側で作ってから取り込む

@@ -2,15 +2,20 @@
 
 日本語のみ.
 
-[design_ja.md](design_ja.md) の実装を、レビューしやすい PR の単位に分けたもの. 1 PR は数百行を目安にし、上から順に1つずつ出す. 3 と 4、7 と 8 は並行可.
+[design_ja.md](design_ja.md) の実装を、レビューしやすい PR の単位に分けたもの. 1 PR は数百行を目安にし、上から順に1つずつ出す. 2-3・2-4・2-6、3 と 4、7 と 8 は並行可.
 
 ## フェーズ 1: 土台
 
 | # | PR | 内容 | 依存 | レビューで見るところ |
 | --- | --- | --- | --- | --- |
 | 1 | リポジトリの骨組み | UPM パッケージ（`package.json`・asmdef 3つ）、テスト用の Unity プロジェクト `Sandbox/`（`testables`）、Source Generator の csproj、CI（GameCI・`dotnet test`） | なし | asmdef の依存、`Kodama.UniTask` の有効化の条件. CI には Unity のライセンスの Secret の登録が必要 |
-| 2 | 基本の型 | `Status`・`KodamaException` と位置情報・`Slot<T>`・`Blackboard`・`In<T>` / `Out<T>`（struct）・`PortSchema` / `PortBinder`・`InjectTable` | 1 | ポートを struct にしたこと、スロットの持ち方 |
-| 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2 | 生成するコードの形. 以降のテストはこれでノードを書く |
+| 2-1 | Status とエラー | `Status`・`Location`・`KodamaBuildException`. テストの asmdef（`Kodama.Tests.Editor`） | 1 | エラーメッセージの形（`file:line:column: ...`. テストは 7 以降の誤りを報告するテストで）、テストの asmdef |
+| 2-2 | スロット | `Slot<T>`（値と版番号）・`SlotType`（型ごとの生成・代入） | 2-1 | ボックス化しないこと、`MakeGenericType` を使わないこと |
+| 2-3 | リテラルの読み取り | 数値・`bool`・`string`・`Vector2` / `3` / `4`・`Quaternion`・`Color`. それ以外の型の登録 | 2-2 | 書き方（`1,2,3` など）、`InvariantCulture`、読めないときのエラー |
+| 2-4 | Blackboard | スロット配置（キー → 番号と型）・個体ごとの `Slot[]`・名前での `Get` / `Set`・型の検査 | 2-2 | 配置は共有、`Slot[]` は個体ごと |
+| 2-5 | ポート | `In<T>` / `Out<T>`（struct）・`PortSchema`・`PortBinder` | 2-3, 2-4 | ポートが struct であること、`Out.Set` で版番号が上がること、既定値の持ち方 |
+| 2-6 | InjectTable | 型 → 値の表・`Add`・`Require`（ノード名・フィールド名・型付きのエラー） | 2-1 | 同じ型の二重登録はエラー、型は完全一致で引く |
+| 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2-5, 2-6 | 生成するコードの形. 以降のテストはこれでノードを書く |
 
 ## フェーズ 2: 実行系
 
@@ -18,7 +23,7 @@ XML なしで、手で組んだツリーでテストする.
 
 | # | PR | 内容 | 依存 | レビューで見るところ |
 | --- | --- | --- | --- | --- |
-| 4 | strand と Tree | `Node` / `NodeResult`・`Strand`・`Tree`（`Tick`・`Halt`・`Reset`）・`Context`（時刻は必要なときだけ読む）・`ActionNode`・`SyncAction`・`Decorator`・`Control` の基底・1 tick に Action は1つ・`check` | 2, 3 | C++ の strand との対応 |
+| 4 | strand と Tree | `Node` / `NodeResult`・`Strand`・`Tree`（`Tick`・`Halt`・`Reset`）・`Context`（時刻は必要なときだけ読む）・`ActionNode`・`SyncAction`・`Decorator`・`Control` の基底・1 tick に Action は1つ・`check` | 2-5, 3 | C++ の strand との対応 |
 | 5 | 組み込みの Control | `Sequence`・`SequenceWithMemory`・`Fallback`・`Parallel`・`ParallelAll`・`SyncSequence`・`SyncFallback` | 4 | C++ の `test_nodes` から移植したテスト |
 | 6 | 組み込みの Decorator と葉 | `Inverter`・`ForceSuccess`・`ForceFailure`・`Repeat`・`Retry`・`KeepRunningUntilFailure`・`Timeout`・`Delay`・`Sleep`・`AlwaysSuccess`・`AlwaysFailure` | 4 | 時刻を使うノードのテスト（テスト用の時計の差し替え） |
 
@@ -26,8 +31,8 @@ XML なしで、手で組んだツリーでテストする.
 
 | # | PR | 内容 | 依存 | レビューで見るところ |
 | --- | --- | --- | --- | --- |
-| 7 | XML パーサ | C++ から移植. `System.Xml` は使わない. 行・列を保持 | 2 | エラーの位置 |
-| 8 | スクリプト（構文） | 字句解析・構文解析・AST | 2 | C++ の `test_script` から移植したテスト |
+| 7 | XML パーサ | C++ から移植. `System.Xml` は使わない. 行・列を保持 | 2-1 | エラーの位置 |
+| 8 | スクリプト（構文） | 字句解析・構文解析・AST | 2-1 | C++ の `test_script` から移植したテスト |
 | 9 | スクリプト（型と実行） | 型の検査・型付きの式の木へのコンパイル・Condition の呼び出し | 8 | ボックス化がないこと |
 | 10 | Analyzer（基本） | IR・構造の検査・ポートの検査・`<Variable>`・型推論（SubTree なし） | 7, 9 | 型を定義ファイルだけから決め、Blackboard から独立していること |
 | 11 | Analyzer（SubTree） | シグネチャ・SubTree の展開・キーの付け替え | 10 | C++ の `test_analyzer` から移植したテスト |

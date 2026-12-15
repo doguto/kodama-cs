@@ -11,6 +11,7 @@ namespace Kodama
         {
         }
 
+        // "file:line:column: message"
         public KodamaBuildException(Location location, string message)
             : base(location + ": " + message)
         {

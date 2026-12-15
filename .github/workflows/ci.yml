@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Build
-        run: dotnet build kodama-cs.sln -c Release
+      - name: Test
+        run: dotnet test kodama-cs.sln -c Release
 
   license:
     name: Unity license

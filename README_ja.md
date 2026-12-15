@@ -11,7 +11,6 @@ Packages/com.doguto.kodama/   UPM パッケージ
   Runtime/                    Kodama（実行系・ビルダー・Runner）
   Editor/                     Kodama.Editor（Importer・ビルド前検査）
   UniTask/                    Kodama.UniTask（UniTask があるときだけコンパイル）
-  Tests/Editor/               Edit Mode のテスト
 Sandbox/                      テスト用の Unity プロジェクト（パッケージを file: で参照）
 src/Kodama.SourceGenerator/   Source Generator
 test/                         Source Generator のテスト

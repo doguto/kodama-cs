@@ -8,6 +8,9 @@ namespace Kodama
         public abstract Type ValueType { get; }
 
         public abstract Slot Create();
+
+        // 定義ファイルのリテラルを読んだ値を持つスロット. 読めなければ null
+        public abstract Slot Parse(string text);
     }
 
     // 型ごとに 1 つ. MakeGenericType を使わず、T が分かっている呼び出し元（ポートの宣言）から得る
@@ -22,5 +25,12 @@ namespace Kodama
         public override Type ValueType => typeof(T);
 
         public override Slot Create() => new Slot<T>();
+
+        public override Slot Parse(string text)
+        {
+            var parse = LiteralParser<T>.Parse;
+            if (parse == null || !parse(text, out var value)) return null;
+            return new Slot<T> { Value = value };
+        }
     }
 }

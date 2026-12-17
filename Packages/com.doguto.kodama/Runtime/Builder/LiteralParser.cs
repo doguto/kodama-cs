@@ -16,7 +16,22 @@ namespace Kodama
     internal static class LiteralParser<T>
     {
         // 読めない型では null
-        public static TryParseLiteral<T> Parse = (TryParseLiteral<T>)BuiltinLiteral.Find(typeof(T));
+        public static TryParseLiteral<T> Parse =
+            (TryParseLiteral<T>)BuiltinLiteral.Find(typeof(T)) ?? (typeof(T).IsEnum ? EnumLiteral<T>.TryParse : null);
+    }
+
+    // 名前で読む. 大文字小文字を区別し、数値やカンマ区切りの組み合わせは受け付けない
+    internal static class EnumLiteral<T>
+    {
+        static readonly string[] Names = Enum.GetNames(typeof(T));
+        static readonly T[] Values = (T[])Enum.GetValues(typeof(T));
+
+        public static bool TryParse(string text, out T value)
+        {
+            var i = Array.IndexOf(Names, text);
+            value = i < 0 ? default : Values[i];
+            return i >= 0;
+        }
     }
 
     // C++ 版と同じく、前後の空白・桁区切り・16進数は受け付けない

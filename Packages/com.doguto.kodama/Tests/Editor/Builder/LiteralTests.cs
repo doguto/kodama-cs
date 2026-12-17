@@ -124,6 +124,27 @@ namespace Kodama.Tests
             Assert.That(Readable<Color>("1,0,0,0,0"), Is.False);
         }
 
+        enum Move
+        {
+            Walk,
+            Run = 5,
+        }
+
+        [Test]
+        public void EnumIsReadByName()
+        {
+            Assert.That(Read<Move>("Walk"), Is.EqualTo(Move.Walk));
+            Assert.That(Read<Move>("Run"), Is.EqualTo(Move.Run));
+        }
+
+        [TestCase("run")]
+        [TestCase("5")]
+        [TestCase("Walk, Run")]
+        [TestCase(" Run")]
+        [TestCase("Fly")]
+        [TestCase("")]
+        public void NotAMove(string text) => Assert.That(Readable<Move>(text), Is.False);
+
         struct NoParser
         {
         }

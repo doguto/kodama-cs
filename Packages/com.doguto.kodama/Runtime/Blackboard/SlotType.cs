@@ -28,8 +28,8 @@ namespace Kodama
 
         public override Slot Parse(string text)
         {
-            var parse = LiteralParser<T>.Parse;
-            if (parse == null || !parse(text, out var value)) return null;
+            var parser = LiteralParsers<T>.Parser;
+            if (parser == null || !parser.TryParse(text, out var value)) return null;
             return new Slot<T> { Value = value };
         }
     }

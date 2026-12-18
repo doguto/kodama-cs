@@ -159,19 +159,36 @@ namespace Kodama.Tests
         }
 
         // "min..max"
-        static bool TryParseRange(string text, out Range value)
+        sealed class RangeLiteral : LiteralParser<Range>
         {
-            value = default;
-            var dots = text.IndexOf("..", StringComparison.Ordinal);
-            return dots >= 0
-                && int.TryParse(text.Substring(0, dots), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value.Min)
-                && int.TryParse(text.Substring(dots + 2), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value.Max);
+            public override bool TryParse(string text, out Range value)
+            {
+                value = default;
+                var dots = text.IndexOf("..", StringComparison.Ordinal);
+                return dots >= 0
+                    && int.TryParse(text.Substring(0, dots), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value.Min)
+                    && int.TryParse(text.Substring(dots + 2), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value.Max);
+            }
+        }
+
+        sealed class LooseRangeLiteral : LiteralParser<Range>
+        {
+            public override bool TryParse(string text, out Range value)
+            {
+                value = default;
+                return true;
+            }
+        }
+
+        sealed class LooseIntLiteral : LiteralParser<int>
+        {
+            public override bool TryParse(string text, out int value) => int.TryParse(text, out value);
         }
 
         [Test]
         public void AddedParserReadsItsType()
         {
-            LiteralParser.Add<Range>(TryParseRange);
+            LiteralParsers.Add(new RangeLiteral());
 
             var range = Read<Range>("1..5");
             Assert.That((range.Min, range.Max), Is.EqualTo((1, 5)));
@@ -179,29 +196,21 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void AddingTheSameParserAgainIsAllowed()
+        public void AddingTheSameParserClassAgainIsAllowed()
         {
-            LiteralParser.Add<Range>(TryParseRange);
-            Assert.DoesNotThrow(() => LiteralParser.Add<Range>(TryParseRange));
-        }
-
-        static bool TryParseRangeLoosely(string text, out Range value)
-        {
-            value = default;
-            return true;
+            LiteralParsers.Add(new RangeLiteral());
+            Assert.DoesNotThrow(() => LiteralParsers.Add(new RangeLiteral()));
         }
 
         [Test]
-        public void AddingAnotherParserIsAnError()
+        public void AddingAnotherParserClassIsAnError()
         {
-            LiteralParser.Add<Range>(TryParseRange);
-            Assert.Throws<ArgumentException>(() => LiteralParser.Add<Range>(TryParseRangeLoosely));
+            LiteralParsers.Add(new RangeLiteral());
+            Assert.Throws<ArgumentException>(() => LiteralParsers.Add(new LooseRangeLiteral()));
         }
-
-        static bool TryParseIntLoosely(string text, out int value) => int.TryParse(text, out value);
 
         [Test]
         public void BuiltinParserCannotBeReplaced() =>
-            Assert.Throws<ArgumentException>(() => LiteralParser.Add<int>(TryParseIntLoosely));
+            Assert.Throws<ArgumentException>(() => LiteralParsers.Add(new LooseIntLiteral()));
     }
 }

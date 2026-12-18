@@ -5,36 +5,43 @@ using UnityEngine;
 
 namespace Kodama
 {
-    public delegate bool TryParseLiteral<T>(string text, out T value);
-
-    public static class LiteralParser
+    // 組み込みにない型のリテラルの読み方. 継承して LiteralParsers.Add で登録する
+    public abstract class LiteralParser<T>
     {
-        // 読み方が既にある型（組み込みを含む）に別の読み方を登録するとエラー.
-        // 同じ読み方の再登録は何もしない. ドメインのリロードなしで Play し直すと登録が再び走るため
-        public static void Add<T>(TryParseLiteral<T> parse)
+        public abstract bool TryParse(string text, out T value);
+    }
+
+    public static class LiteralParsers
+    {
+        // 読み方が既にある型（組み込みを含む）に別のクラスを登録するとエラー.
+        // 同じクラスの再登録は許す. ドメインのリロードなしで Play し直すと登録が再び走るため
+        public static void Add<T>(LiteralParser<T> parser)
         {
-            if (parse == null) throw new ArgumentNullException(nameof(parse));
-            var current = LiteralParser<T>.Parse;
-            if (current != null && !current.Equals(parse)) throw new ArgumentException($"a literal parser for {typeof(T)} is already added");
-            LiteralParser<T>.Parse = parse;
+            if (parser == null) throw new ArgumentNullException(nameof(parser));
+            var current = LiteralParsers<T>.Parser;
+            if (current != null && current.GetType() != parser.GetType())
+            {
+                throw new ArgumentException($"{typeof(T)} is already read by {current.GetType()}");
+            }
+            LiteralParsers<T>.Parser = parser;
         }
     }
 
-    internal static class LiteralParser<T>
+    internal static class LiteralParsers<T>
     {
         // 読めない型では null
-        public static TryParseLiteral<T> Parse = typeof(T).IsEnum
-            ? EnumLiteral<T>.TryParse
-            : (TryParseLiteral<T>)BuiltinLiteral.Find(typeof(T));
+        public static LiteralParser<T> Parser = typeof(T).IsEnum
+            ? new EnumLiteralParser<T>()
+            : (LiteralParser<T>)BuiltinLiteralParser.Find(typeof(T));
     }
 
     // 名前だけを読む. 大文字小文字を区別し、数値やカンマ区切りの組み合わせは読まない
-    internal static class EnumLiteral<T>
+    internal sealed class EnumLiteralParser<T> : LiteralParser<T>
     {
         static readonly string[] Names = Enum.GetNames(typeof(T));
         static readonly T[] Values = (T[])Enum.GetValues(typeof(T));
 
-        public static bool TryParse(string text, out T value)
+        public override bool TryParse(string text, out T value)
         {
             var i = Array.IndexOf(Names, text);
             value = i < 0 ? default : Values[i];
@@ -42,35 +49,46 @@ namespace Kodama
         }
     }
 
+    internal sealed class BuiltinLiteralParser<T> : LiteralParser<T>
+    {
+        public delegate bool Parse(string text, out T value);
+
+        readonly Parse parse;
+
+        public BuiltinLiteralParser(Parse parse) => this.parse = parse;
+
+        public override bool TryParse(string text, out T value) => parse(text, out value);
+    }
+
     // 数値は C++ 版と同じく、前後の空白・桁区切り・16進数を読まない
-    internal static class BuiltinLiteral
+    internal static class BuiltinLiteralParser
     {
         const NumberStyles Integer = NumberStyles.AllowLeadingSign;
         const NumberStyles Real = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-        static readonly Dictionary<Type, Delegate> Parsers = new Dictionary<Type, Delegate>
+        static readonly Dictionary<Type, object> Parsers = new Dictionary<Type, object>
         {
-            [typeof(string)] = new TryParseLiteral<string>(String),
-            [typeof(bool)] = new TryParseLiteral<bool>(Bool),
-            [typeof(sbyte)] = new TryParseLiteral<sbyte>(SByte),
-            [typeof(byte)] = new TryParseLiteral<byte>(Byte),
-            [typeof(short)] = new TryParseLiteral<short>(Short),
-            [typeof(ushort)] = new TryParseLiteral<ushort>(UShort),
-            [typeof(int)] = new TryParseLiteral<int>(Int),
-            [typeof(uint)] = new TryParseLiteral<uint>(UInt),
-            [typeof(long)] = new TryParseLiteral<long>(Long),
-            [typeof(ulong)] = new TryParseLiteral<ulong>(ULong),
-            [typeof(float)] = new TryParseLiteral<float>(Float),
-            [typeof(double)] = new TryParseLiteral<double>(Double),
-            [typeof(Vector2)] = new TryParseLiteral<Vector2>(Vector2),
-            [typeof(Vector3)] = new TryParseLiteral<Vector3>(Vector3),
-            [typeof(Vector4)] = new TryParseLiteral<Vector4>(Vector4),
-            [typeof(Quaternion)] = new TryParseLiteral<Quaternion>(Quaternion),
-            [typeof(Color)] = new TryParseLiteral<Color>(Color),
+            [typeof(string)] = new BuiltinLiteralParser<string>(String),
+            [typeof(bool)] = new BuiltinLiteralParser<bool>(Bool),
+            [typeof(sbyte)] = new BuiltinLiteralParser<sbyte>(SByte),
+            [typeof(byte)] = new BuiltinLiteralParser<byte>(Byte),
+            [typeof(short)] = new BuiltinLiteralParser<short>(Short),
+            [typeof(ushort)] = new BuiltinLiteralParser<ushort>(UShort),
+            [typeof(int)] = new BuiltinLiteralParser<int>(Int),
+            [typeof(uint)] = new BuiltinLiteralParser<uint>(UInt),
+            [typeof(long)] = new BuiltinLiteralParser<long>(Long),
+            [typeof(ulong)] = new BuiltinLiteralParser<ulong>(ULong),
+            [typeof(float)] = new BuiltinLiteralParser<float>(Float),
+            [typeof(double)] = new BuiltinLiteralParser<double>(Double),
+            [typeof(Vector2)] = new BuiltinLiteralParser<Vector2>(Vector2),
+            [typeof(Vector3)] = new BuiltinLiteralParser<Vector3>(Vector3),
+            [typeof(Vector4)] = new BuiltinLiteralParser<Vector4>(Vector4),
+            [typeof(Quaternion)] = new BuiltinLiteralParser<Quaternion>(Quaternion),
+            [typeof(Color)] = new BuiltinLiteralParser<Color>(Color),
         };
 
-        public static Delegate Find(Type type) => Parsers.TryGetValue(type, out var parse) ? parse : null;
+        public static object Find(Type type) => Parsers.TryGetValue(type, out var parser) ? parser : null;
 
         static bool String(string text, out string value)
         {

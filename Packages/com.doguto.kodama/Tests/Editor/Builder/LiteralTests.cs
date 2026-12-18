@@ -169,27 +169,39 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void SetParserReadsItsType()
+        public void AddedParserReadsItsType()
         {
-            LiteralParser.Set<Range>(TryParseRange);
+            LiteralParser.Add<Range>(TryParseRange);
 
             var range = Read<Range>("1..5");
             Assert.That((range.Min, range.Max), Is.EqualTo((1, 5)));
             Assert.That(Readable<Range>("1-5"), Is.False);
         }
 
-        struct Tag
+        [Test]
+        public void AddingTheSameParserAgainIsAllowed()
         {
-            public string Name;
+            LiteralParser.Add<Range>(TryParseRange);
+            Assert.DoesNotThrow(() => LiteralParser.Add<Range>(TryParseRange));
+        }
+
+        static bool TryParseRangeLoosely(string text, out Range value)
+        {
+            value = default;
+            return true;
         }
 
         [Test]
-        public void SettingAgainReplacesTheParser()
+        public void AddingAnotherParserIsAnError()
         {
-            LiteralParser.Set((string t, out Tag v) => { v = new Tag { Name = "old" }; return true; });
-            LiteralParser.Set((string t, out Tag v) => { v = new Tag { Name = t }; return true; });
-
-            Assert.That(Read<Tag>("new").Name, Is.EqualTo("new"));
+            LiteralParser.Add<Range>(TryParseRange);
+            Assert.Throws<ArgumentException>(() => LiteralParser.Add<Range>(TryParseRangeLoosely));
         }
+
+        static bool TryParseIntLoosely(string text, out int value) => int.TryParse(text, out value);
+
+        [Test]
+        public void BuiltinParserCannotBeReplaced() =>
+            Assert.Throws<ArgumentException>(() => LiteralParser.Add<int>(TryParseIntLoosely));
     }
 }

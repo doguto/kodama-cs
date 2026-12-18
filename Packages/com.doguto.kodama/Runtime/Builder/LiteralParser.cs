@@ -9,9 +9,15 @@ namespace Kodama
 
     public static class LiteralParser
     {
-        // 同じ型に再び登録すると置き換える. ドメインのリロードなしで Play し直すと登録が再び走るため
-        public static void Set<T>(TryParseLiteral<T> parse) =>
-            LiteralParser<T>.Parse = parse ?? throw new ArgumentNullException(nameof(parse));
+        // 読み方が既にある型（組み込みを含む）に別の読み方を登録するとエラー.
+        // 同じ読み方の再登録は何もしない. ドメインのリロードなしで Play し直すと登録が再び走るため
+        public static void Add<T>(TryParseLiteral<T> parse)
+        {
+            if (parse == null) throw new ArgumentNullException(nameof(parse));
+            var current = LiteralParser<T>.Parse;
+            if (current != null && !current.Equals(parse)) throw new ArgumentException($"a literal parser for {typeof(T)} is already added");
+            LiteralParser<T>.Parse = parse;
+        }
     }
 
     internal static class LiteralParser<T>

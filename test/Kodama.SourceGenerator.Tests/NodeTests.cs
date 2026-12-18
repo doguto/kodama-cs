@@ -99,19 +99,20 @@ public static class Probe
         {
             var result = NodeCompilation.Run(@"
 using Kodama;
+using UnityEngine;
 
 public enum Mode { Walk, Run }
 
 public partial class Patrol : Node
 {
-    [Port(Default = 2.5f)] In<float> speed;
-    [Port(Default = 3)] In<long> laps;
-    [Port(Default = 1)] In<double> wait;
-    [Port(Default = Mode.Run)] In<Mode> mode;
-    [Port(Default = ""idle"")] In<string> animation;
-    [Port(Default = true)] In<bool> loop;
+    [Port] In<float> speed = 2.5f;
+    [Port] In<long> laps = 3;
+    [Port] In<double> wait = 1;
+    [Port] In<Mode> mode = Mode.Run;
+    [Port] In<string> animation = ""idle"";
+    [Port] In<bool> loop = true;
     [Port] In<int> target;
-    [Port(Default = ""1, 2, 3"")] In<UnityEngine.Vector3> home;
+    [Port] In<Vector3> home = new Vector3(1, 2, 3);
 }
 
 public static class Probe
@@ -123,7 +124,7 @@ public static class Probe
         {
             var slot = port.CreateDefaultSlot();
             var value = slot == null ? null : slot.GetType().GetField(""Value"").GetValue(slot);
-            if (value is UnityEngine.Vector3 v) value = v.x + "","" + v.y + "","" + v.z;
+            if (value is Vector3 v) value = v.x + "","" + v.y + "","" + v.z;
             values.Add(slot == null ? ""none"" : System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
         }
         return string.Join("" "", values);

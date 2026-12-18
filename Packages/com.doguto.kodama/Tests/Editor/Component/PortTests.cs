@@ -74,23 +74,13 @@ namespace Kodama.Tests
             Assert.That(port.Value, Is.EqualTo(3.5f));
         }
 
-        // 属性に書けない型の既定値は文字列で書く
+        // フィールド初期化子に書いた既定値
         [Test]
-        public void DefaultLiteralIsReadWhenThePortIsOmitted()
+        public void InMadeFromAValueReturnsIt()
         {
-            var home = PortSchema.InWithLiteral<Vector3>("home", "1, 2, 3");
+            In<Vector3> home = new Vector3(1, 2, 3);
 
-            var port = new PortBinder(new[] { home.CreateDefaultSlot() }).In<Vector3>(0);
-
-            Assert.That(port.Value, Is.EqualTo(new Vector3(1, 2, 3)));
-        }
-
-        [Test]
-        public void UnreadableDefaultLiteralIsABuildError()
-        {
-            var home = PortSchema.InWithLiteral<Vector3>("home", "1, 2");
-
-            Assert.Throws<KodamaBuildException>(() => home.CreateDefaultSlot());
+            Assert.That(home.Value, Is.EqualTo(new Vector3(1, 2, 3)));
         }
 
         [Test]

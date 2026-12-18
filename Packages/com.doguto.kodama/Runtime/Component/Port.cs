@@ -7,6 +7,9 @@ namespace Kodama
 
         internal In(Slot<T> slot) => this.slot = slot;
 
+        // 既定値を [Port] In<float> speed = 3.5f; と書くため. 値を返すだけの In になる
+        public static implicit operator In<T>(T value) => new In<T>(new Slot<T> { Value = value });
+
         public T Value => slot.Value;
 
         // 書かれるたびに変わる. 前に読んだときから書かれたかを見るのに使う

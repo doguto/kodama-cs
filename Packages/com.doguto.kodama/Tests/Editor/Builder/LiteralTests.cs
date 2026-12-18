@@ -9,12 +9,18 @@ namespace Kodama.Tests
     {
         static T Read<T>(string text)
         {
-            var slot = SlotType<T>.Instance.Parse(text);
-            Assert.That(slot, Is.Not.Null, $"cannot read \"{text}\" as {typeof(T)}");
-            return ((Slot<T>)slot).Value;
+            Assert.That(Readable(text, out T value), Is.True, $"cannot read \"{text}\" as {typeof(T)}");
+            return value;
         }
 
-        static bool Readable<T>(string text) => SlotType<T>.Instance.Parse(text) != null;
+        static bool Readable<T>(string text) => Readable(text, out T _);
+
+        static bool Readable<T>(string text, out T value)
+        {
+            var parser = LiteralParsers<T>.Parser;
+            value = default;
+            return parser != null && parser.TryParse(text, out value);
+        }
 
         [Test]
         public void Integers()

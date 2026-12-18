@@ -17,7 +17,7 @@ namespace Kodama
                 slot = new Slot<T>();
                 slots.Add(key, slot);
             }
-            var typed = As<T>(key, slot);
+            if (slot is not Slot<T> typed) throw TypeMismatch<T>(key, slot);
             typed.Value = value;
             typed.Bump();
         }
@@ -25,7 +25,8 @@ namespace Kodama
         public T Get<T>(string key)
         {
             if (!slots.TryGetValue(key, out var slot)) throw new KeyNotFoundException($"blackboard has no key '{key}'");
-            return As<T>(key, slot).Value;
+            if (slot is not Slot<T> typed) throw TypeMismatch<T>(key, slot);
+            return typed.Value;
         }
 
         // ツリーが使うキーのスロットを並べて返す. 無いキーは作り、あるキーは型を確かめる
@@ -53,7 +54,7 @@ namespace Kodama
             return result;
         }
 
-        static Slot<T> As<T>(string key, Slot slot) =>
-            slot as Slot<T> ?? throw new ArgumentException($"blackboard key '{key}' is {slot.Type.ValueType}, not {typeof(T)}");
+        static ArgumentException TypeMismatch<T>(string key, Slot slot) =>
+            new ArgumentException($"blackboard key '{key}' is {slot.Type.ValueType}, not {typeof(T)}");
     }
 }

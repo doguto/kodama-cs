@@ -17,7 +17,7 @@ namespace Kodama.Tests
 
         static bool Readable<T>(string text, out T value)
         {
-            var parser = LiteralParsers<T>.Parser;
+            var parser = LiteralParserRegistry.Find<T>();
             value = default;
             return parser != null && parser.TryParse(text, out value);
         }
@@ -194,7 +194,7 @@ namespace Kodama.Tests
         [Test]
         public void AddedParserReadsItsType()
         {
-            LiteralParsers.Add(new RangeLiteral());
+            LiteralParserRegistry.Add(new RangeLiteral());
 
             var range = Read<Range>("1..5");
             Assert.That((range.Min, range.Max), Is.EqualTo((1, 5)));
@@ -204,19 +204,19 @@ namespace Kodama.Tests
         [Test]
         public void AddingTheSameParserClassAgainIsAllowed()
         {
-            LiteralParsers.Add(new RangeLiteral());
-            Assert.DoesNotThrow(() => LiteralParsers.Add(new RangeLiteral()));
+            LiteralParserRegistry.Add(new RangeLiteral());
+            Assert.DoesNotThrow(() => LiteralParserRegistry.Add(new RangeLiteral()));
         }
 
         [Test]
         public void AddingAnotherParserClassIsAnError()
         {
-            LiteralParsers.Add(new RangeLiteral());
-            Assert.Throws<ArgumentException>(() => LiteralParsers.Add(new LooseRangeLiteral()));
+            LiteralParserRegistry.Add(new RangeLiteral());
+            Assert.Throws<ArgumentException>(() => LiteralParserRegistry.Add(new LooseRangeLiteral()));
         }
 
         [Test]
         public void BuiltinParserCannotBeReplaced() =>
-            Assert.Throws<ArgumentException>(() => LiteralParsers.Add(new LooseIntLiteral()));
+            Assert.Throws<ArgumentException>(() => LiteralParserRegistry.Add(new LooseIntLiteral()));
     }
 }

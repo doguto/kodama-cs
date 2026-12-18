@@ -1,4 +1,3 @@
-using System.Globalization;
 using UnityEngine;
 
 namespace Kodama
@@ -65,6 +64,8 @@ namespace Kodama
 
     internal static class FloatList
     {
+        static readonly FloatLiteralParser Float = new FloatLiteralParser();
+
         // カンマ区切りの小数. カンマの前後の空白は許す. 読めない要素があれば null
         public static float[] Parse(string text)
         {
@@ -72,7 +73,7 @@ namespace Kodama
             var values = new float[items.Length];
             for (var i = 0; i < items.Length; i++)
             {
-                if (!float.TryParse(items[i].Trim(' '), NumberStyle.Real, CultureInfo.InvariantCulture, out values[i])) return null;
+                if (!Float.TryParse(items[i].Trim(' '), out values[i])) return null;
             }
             return values;
         }

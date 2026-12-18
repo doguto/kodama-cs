@@ -32,7 +32,7 @@ namespace Kodama
         public static void Add<T>(LiteralParser<T> parser)
         {
             if (parser == null) throw new ArgumentNullException(nameof(parser));
-            var current = Find<T>();
+            var current = GetParser<T>();
             if (current != null && current.GetType() != parser.GetType())
             {
                 throw new ArgumentException($"{typeof(T)} is already read by {current.GetType()}");
@@ -41,7 +41,7 @@ namespace Kodama
         }
 
         // 読めない型では null
-        internal static LiteralParser<T> Find<T>()
+        internal static LiteralParser<T> GetParser<T>()
         {
             if (Parsers.TryGetValue(typeof(T), out var parser)) return (LiteralParser<T>)parser;
             if (!typeof(T).IsEnum) return null;

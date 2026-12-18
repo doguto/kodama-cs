@@ -17,7 +17,7 @@ namespace Kodama.Tests
 
         static bool Readable<T>(string text, out T value)
         {
-            var parser = LiteralParserRegistry.Find<T>();
+            var parser = LiteralParserRegistry.GetParser<T>();
             value = default;
             return parser != null && parser.TryParse(text, out value);
         }

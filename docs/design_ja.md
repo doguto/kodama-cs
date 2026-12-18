@@ -122,6 +122,7 @@ public sealed class EnemySpawner : MonoBehaviour
 ### Blackboard
 
 - Template のスロット配置（キー → 番号）に従い、個体ごとに `Slot[]` を確保. 名前での検索は構築時と `Blackboard.Set/Get`（tick の外）のみ
+- `Blackboard` はツリーと同じくメインスレッドから使う. ロックはしない（NPBehave・Bonsai など Unity 向けの BT と同じ）. 別スレッドの処理の結果は、メインスレッドに戻ってから `Set` する
 - 複数の個体で共有するデータ（分隊の目標など）は Blackboard では共有しない. 共有データを持つコンポーネントを `[Inject]` し、ノードがそこを読み書きする
 
 ### 式とスクリプト

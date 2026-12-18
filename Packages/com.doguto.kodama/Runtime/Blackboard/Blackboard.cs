@@ -4,6 +4,7 @@ using System.Collections.Generic;
 namespace Kodama
 {
     // 名前での読み書きは tick の外（初期値・セーブ／ロード・デバッグ）で使う. ツリーはスロットを直接読み書きする
+    // ツリーと同じくメインスレッドから使う. ロックはしない
     public sealed class Blackboard
     {
         readonly Dictionary<string, Slot> slots = new Dictionary<string, Slot>();

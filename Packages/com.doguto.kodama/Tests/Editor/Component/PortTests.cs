@@ -15,8 +15,8 @@ namespace Kodama.Tests
         public void InReadsTheBlackboardValue()
         {
             var blackboard = new Blackboard();
-            var ports = new PortBinder(Allocate(blackboard, "hp"));
-            var hp = ports.In<int>(0);
+            var portBinder = new PortBinder(Allocate(blackboard, "hp"));
+            var hp = portBinder.In<int>(0);
 
             blackboard.Set("hp", 70);
 

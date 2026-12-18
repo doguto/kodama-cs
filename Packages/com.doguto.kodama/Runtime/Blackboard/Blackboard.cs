@@ -17,7 +17,8 @@ namespace Kodama
                 slot = new Slot<T>();
                 slots.Add(key, slot);
             }
-            if (slot is not Slot<T> typed) throw TypeMismatch<T>(key, slot);
+            var typed = slot as Slot<T>;
+            if (typed == null) ThrowTypeMismatchException<T>(key, slot);
             typed.Value = value;
             typed.Bump();
         }
@@ -25,7 +26,8 @@ namespace Kodama
         public T Get<T>(string key)
         {
             if (!slots.TryGetValue(key, out var slot)) throw new KeyNotFoundException($"blackboard has no key '{key}'");
-            if (slot is not Slot<T> typed) throw TypeMismatch<T>(key, slot);
+            var typed = slot as Slot<T>;
+            if (typed == null) ThrowTypeMismatchException<T>(key, slot);
             return typed.Value;
         }
 
@@ -54,7 +56,7 @@ namespace Kodama
             return result;
         }
 
-        static ArgumentException TypeMismatch<T>(string key, Slot slot) =>
-            new ArgumentException($"blackboard key '{key}' is {slot.Type.ValueType}, not {typeof(T)}");
+        static void ThrowTypeMismatchException<T>(string key, Slot slot) =>
+            throw new ArgumentException($"blackboard key '{key}' is {slot.Type.ValueType}, not {typeof(T)}");
     }
 }

@@ -53,7 +53,7 @@ flowchart LR
   subgraph player["実行時"]
     asset --> template["TreeTemplate<br/>種類ごとに1回・共有"]
     generated --> template
-    template -- "Instantiate(blackboard, injections)" --> tree["Tree<br/>個体ごと"]
+    template -- "Instantiate(blackboard, injectTable)" --> tree["Tree<br/>個体ごと"]
     runner["KodamaRunner / KodamaTickGroup"] -- "Tick()" --> tree
   end
 ```
@@ -104,8 +104,8 @@ public sealed class EnemySpawner : MonoBehaviour
     // その場で構築してキャッシュ. 先に作りたければロード中などに呼ぶ
     void Awake() => template = KodamaBuilder.Build(enemyAsset, "Enemy");
 
-    // 個体ごと. injections は [Inject] に渡すもの
-    Tree Spawn(Blackboard blackboard, InjectTable injections) => template.Instantiate(blackboard, injections);
+    // 個体ごと. injectTable は [Inject] に渡すもの
+    Tree Spawn(Blackboard blackboard, InjectTable injectTable) => template.Instantiate(blackboard, injectTable);
 }
 ```
 
@@ -174,12 +174,12 @@ partial class MoveTo
     };
 
     // Instantiate 時に1回呼ばれる
-    protected override void Bind(in PortBinder ports, InjectTable injections)
+    protected override void Bind(in PortBinder portBinder, InjectTable injectTable)
     {
-        target = ports.In<Vector3>(0);
-        speed = ports.In<float>(1);
-        arrived = ports.Out<bool>(2);
-        nav = injections.Require<NavMeshAgent>("MoveTo", "nav");   // 型で引く. 無ければノード名・フィールド名付きのエラー
+        target = portBinder.In<Vector3>(0);
+        speed = portBinder.In<float>(1);
+        arrived = portBinder.Out<bool>(2);
+        nav = injectTable.Require<NavMeshAgent>("MoveTo", "nav");   // 型で引く. 無ければノード名・フィールド名付きのエラー
     }
 }
 
@@ -200,12 +200,12 @@ NodeRegistry.Add("MoveTo", NodeCategory.Action, MoveTo.KodamaPorts, static () =>
 - 渡すものは利用者が明示的に登録する. 持ち主の GameObject から `GetComponent` で暗黙に集める方式は採らない（分隊の共有データのように持ち主に付いていないもの・ScriptableObject・普通の C# のクラスを渡せず、何が渡るかもコードから読めないため）
 
 ```csharp
-var injections = new InjectTable()
+var injectTable = new InjectTable()
     .Add(GetComponent<NavMeshAgent>())
     .Add(transform)
     .Add(squad);   // 分隊のコンポーネントでも、普通のクラスでもよい
 
-var tree = template.Instantiate(blackboard, injections);
+var tree = template.Instantiate(blackboard, injectTable);
 ```
 
 - `InjectTable` は型 → 値の表を持つだけの具体的なクラス（インターフェースによる抽象化はしない）. `[Inject]` のフィールドは型で引き、生成した `Bind` が `Instantiate` 時に1回だけ解決. tick 中の追加コストなし、リフレクションなし

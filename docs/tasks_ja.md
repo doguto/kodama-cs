@@ -11,11 +11,11 @@
 | 1 | リポジトリの骨組み | UPM パッケージ（`package.json`・asmdef 3つ）、テスト用の Unity プロジェクト `Sandbox/`（`testables`）、Source Generator の csproj、CI（GameCI・`dotnet test`） | なし | asmdef の依存、`Kodama.UniTask` の有効化の条件. CI には Unity のライセンスの Secret の登録が必要 |
 | 2-1 | Status とエラー | `Status`・`Location`・`KodamaBuildException`. テストの asmdef（`Kodama.Tests.Editor`） | 1 | エラーメッセージの形（`file:line:column: ...`. テストは 7 以降の誤りを報告するテストで）、テストの asmdef |
 | 2-2 | スロット | `Slot<T>`（値と版番号）・`SlotType`（型ごとの生成・代入） | 2-1 | ボックス化しないこと、`MakeGenericType` を使わないこと |
-| 2-3 | リテラルの読み取り | 数値・`bool`・`string`・`Vector2` / `3` / `4`・`Quaternion`・`Color`. それ以外の型の登録 | 2-2 | 書き方（`1,2,3` など）、`InvariantCulture`、読めないときのエラー |
+| 2-3 | リテラルの読み取り | 数値・`bool`・`string`・`Vector2` / `3` / `4`・`Quaternion`・`Color`・`enum`. それ以外の型の登録 | 2-2 | 書き方（`1,2,3` など）、`InvariantCulture`、読めないときのエラー |
 | 2-4 | Blackboard | スロット配置（キー → 番号と型）・個体ごとの `Slot[]`・名前での `Get` / `Set`・型の検査 | 2-2 | 配置は共有、`Slot[]` は個体ごと |
 | 2-5 | ポート | `In<T>` / `Out<T>`（struct）・`PortSchema`・`PortBinder` | 2-3, 2-4 | ポートが struct であること、`Out.Set` で版番号が上がること、既定値の持ち方 |
 | 2-6 | InjectTable | 型 → 値の表・`Add`・`Require`（ノード名・フィールド名・型付きのエラー） | 2-1 | 同じ型の二重登録はエラー、型は完全一致で引く |
-| 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2-5, 2-6 | 生成するコードの形. 以降のテストはこれでノードを書く |
+| 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. `[KodamaLiteral]` を付けた `LiteralParser<T>` の登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2-5, 2-6 | 生成するコードの形. 以降のテストはこれでノードを書く |
 
 ## フェーズ 2: 実行系
 

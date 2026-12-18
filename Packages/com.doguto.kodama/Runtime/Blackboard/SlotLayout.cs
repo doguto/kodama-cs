@@ -31,6 +31,6 @@ namespace Kodama
         }
 
         // 無ければ -1
-        public int IndexOf(string name) => indices.TryGetValue(name, out var index) ? index : -1;
+        public int GetIndex(string name) => indices.TryGetValue(name, out var index) ? index : -1;
     }
 }

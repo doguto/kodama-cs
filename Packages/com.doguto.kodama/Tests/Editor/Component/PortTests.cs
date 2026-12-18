@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Kodama.Tests
 {
@@ -71,6 +72,25 @@ namespace Kodama.Tests
             var port = new PortBinder(new[] { speed.CreateDefaultSlot() }).In<float>(0);
 
             Assert.That(port.Value, Is.EqualTo(3.5f));
+        }
+
+        // 属性に書けない型の既定値は文字列で書く
+        [Test]
+        public void DefaultLiteralIsReadWhenThePortIsOmitted()
+        {
+            var home = PortSchema.InWithLiteral<Vector3>("home", "1, 2, 3");
+
+            var port = new PortBinder(new[] { home.CreateDefaultSlot() }).In<Vector3>(0);
+
+            Assert.That(port.Value, Is.EqualTo(new Vector3(1, 2, 3)));
+        }
+
+        [Test]
+        public void UnreadableDefaultLiteralIsABuildError()
+        {
+            var home = PortSchema.InWithLiteral<Vector3>("home", "1, 2");
+
+            Assert.Throws<KodamaBuildException>(() => home.CreateDefaultSlot());
         }
 
         [Test]

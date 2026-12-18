@@ -189,6 +189,7 @@ NodeRegistry.Add("MoveTo", NodeCategory.Action, MoveTo.KodamaPorts, static () =>
 
 - ポート名の既定はフィールド名. `[Port("name")]` で変更
 - 既定値は属性に書ける定数のみ. それ以外（`Vector3` など）は文字列で書き、組み込みのパーサで変換. 組み込みは数値・`bool`・`string`・`Vector2`・`Vector3`・`Vector4`・`Quaternion`・`Color`・`enum`（名前で）. それ以外の型を使うときだけ `LiteralParser<T>` を継承したクラスを登録
+- 文字列の既定値は `PortSchema.InWithLiteral<Vector3>("home", "1,2,3")` を生成し、使うときに読む. 読めなければ `KodamaBuildException`
 - ポートのスキーマが静的なので、登録時にインスタンスを作らない. コンストラクタで Unity の API に触るクラスでも、Editor の検査で安全
 - `In<T>` / `Out<T>` は struct. フィールドから `Slot<T>` を1回たどるだけで値に届き、個体あたりのオブジェクト数も減る
 - 実行系が知るのは生成された `KodamaPorts` と `Bind` のみ. テスト用のノードも `[KodamaNode]` で書き、生成コードを使う

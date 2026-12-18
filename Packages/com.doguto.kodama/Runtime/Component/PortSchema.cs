@@ -20,25 +20,35 @@ namespace Kodama
         // 定義ファイルに書いたリテラルを読んだスロット. 読めなければ null
         internal abstract Slot CreateLiteralSlot(string text);
 
-        public static PortSchema In<T>(string name) => new PortSchema<T>(name, false, false, default);
-        public static PortSchema In<T>(string name, T defaultValue) => new PortSchema<T>(name, false, true, defaultValue);
-        public static PortSchema Out<T>(string name) => new PortSchema<T>(name, true, false, default);
+        public static PortSchema In<T>(string name) => new PortSchema<T>(name, false, false, default, null);
+        public static PortSchema In<T>(string name, T defaultValue) => new PortSchema<T>(name, false, true, defaultValue, null);
+        public static PortSchema Out<T>(string name) => new PortSchema<T>(name, true, false, default, null);
+
+        // 属性に書けない型（Vector3 など）の既定値. 使うときに LiteralParser で読む
+        public static PortSchema InWithLiteral<T>(string name, string defaultLiteral) => new PortSchema<T>(name, false, false, default, defaultLiteral);
     }
 
     internal sealed class PortSchema<T> : PortSchema
     {
         readonly bool hasDefault;
         readonly T defaultValue;
+        readonly string defaultLiteral;
 
-        public PortSchema(string name, bool isOutput, bool hasDefault, T defaultValue) : base(name, isOutput)
+        public PortSchema(string name, bool isOutput, bool hasDefault, T defaultValue, string defaultLiteral) : base(name, isOutput)
         {
             this.hasDefault = hasDefault;
             this.defaultValue = defaultValue;
+            this.defaultLiteral = defaultLiteral;
         }
 
         internal override SlotType Type => SlotType<T>.Instance;
 
-        internal override Slot CreateDefaultSlot() => hasDefault ? new Slot<T> { Value = defaultValue } : null;
+        internal override Slot CreateDefaultSlot()
+        {
+            if (hasDefault) return new Slot<T> { Value = defaultValue };
+            if (defaultLiteral == null) return null;
+            return CreateLiteralSlot(defaultLiteral) ?? throw new KodamaBuildException($"port '{Name}': default \"{defaultLiteral}\" is not a {typeof(T)}");
+        }
 
         internal override Slot CreateLiteralSlot(string text)
         {

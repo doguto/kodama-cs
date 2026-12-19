@@ -113,7 +113,7 @@ public sealed class EnemySpawner : MonoBehaviour
 ```
 
 - 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[Inject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
-- キャッシュのキーは「入口のアセット・ツリーの id・登録されているノードの版（`NodeRegistry` の版）」の組. ホットリロードではキャッシュを捨てて作り直す
+- キャッシュのキーは「入口のアセット・ツリーの id・登録されているノードの版（`ComponentRegistry` の版）」の組. ホットリロードではキャッシュを捨てて作り直す
 - 構築を非同期・フレーム分割にしたくなるほど重いツリーが出てきたら `BuildAsync` を検討
 
 ### Template を Blackboard から独立させる
@@ -186,11 +186,11 @@ partial class MoveTo
     }
 }
 
-// アセンブリごとの登録コード. Unity では起動時（RuntimeInitializeOnLoadMethod・InitializeOnLoadMethod）に NodeRegistry へ追加
-NodeRegistry.Add("MoveTo", NodeCategory.Action, MoveTo.KodamaPorts, static () => new MoveTo());
+// アセンブリごとの登録コード. Unity では起動時（RuntimeInitializeOnLoadMethod・InitializeOnLoadMethod）に ComponentRegistry へ追加
+ComponentRegistry.Add("MoveTo", ComponentCategory.Action, MoveTo.KodamaPorts, static () => new MoveTo());
 ```
 
-- 種別（`NodeCategory`）は基底クラスで決まる
+- 種別（`ComponentCategory`）は基底クラスで決まる
 - 同じ型の再登録は許す（Editor の Play 開始時や、ドメインのリロードなしで Play し直すと登録が再び走るため）. 別の型が同じ名前を使うとエラー
 
 - ポート名の既定はフィールド名. `[Port("name")]` で変更

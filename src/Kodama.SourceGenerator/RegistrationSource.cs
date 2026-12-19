@@ -29,7 +29,7 @@ namespace Kodama.SourceGenerator
                 if (category == null) continue;
                 var type = NodeSource.GetName(node);
                 var name = NodeSource.ToLiteral(NodeSource.GetNodeName(node));
-                source.AppendLine($"            global::Kodama.NodeRegistry.Add({name}, global::Kodama.NodeCategory.{category}, {type}.KodamaPorts, static () => new {type}());");
+                source.AppendLine($"            global::Kodama.ComponentRegistry.Add({name}, global::Kodama.ComponentCategory.{category}, {type}.KodamaPorts, static () => new {type}());");
             }
             source.AppendLine("        }");
             source.AppendLine("    }");

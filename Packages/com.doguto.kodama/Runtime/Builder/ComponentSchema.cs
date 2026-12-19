@@ -2,14 +2,14 @@ using System;
 
 namespace Kodama
 {
-    internal sealed class NodeSchema
+    internal sealed class ComponentSchema
     {
         public readonly string Name;
-        public readonly NodeCategory Category;
+        public readonly ComponentCategory Category;
         public readonly PortSchema[] Ports;
         public readonly Func<KodamaComponent> Factory;
 
-        public NodeSchema(string name, NodeCategory category, PortSchema[] ports, Func<KodamaComponent> factory)
+        public ComponentSchema(string name, ComponentCategory category, PortSchema[] ports, Func<KodamaComponent> factory)
         {
             Name = name;
             Category = category;

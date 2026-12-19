@@ -1,7 +1,7 @@
 namespace Kodama
 {
     // 登録したノードが定義ファイルのどこに書けるか
-    public enum NodeCategory
+    public enum ComponentCategory
     {
         Action,
         SyncAction,

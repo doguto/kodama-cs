@@ -26,7 +26,7 @@ public static class Probe
         var values = new System.Collections.Generic.List<string>();
         foreach (var name in new[] { ""MoveTo"", ""Log"", ""Cooldown"", ""RandomFallback"", ""CanSee"" })
         {
-            var schema = NodeRegistry.GetSchema(name);
+            var schema = ComponentRegistry.GetSchema(name);
             values.Add(name + "":"" + schema.Category + "":"" + schema.Ports.Length + "":"" + schema.Factory().GetType().Name);
         }
         return string.Join("" "", values);
@@ -51,7 +51,7 @@ public static class Probe
     public static object Run()
     {
         Kodama.Generated.KodamaRegistration.Register();
-        return NodeRegistry.GetSchema(""Chase"").Factory().GetType().FullName + "" "" + (NodeRegistry.GetSchema(""ChaseNode"") == null);
+        return ComponentRegistry.GetSchema(""Chase"").Factory().GetType().FullName + "" "" + (ComponentRegistry.GetSchema(""ChaseNode"") == null);
     }
 }");
             Assert.That(result, Is.EqualTo("Game.AI.ChaseNode True"));

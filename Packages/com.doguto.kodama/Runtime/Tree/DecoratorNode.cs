@@ -2,7 +2,7 @@ namespace Kodama
 {
     public abstract class DecoratorNode : Node
     {
-        // ビルダーが設定する
+        // Builder が設定
         internal int Child;
 
         protected DecoratorNode() : base(false)

@@ -2,7 +2,7 @@ namespace Kodama
 {
     public abstract class ControlNode : Node
     {
-        // ビルダーが設定する
+        // Builder が設定
         internal int[] Children;
 
         protected ControlNode() : base(false)

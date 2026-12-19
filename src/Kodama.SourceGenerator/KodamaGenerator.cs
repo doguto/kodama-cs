@@ -21,7 +21,7 @@ namespace Kodama.SourceGenerator
                 var distinct = types.Left.Left.Concat(types.Left.Right).Concat(types.Right).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default);
                 foreach (var type in distinct)
                 {
-                    var diagnostics = Checks.CheckComponent(type);
+                    var diagnostics = Validator.ValidateComponent(type);
                     foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
                     if (diagnostics.Count == 0) output.AddSource(GetHintName(type), NodeSource.Generate(type));
                 }
@@ -36,16 +36,16 @@ namespace Kodama.SourceGenerator
                 var validNodes = new List<INamedTypeSymbol>();
                 foreach (var node in nodes)
                 {
-                    var diagnostics = Checks.CheckNode(node);
-                    diagnostics.AddRange(Checks.CheckNodeName(node, names));
+                    var diagnostics = Validator.ValidateNode(node);
+                    diagnostics.AddRange(Validator.ValidateNodeName(node, names));
                     foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
-                    // CheckComponent のエラーは上で出している. KodamaPorts が生成されないので登録もしない
-                    if (diagnostics.Count == 0 && Checks.CheckComponent(node).Count == 0) validNodes.Add(node);
+                    // ValidateComponent のエラーは上で出している. KodamaPorts が生成されないので登録もしない
+                    if (diagnostics.Count == 0 && Validator.ValidateComponent(node).Count == 0) validNodes.Add(node);
                 }
                 var validLiteralParsers = new List<INamedTypeSymbol>();
                 foreach (var literalParser in literalParsers)
                 {
-                    var diagnostics = Checks.CheckLiteralParser(literalParser);
+                    var diagnostics = Validator.ValidateLiteralParser(literalParser);
                     foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
                     if (diagnostics.Count == 0) validLiteralParsers.Add(literalParser);
                 }

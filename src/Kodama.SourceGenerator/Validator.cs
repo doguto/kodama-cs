@@ -7,10 +7,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Kodama.SourceGenerator
 {
     // コードを生成する前の検査. エラーのある型にはコードを生成しない（生成コードのエラーが重ならないように）
-    static class Checks
+    static class Validator
     {
         // [Port]・[Inject]・[KodamaNode] を持つ型. KodamaPorts と Bind を生成する前提
-        public static List<Diagnostic> CheckComponent(INamedTypeSymbol type)
+        public static List<Diagnostic> ValidateComponent(INamedTypeSymbol type)
         {
             var diagnostics = new List<Diagnostic>();
             for (var current = type; current != null; current = current.ContainingType)
@@ -36,7 +36,7 @@ namespace Kodama.SourceGenerator
         }
 
         // [KodamaNode] の登録
-        public static List<Diagnostic> CheckNode(INamedTypeSymbol type)
+        public static List<Diagnostic> ValidateNode(INamedTypeSymbol type)
         {
             var diagnostics = new List<Diagnostic>();
             if (type.IsAbstract || IsGeneric(type))
@@ -51,7 +51,7 @@ namespace Kodama.SourceGenerator
         }
 
         // 同じアセンブリの中での重複. names はそれまでに見たノード名. 2 つ目以降に付ける
-        public static List<Diagnostic> CheckNodeName(INamedTypeSymbol node, Dictionary<string, INamedTypeSymbol> names)
+        public static List<Diagnostic> ValidateNodeName(INamedTypeSymbol node, Dictionary<string, INamedTypeSymbol> names)
         {
             var diagnostics = new List<Diagnostic>();
             var name = NodeSource.GetNodeName(node);
@@ -66,7 +66,7 @@ namespace Kodama.SourceGenerator
             return diagnostics;
         }
 
-        public static List<Diagnostic> CheckLiteralParser(INamedTypeSymbol type)
+        public static List<Diagnostic> ValidateLiteralParser(INamedTypeSymbol type)
         {
             var diagnostics = new List<Diagnostic>();
             var creatable = !type.IsAbstract && !IsGeneric(type)

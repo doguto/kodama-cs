@@ -12,7 +12,6 @@ namespace Kodama
         {
             Nodes = nodes;
             MaxDepth = maxDepth;
-            for (var index = 0; index < nodes.Length; index++) nodes[index].Index = index;
 
             main = new Strand(this);
             main.Start(0);

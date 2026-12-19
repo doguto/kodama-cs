@@ -1,3 +1,5 @@
+using System;
+
 namespace Kodama
 {
     // 実行中のノードの stack. 先頭が根側で、末尾が次に tick される.
@@ -6,8 +8,8 @@ namespace Kodama
     {
         readonly Node[] nodes;
 
-        // 容量は根から葉までの最長チェーン. tick 中は確保しない
-        readonly Node[] path;
+        // 積まれているノードの添字. Node[] は書き込みに型の確認が入って遅い. 容量は根から葉までの最長チェーン
+        readonly int[] path;
         int pathSize;
 
         // Start されてまだ積んでいない根. 入る前に Halt されないよう、Start では積まない
@@ -16,7 +18,7 @@ namespace Kodama
         internal Strand(Tree tree)
         {
             nodes = tree.Nodes;
-            path = new Node[tree.MaxDepth];
+            path = new int[tree.MaxDepth];
         }
 
         internal bool IsRunning => pathSize != 0 || pendingRoot != NodeResult.NoChild;
@@ -35,7 +37,7 @@ namespace Kodama
             }
             else
             {
-                var head = path[pathSize - 1];
+                var head = nodes[path[pathSize - 1]];
                 isActionTicked = head.UsesActionSlot;
                 result = head.Tick();
             }
@@ -45,7 +47,7 @@ namespace Kodama
                 if (result.NextChild != NodeResult.NoChild)
                 {
                     var node = nodes[result.NextChild];
-                    path[pathSize++] = node;
+                    path[pathSize++] = result.NextChild;
 
                     if (node.UsesActionSlot)
                     {
@@ -62,7 +64,7 @@ namespace Kodama
 
                 pathSize--;
                 if (pathSize == 0) return result.Status;
-                result = path[pathSize - 1].Next(result.Status);
+                result = nodes[path[pathSize - 1]].Next(result.Status);
             }
         }
 
@@ -72,16 +74,11 @@ namespace Kodama
             pendingRoot = NodeResult.NoChild;
             while (pathSize > 0)
             {
-                path[pathSize - 1].Halt();
+                nodes[path[pathSize - 1]].Halt();
                 pathSize--;
             }
         }
 
-        internal int[] GetPath()
-        {
-            var indices = new int[pathSize];
-            for (var position = 0; position < pathSize; position++) indices[position] = path[position].Index;
-            return indices;
-        }
+        internal int[] GetPath() => path.AsSpan(0, pathSize).ToArray();
     }
 }

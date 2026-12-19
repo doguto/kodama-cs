@@ -8,14 +8,12 @@ namespace Kodama
         {
         }
 
-        // Running でない状態から入ったとき、OnTick の前に1回呼ばれる
         protected virtual void OnStart()
         {
         }
 
         protected abstract Status OnTick();
 
-        // Running 中に外から中断されたときだけ呼ばれる
         protected virtual void OnHalt()
         {
         }

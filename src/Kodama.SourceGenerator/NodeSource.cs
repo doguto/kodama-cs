@@ -28,7 +28,7 @@ namespace Kodama.SourceGenerator
                 }
                 else if (HasAttribute(field, "Kodama.InjectAttribute"))
                 {
-                    binds.Add($"{field.Name} = injectTable.Require<{GetName(field.Type)}>(\"{type.Name}\", \"{field.Name}\");");
+                    binds.Add($"{field.Name} = injectTable.Require<{GetName(field.Type)}>({ToLiteral(GetNodeName(type))}, \"{field.Name}\");");
                 }
             }
 
@@ -120,12 +120,20 @@ namespace Kodama.SourceGenerator
                 .Distinct();
         }
 
-        static string ToLiteral(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
+        public static string ToLiteral(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
 
         static bool HasAttribute(IFieldSymbol field, string name) =>
             field.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == name);
 
-        static string GetName(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        // [KodamaNode] の名前. 無ければクラス名
+        public static string GetNodeName(INamedTypeSymbol type)
+        {
+            var attribute = type.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == "Kodama.KodamaNodeAttribute");
+            if (attribute != null && attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is string name) return name;
+            return type.Name;
+        }
+
+        public static string GetName(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
         // 外側から順に
         static IEnumerable<INamedTypeSymbol> GetContainingTypes(INamedTypeSymbol type)

@@ -8,28 +8,39 @@ namespace Kodama.SourceGenerator
     [Generator(LanguageNames.CSharp)]
     public sealed class KodamaGenerator : IIncrementalGenerator
     {
-        const string PortAttribute = "Kodama.PortAttribute";
-        const string InjectAttribute = "Kodama.InjectAttribute";
-
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
-            var ports = GetContainingTypes(context, PortAttribute);
-            var injects = GetContainingTypes(context, InjectAttribute);
+            var ports = GetFieldContainingTypes(context, "Kodama.PortAttribute");
+            var injects = GetFieldContainingTypes(context, "Kodama.InjectAttribute");
+            var nodes = GetClasses(context, "Kodama.KodamaNodeAttribute");
+            var literals = GetClasses(context, "Kodama.KodamaLiteralAttribute");
 
-            context.RegisterSourceOutput(ports.Combine(injects), (output, types) =>
+            context.RegisterSourceOutput(ports.Combine(injects).Combine(nodes), (output, types) =>
             {
-                var distinct = types.Left.Concat(types.Right).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+                var distinct = types.Left.Left.Concat(types.Left.Right).Concat(types.Right).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default);
                 foreach (var type in distinct)
                 {
                     output.AddSource(GetHintName(type), NodeSource.Generate(type));
                 }
             });
+
+            context.RegisterSourceOutput(nodes.Combine(literals), (output, types) =>
+            {
+                if (types.Left.IsEmpty && types.Right.IsEmpty) return;
+                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(types.Left, types.Right));
+            });
         }
 
-        static IncrementalValueProvider<ImmutableArray<INamedTypeSymbol>> GetContainingTypes(
+        static IncrementalValueProvider<ImmutableArray<INamedTypeSymbol>> GetFieldContainingTypes(
             IncrementalGeneratorInitializationContext context, string attribute) =>
             context.SyntaxProvider
                 .ForAttributeWithMetadataName(attribute, (node, _) => node is VariableDeclaratorSyntax, (ctx, _) => ctx.TargetSymbol.ContainingType)
+                .Collect();
+
+        static IncrementalValueProvider<ImmutableArray<INamedTypeSymbol>> GetClasses(
+            IncrementalGeneratorInitializationContext context, string attribute) =>
+            context.SyntaxProvider
+                .ForAttributeWithMetadataName(attribute, (node, _) => node is ClassDeclarationSyntax, (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol)
                 .Collect();
 
         static string GetHintName(INamedTypeSymbol type) =>

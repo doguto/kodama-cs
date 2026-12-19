@@ -11,7 +11,7 @@ using Kodama;
 
 public sealed class Body { public float X; }
 
-public partial class MoveTo : Node
+public partial class MoveTo : ActionNode
 {
     [Port] In<float> speed;
     [Port] Out<bool> arrived;
@@ -48,7 +48,7 @@ public static class Probe
             var result = NodeCompilation.Run(@"
 using Kodama;
 
-public partial class Wait : Node
+public partial class Wait : ActionNode
 {
     [Port(""seconds"")] In<float> duration;
 }
@@ -72,7 +72,7 @@ public static class Probe
         var arrived = new Slot<bool>();
         var body = new Body { X = 8 };
         var node = new MoveTo();
-        node.BindForTest(new Slot[] { speed, arrived }, new InjectTable().Add(body));
+        node.Bind(new Slot[] { speed, arrived }, new InjectTable().Add(body));
 
         node.Step();
         return body.X + "" "" + arrived.Value + "" "" + arrived.Version;
@@ -87,7 +87,7 @@ public static class Probe
             var assembly = NodeCompilation.Compile(MoveTo + @"
 public static class Probe
 {
-    public static void Run() => new MoveTo().BindForTest(new Slot[] { new Slot<float>(), new Slot<bool>() }, new InjectTable());
+    public static void Run() => new MoveTo().Bind(new Slot[] { new Slot<float>(), new Slot<bool>() }, new InjectTable());
 }");
             var exception = Assert.Throws<TargetInvocationException>(() => assembly.GetType("Probe").GetMethod("Run").Invoke(null, null));
             Assert.That(exception.InnerException.GetType().FullName, Is.EqualTo("Kodama.KodamaBuildException"));
@@ -103,7 +103,7 @@ using UnityEngine;
 
 public enum Mode { Walk, Run }
 
-public partial class Patrol : Node
+public partial class Patrol : ActionNode
 {
     [Port] In<float> speed = 2.5f;
     [Port] In<long> laps = 3;
@@ -143,7 +143,7 @@ namespace Game.AI
 {
     public static partial class Nodes
     {
-        public partial class Hold<T> : Node
+        public partial class Hold<T> : ActionNode
         {
             [Port] In<T> value;
             [Port] Out<T> result;
@@ -160,7 +160,7 @@ public static class Probe
         var value = new Slot<string> { Value = ""a"" };
         var result = new Slot<string>();
         var node = new Game.AI.Nodes.Hold<string>();
-        node.BindForTest(new Slot[] { value, result }, new InjectTable());
+        node.Bind(new Slot[] { value, result }, new InjectTable());
         node.Step();
         return Game.AI.Nodes.Hold<string>.KodamaPorts.Length + "" "" + result.Value;
     }

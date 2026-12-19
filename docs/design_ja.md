@@ -22,6 +22,7 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | ポートの実体 | スロットへのポインタ | `struct In<T>`. 中身は `Slot<T>` への参照1つ |
 | 個体ごとの依存 | ファクトリーのクロージャ | `[Inject]`. `Instantiate` 時に1回解決 |
 | 葉のアクションの基底 | `Action` | `ActionNode`（`System.Action` との衝突を避ける） |
+| ノードと Condition の基底 | `Component` | `KodamaComponent`（`UnityEngine.Component` との衝突を避ける） |
 | 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えはテスト用の内部 API のみ）. `double` 秒. 期限の比較は整数のナノ秒 |
 | スレッド | 他スレッドから `post`・`wake` | メインスレッドのみ |
 | async | なし | Awaitable（本体）・UniTask（あるときだけ） |
@@ -186,6 +187,9 @@ partial class MoveTo
 // アセンブリごとの登録コード. Unity では起動時（RuntimeInitializeOnLoadMethod・InitializeOnLoadMethod）に NodeRegistry へ追加
 NodeRegistry.Add("MoveTo", NodeCategory.Action, MoveTo.KodamaPorts, static () => new MoveTo());
 ```
+
+- 種別（`NodeCategory`）は基底クラスで決まる
+- 同じ型の再登録は許す（Editor の Play 開始時や、ドメインのリロードなしで Play し直すと登録が再び走るため）. 別の型が同じ名前を使うとエラー
 
 - ポート名の既定はフィールド名. `[Port("name")]` で変更
 - 既定値はフィールド初期化子に書く（`In<Vector3> home = new Vector3(1, 2, 3);`）. 生成コードはその式と、ファイル先頭の `using` を写す. 式は `KodamaPorts` の初期化（登録時）にも評価されるので、副作用のある式は書かない

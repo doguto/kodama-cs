@@ -7,6 +7,6 @@ namespace Kodama
         SyncAction,
         Decorator,
         Control,
-        Condition,
+        ScriptFunction,
     }
 }

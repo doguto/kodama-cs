@@ -1,6 +1,6 @@
 namespace Kodama
 {
-    // ノードと Condition の基底. ポートと [Inject] を持つ
+    // ノードと ScriptFunction の基底. ポートと [Inject] を持つ
     public abstract class KodamaComponent
     {
         // Source Generator が生成する

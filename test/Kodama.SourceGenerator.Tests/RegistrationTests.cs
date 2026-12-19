@@ -13,10 +13,10 @@ namespace Kodama.SourceGenerator.Tests
 using Kodama;
 
 [KodamaNode(""MoveTo"")] public partial class MoveTo : ActionNode { [Port] In<float> speed; }
-[KodamaNode(""Log"")] public partial class Log : SyncAction { }
-[KodamaNode(""Cooldown"")] public partial class Cooldown : Decorator { }
-[KodamaNode(""RandomFallback"")] public partial class RandomFallback : Control { }
-[KodamaNode(""CanSee"")] public partial class CanSee : Condition { }
+[KodamaNode(""Log"")] public partial class Log : SyncActionNode { }
+[KodamaNode(""Cooldown"")] public partial class Cooldown : DecoratorNode { }
+[KodamaNode(""RandomFallback"")] public partial class RandomFallback : ControlNode { }
+[KodamaNode(""CanSee"")] public partial class CanSee : ScriptFunction { }
 
 public static class Probe
 {
@@ -32,7 +32,7 @@ public static class Probe
         return string.Join("" "", values);
     }
 }");
-            Assert.That(result, Is.EqualTo("MoveTo:Action:1:MoveTo Log:SyncAction:0:Log Cooldown:Decorator:0:Cooldown RandomFallback:Control:0:RandomFallback CanSee:Condition:0:CanSee"));
+            Assert.That(result, Is.EqualTo("MoveTo:Action:1:MoveTo Log:SyncAction:0:Log Cooldown:Decorator:0:Cooldown RandomFallback:Control:0:RandomFallback CanSee:ScriptFunction:0:CanSee"));
         }
 
         [Test]
@@ -86,7 +86,7 @@ public static class Probe
             var assembly = NodeCompilation.Compile(@"
 using Kodama;
 
-[KodamaNode(""Log"")] public partial class Log : SyncAction { }
+[KodamaNode(""Log"")] public partial class Log : SyncActionNode { }
 ");
             var register = assembly.GetType("Kodama.Generated.KodamaRegistration").GetMethod("Register", BindingFlags.Static | BindingFlags.NonPublic);
             var attributes = register.GetCustomAttributes(false).Select(attribute => attribute.GetType().FullName);

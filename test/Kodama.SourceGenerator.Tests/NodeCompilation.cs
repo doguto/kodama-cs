@@ -17,10 +17,10 @@ namespace Kodama.SourceGenerator.Tests
 namespace Kodama
 {
     public abstract class ActionNode : KodamaComponent { }
-    public abstract class SyncAction : KodamaComponent { }
-    public abstract class Decorator : KodamaComponent { }
-    public abstract class Control : KodamaComponent { }
-    public abstract class Condition : KodamaComponent { }
+    public abstract class SyncActionNode : KodamaComponent { }
+    public abstract class DecoratorNode : KodamaComponent { }
+    public abstract class ControlNode : KodamaComponent { }
+    public abstract class ScriptFunction : KodamaComponent { }
 }
 namespace UnityEngine
 {

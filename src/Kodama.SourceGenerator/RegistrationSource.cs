@@ -45,10 +45,10 @@ namespace Kodama.SourceGenerator
                 switch (type.ToDisplayString())
                 {
                     case "Kodama.ActionNode": return "Action";
-                    case "Kodama.SyncAction": return "SyncAction";
-                    case "Kodama.Decorator": return "Decorator";
-                    case "Kodama.Control": return "Control";
-                    case "Kodama.Condition": return "Condition";
+                    case "Kodama.SyncActionNode": return "SyncAction";
+                    case "Kodama.DecoratorNode": return "Decorator";
+                    case "Kodama.ControlNode": return "Control";
+                    case "Kodama.ScriptFunction": return "ScriptFunction";
                 }
             }
             return null;

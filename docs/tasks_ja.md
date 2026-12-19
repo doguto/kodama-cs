@@ -23,7 +23,7 @@ XML なしで、手で組んだツリーでテストする.
 
 | # | PR | 内容 | 依存 | レビューで見るところ |
 | --- | --- | --- | --- | --- |
-| 4 | strand と Tree | `Node` / `NodeResult`・`Strand`・`Tree`（`Tick`・`Halt`・`Reset`）・`Context`（時刻は必要なときだけ読む）・`ActionNode`・`SyncAction`・`Decorator`・`Control` の基底・1 tick に Action は1つ・`check` | 2-5, 3 | C++ の strand との対応 |
+| 4 | strand と Tree | `Node` / `NodeResult`・`Strand`・`Tree`（`Tick`・`Halt`・`Reset`）・`Context`（時刻は必要なときだけ読む）・`ActionNode`・`SyncActionNode`・`DecoratorNode`・`ControlNode`・`ScriptFunction` の基底・1 tick に Action は1つ・`check` | 2-5, 3 | C++ の strand との対応 |
 | 5 | 組み込みの Control | `Sequence`・`SequenceWithMemory`・`Fallback`・`Parallel`・`ParallelAll`・`SyncSequence`・`SyncFallback` | 4 | C++ の `test_nodes` から移植したテスト |
 | 6 | 組み込みの Decorator と葉 | `Inverter`・`ForceSuccess`・`ForceFailure`・`Repeat`・`Retry`・`KeepRunningUntilFailure`・`Timeout`・`Delay`・`Sleep`・`AlwaysSuccess`・`AlwaysFailure` | 4 | 時刻を使うノードのテスト（テスト用の時計の差し替え） |
 
@@ -33,7 +33,7 @@ XML なしで、手で組んだツリーでテストする.
 | --- | --- | --- | --- | --- |
 | 7 | XML パーサ | C++ から移植. `System.Xml` は使わない. 行・列を保持 | 2-1 | エラーの位置 |
 | 8 | スクリプト（構文） | 字句解析・構文解析・AST | 2-1 | C++ の `test_script` から移植したテスト |
-| 9 | スクリプト（型と実行） | 型の検査・型付きの式の木へのコンパイル・Condition の呼び出し | 8 | ボックス化がないこと |
+| 9 | スクリプト（型と実行） | 型の検査・型付きの式の木へのコンパイル・ScriptFunction の呼び出し | 8 | ボックス化がないこと |
 | 10 | Analyzer（基本） | IR・構造の検査・ポートの検査・`<Variable>`・型推論（SubTree なし） | 7, 9 | 型を定義ファイルだけから決め、Blackboard から独立していること |
 | 11 | Analyzer（SubTree） | シグネチャ・SubTree の展開・キーの付け替え | 10 | C++ の `test_analyzer` から移植したテスト |
 | 12 | Generator と Template | 平坦化・スロット配置・`TreeTemplate`・`Instantiate`（式の複製・`InjectTable`）. `If`・`While`・`IfElse`・`Switch`・`Script` もここで実行可能に | 5, 6, 11 | 3段階の構築の中心. `Instantiate` に辞書・文字列の操作がないこと |

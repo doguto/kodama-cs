@@ -1,6 +1,6 @@
 namespace Kodama
 {
-    // 副作用を持たせない（Optimizer が畳み込むため）
+    // Optimizer が畳み込むため副作用を持たせないこと
     public abstract class ScriptFunction : KodamaComponent
     {
         public abstract bool Evaluate();

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Kodama.Tests
 {
@@ -71,6 +72,15 @@ namespace Kodama.Tests
             var port = new PortBinder(new[] { speed.CreateDefaultSlot() }).In<float>(0);
 
             Assert.That(port.Value, Is.EqualTo(3.5f));
+        }
+
+        // フィールド初期化子に書いた既定値
+        [Test]
+        public void InMadeFromAValueReturnsIt()
+        {
+            In<Vector3> home = new Vector3(1, 2, 3);
+
+            Assert.That(home.Value, Is.EqualTo(new Vector3(1, 2, 3)));
         }
 
         [Test]

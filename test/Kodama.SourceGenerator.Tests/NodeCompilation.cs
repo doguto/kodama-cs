@@ -1,0 +1,70 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using NUnit.Framework;
+
+namespace Kodama.SourceGenerator.Tests
+{
+    // Runtime のソースとテストのノードを 1 つにコンパイルし、ジェネレータを通して実行する
+    static class NodeCompilation
+    {
+        // ノードの基底（タスク 4 で入る）と UnityEngine の代わり
+        const string Stub = @"
+namespace Kodama
+{
+    public abstract class Node
+    {
+        protected virtual void Bind(in PortBinder portBinder, InjectTable injectTable) { }
+        internal void BindForTest(Slot[] slots, InjectTable injectTable) => Bind(new PortBinder(slots), injectTable);
+    }
+}
+namespace UnityEngine
+{
+    public struct Vector2 { public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } }
+    public struct Vector3 { public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } }
+    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    public struct Quaternion { public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    public struct Color { public float r, g, b, a; public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; } }
+}";
+
+        // source の Probe.Run() の戻り値
+        public static object Run(string source)
+        {
+            var assembly = Compile(source);
+            return assembly.GetType("Probe").GetMethod("Run").Invoke(null, null);
+        }
+
+        public static Assembly Compile(string source)
+        {
+            var options = new CSharpParseOptions(LanguageVersion.CSharp9);
+            var trees = Directory.GetFiles(GetRuntimeDirectory(), "*.cs", SearchOption.AllDirectories)
+                .Where(path => Path.GetFileName(path) != "AssemblyInfo.cs")
+                .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), options, path))
+                .Append(CSharpSyntaxTree.ParseText(Stub, options))
+                .Append(CSharpSyntaxTree.ParseText(source, options));
+
+            var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
+                .Select(path => MetadataReference.CreateFromFile(path));
+
+            var compilation = CSharpCompilation.Create("Nodes", trees, references,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Disable));
+
+            CSharpGeneratorDriver.Create(new KodamaGenerator()).WithUpdatedParseOptions(options)
+                .RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);
+            Assert.That(generatorDiagnostics, Is.Empty);
+
+            using var stream = new MemoryStream();
+            var result = output.Emit(stream);
+            var errors = result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Select(d => d.ToString());
+            Assert.That(errors, Is.Empty);
+            return Assembly.Load(stream.ToArray());
+        }
+
+        static string GetRuntimeDirectory([CallerFilePath] string path = "") =>
+            Path.Combine(Path.GetDirectoryName(path), "../../Packages/com.doguto.kodama/Runtime");
+    }
+}

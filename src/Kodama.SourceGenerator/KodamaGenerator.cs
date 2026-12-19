@@ -13,6 +13,7 @@ namespace Kodama.SourceGenerator
             var ports = GetFieldContainingTypes(context, "Kodama.PortAttribute");
             var injects = GetFieldContainingTypes(context, "Kodama.InjectAttribute");
             var nodes = GetClasses(context, "Kodama.KodamaNodeAttribute");
+            var literalParsers = GetClasses(context, "Kodama.KodamaLiteralParserAttribute");
 
             context.RegisterSourceOutput(ports.Combine(injects).Combine(nodes), (output, types) =>
             {
@@ -23,10 +24,10 @@ namespace Kodama.SourceGenerator
                 }
             });
 
-            context.RegisterSourceOutput(nodes, (output, types) =>
+            context.RegisterSourceOutput(nodes.Combine(literalParsers), (output, types) =>
             {
-                if (types.IsEmpty) return;
-                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(types));
+                if (types.Left.IsEmpty && types.Right.IsEmpty) return;
+                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(types.Left, types.Right));
             });
         }
 

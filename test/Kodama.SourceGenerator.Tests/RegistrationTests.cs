@@ -79,6 +79,37 @@ public static class Probe
             Assert.That(exception.InnerException.Message, Is.EqualTo("Chase.body: Body is not in the InjectTable"));
         }
 
+        [Test]
+        public void LiteralParsers_AreAddedToTheRegistry()
+        {
+            var result = NodeCompilation.Run(@"
+using Kodama;
+
+public struct Range { public int Min, Max; }
+
+[KodamaLiteralParser]
+public sealed class RangeLiteralParser : LiteralParser<Range>
+{
+    public override bool TryParse(string text, out Range value)
+    {
+        var parts = text.Split('-');
+        value = new Range { Min = int.Parse(parts[0]), Max = int.Parse(parts[1]) };
+        return true;
+    }
+}
+
+public static class Probe
+{
+    public static object Run()
+    {
+        Kodama.Generated.KodamaRegistration.Register();
+        LiteralParserRegistry.GetParser<Range>().TryParse(""2-5"", out var range);
+        return range.Min + "" "" + range.Max;
+    }
+}");
+            Assert.That(result, Is.EqualTo("2 5"));
+        }
+
         // Play 開始時に Unity が呼ぶ
         [Test]
         public void Registration_RunsOnLoad()

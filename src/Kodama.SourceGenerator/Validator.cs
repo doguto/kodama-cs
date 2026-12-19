@@ -15,21 +15,21 @@ namespace Kodama.SourceGenerator
             var diagnostics = new List<Diagnostic>();
             for (var current = type; current != null; current = current.ContainingType)
             {
-                if (!IsPartial(current)) diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.NotPartial, current.Locations[0], current.Name));
+                if (!IsPartial(current)) diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.NotPartial, current.Locations[0], current.Name));
             }
             if (!DerivesFrom(type, "Kodama.KodamaComponent"))
             {
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.NotComponent, type.Locations[0], type.Name));
+                diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.NotComponent, type.Locations[0], type.Name));
             }
             foreach (var bind in type.GetMembers("Bind"))
             {
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.HandWrittenBind, bind.Locations[0], type.Name));
+                diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.HandWrittenBind, bind.Locations[0], type.Name));
             }
             foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
             {
                 if (NodeSource.HasAttribute(field, "Kodama.PortAttribute") && !NodeSource.IsPort(field))
                 {
-                    diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.NotPort, field.Locations[0], field.Name));
+                    diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.NotPort, field.Locations[0], field.Name));
                 }
             }
             return diagnostics;
@@ -41,11 +41,11 @@ namespace Kodama.SourceGenerator
             var diagnostics = new List<Diagnostic>();
             if (type.IsAbstract || IsGeneric(type))
             {
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.NotInstantiable, type.Locations[0], type.Name));
+                diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.NotInstantiable, type.Locations[0], type.Name));
             }
             if (RegistrationSource.GetCategory(type) == null)
             {
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.NoCategory, type.Locations[0], type.Name));
+                diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.NoCategory, type.Locations[0], type.Name));
             }
             return diagnostics;
         }
@@ -57,7 +57,7 @@ namespace Kodama.SourceGenerator
             var name = NodeSource.GetNodeName(node);
             if (names.TryGetValue(name, out var other))
             {
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.DuplicateName, node.Locations[0], name, other.Name, node.Name));
+                diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.DuplicateName, node.Locations[0], name, other.Name, node.Name));
             }
             else
             {
@@ -73,7 +73,7 @@ namespace Kodama.SourceGenerator
                 && type.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility == Accessibility.Public);
             if (!creatable || !DerivesFrom(type, "Kodama.LiteralParser<T>"))
             {
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.NotLiteralParser, type.Locations[0], type.Name));
+                diagnostics.Add(Diagnostic.Create(KodamaDiagnosticDescriptor.NotLiteralParser, type.Locations[0], type.Name));
             }
             return diagnostics;
         }

@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Kodama.SourceGenerator
 {
-    static class DiagnosticDescriptors
+    static class KodamaDiagnosticDescriptor
     {
         public static readonly DiagnosticDescriptor NotPartial = Error(
             "KODAMA001", "Type must be partial", "'{0}' must be partial because Kodama generates code into it");

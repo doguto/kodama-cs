@@ -23,6 +23,8 @@ public partial class MoveTo : ActionNode
         arrived.Set(body.X >= 10);
         return body.X;
     }
+
+    protected override Status OnTick() => Status.Success;
 }
 ";
 
@@ -51,6 +53,8 @@ using Kodama;
 public partial class Wait : ActionNode
 {
     [Port(""seconds"")] In<float> duration;
+
+    protected override Status OnTick() => Status.Success;
 }
 
 public static class Probe
@@ -113,6 +117,8 @@ public partial class Patrol : ActionNode
     [Port] In<bool> loop = true;
     [Port] In<int> target;
     [Port] In<Vector3> home = new Vector3(1, 2, 3);
+
+    protected override Status OnTick() => Status.Success;
 }
 
 public static class Probe
@@ -149,6 +155,8 @@ namespace Game.AI
             [Port] Out<T> result;
 
             public void Step() => result.Set(value.Value);
+
+            protected override Status OnTick() => Status.Success;
         }
     }
 }

@@ -12,11 +12,11 @@ namespace Kodama.SourceGenerator.Tests
             var result = NodeCompilation.Run(@"
 using Kodama;
 
-[KodamaNode(""MoveTo"")] public partial class MoveTo : ActionNode { [Port] In<float> speed; }
-[KodamaNode(""Log"")] public partial class Log : SyncActionNode { }
-[KodamaNode(""Cooldown"")] public partial class Cooldown : DecoratorNode { }
-[KodamaNode(""RandomFallback"")] public partial class RandomFallback : ControlNode { }
-[KodamaNode(""CanSee"")] public partial class CanSee : ScriptFunction { }
+[KodamaNode(""MoveTo"")] public partial class MoveTo : ActionNode { [Port] In<float> speed; protected override Status OnTick() => Status.Success; }
+[KodamaNode(""Log"")] public partial class Log : SyncActionNode { public override NodeResult Tick() => Done(Status.Success); }
+[KodamaNode(""Cooldown"")] public partial class Cooldown : DecoratorNode { public override NodeResult Tick() => EnterChild(); }
+[KodamaNode(""RandomFallback"")] public partial class RandomFallback : ControlNode { public override NodeResult Tick() => EnterChild(0); }
+[KodamaNode(""CanSee"")] public partial class CanSee : ScriptFunction { public override bool Evaluate() => true; }
 
 public static class Probe
 {
@@ -43,7 +43,7 @@ using Kodama;
 
 namespace Game.AI
 {
-    [KodamaNode(""Chase"")] public partial class ChaseNode : ActionNode { }
+    [KodamaNode(""Chase"")] public partial class ChaseNode : ActionNode { protected override Status OnTick() => Status.Success; }
 }
 
 public static class Probe
@@ -69,6 +69,8 @@ public sealed class Body { }
 public partial class ChaseNode : ActionNode
 {
     [Inject] Body body;
+
+    protected override Status OnTick() => Status.Success;
 }
 
 public static class Probe
@@ -117,7 +119,7 @@ public static class Probe
             var assembly = NodeCompilation.Compile(@"
 using Kodama;
 
-[KodamaNode(""Log"")] public partial class Log : SyncActionNode { }
+[KodamaNode(""Log"")] public partial class Log : SyncActionNode { public override NodeResult Tick() => Done(Status.Success); }
 ");
             var register = assembly.GetType("Kodama.Generated.KodamaRegistration").GetMethod("Register", BindingFlags.Static | BindingFlags.NonPublic);
             var attributes = register.GetCustomAttributes(false).Select(attribute => attribute.GetType().FullName);

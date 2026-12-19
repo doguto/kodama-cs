@@ -13,16 +13,8 @@ namespace Kodama.SourceGenerator.Tests
     // Runtime のソースとテストのノードを 1 つにコンパイルし、ジェネレータを通して実行する
     static class NodeCompilation
     {
-        // ノードの基底（タスク 4 で入る）と UnityEngine の代わり
+        // UnityEngine の代わり
         const string Stub = @"
-namespace Kodama
-{
-    public abstract class ActionNode : KodamaComponent { }
-    public abstract class SyncActionNode : KodamaComponent { }
-    public abstract class DecoratorNode : KodamaComponent { }
-    public abstract class ControlNode : KodamaComponent { }
-    public abstract class ScriptFunction : KodamaComponent { }
-}
 namespace UnityEngine
 {
     public enum RuntimeInitializeLoadType { SubsystemRegistration }
@@ -48,7 +40,10 @@ namespace UnityEngine
 
             using var stream = new MemoryStream();
             var result = output.Emit(stream);
-            var errors = result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Select(d => d.ToString());
+            // Runtime 自身の警告（ビルダーが設定するフィールドなど）は見ない
+            var errors = result.Diagnostics
+                .Where(d => d.Severity == DiagnosticSeverity.Error || d.Severity == DiagnosticSeverity.Warning && !IsRuntime(d.Location))
+                .Select(d => d.ToString());
             Assert.That(errors, Is.Empty);
             return Assembly.Load(stream.ToArray());
         }
@@ -82,6 +77,9 @@ namespace UnityEngine
                 .RunGeneratorsAndUpdateCompilation(compilation, out var output, out generatorDiagnostics);
             return output;
         }
+
+        static bool IsRuntime(Location location) =>
+            location.SourceTree != null && Path.GetFullPath(location.SourceTree.FilePath).StartsWith(Path.GetFullPath(GetRuntimeDirectory()));
 
         static string GetRuntimeDirectory([CallerFilePath] string path = "") =>
             Path.Combine(Path.GetDirectoryName(path), "../../Packages/com.doguto.kodama/Runtime");

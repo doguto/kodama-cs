@@ -47,25 +47,25 @@ namespace Kodama.SourceGenerator
             var declarations = GetContainingTypes(type).Select(GetDeclaration).ToList();
             foreach (var declaration in declarations)
             {
-                Line(source, depth, declaration);
-                Line(source, depth, "{");
+                AppendLine(source, depth, declaration);
+                AppendLine(source, depth, "{");
                 depth++;
             }
 
-            Line(source, depth, "internal static readonly global::Kodama.PortSchema[] KodamaPorts =");
-            Line(source, depth, "{");
-            foreach (var port in ports) Line(source, depth + 1, port + ",");
-            Line(source, depth, "};");
+            AppendLine(source, depth, "internal static readonly global::Kodama.PortSchema[] KodamaPorts =");
+            AppendLine(source, depth, "{");
+            foreach (var port in ports) AppendLine(source, depth + 1, port + ",");
+            AppendLine(source, depth, "};");
             source.AppendLine();
-            Line(source, depth, "protected override void Bind(in global::Kodama.PortBinder portBinder, global::Kodama.InjectTable injectTable)");
-            Line(source, depth, "{");
-            foreach (var bind in binds) Line(source, depth + 1, bind);
-            Line(source, depth, "}");
+            AppendLine(source, depth, "protected override void Bind(in global::Kodama.PortBinder portBinder, global::Kodama.InjectTable injectTable)");
+            AppendLine(source, depth, "{");
+            foreach (var bind in binds) AppendLine(source, depth + 1, bind);
+            AppendLine(source, depth, "}");
 
             while (depth > 0)
             {
                 depth--;
-                Line(source, depth, "}");
+                AppendLine(source, depth, "}");
             }
             return source.ToString();
         }
@@ -142,6 +142,6 @@ namespace Kodama.SourceGenerator
             return $"partial {keyword} {type.Name}{parameters}";
         }
 
-        static void Line(StringBuilder source, int depth, string text) => source.Append(' ', depth * 4).AppendLine(text);
+        static void AppendLine(StringBuilder source, int depth, string text) => source.Append(' ', depth * 4).AppendLine(text);
     }
 }

@@ -4,6 +4,9 @@ namespace Kodama
     {
         internal readonly bool UsesActionSlot;
 
+        // Tree の中の添字
+        internal int Index;
+
         private protected Node(bool usesActionSlot)
         {
             UsesActionSlot = usesActionSlot;

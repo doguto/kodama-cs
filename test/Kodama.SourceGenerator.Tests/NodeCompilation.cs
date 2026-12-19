@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -42,6 +43,28 @@ namespace UnityEngine
 
         public static Assembly Compile(string source)
         {
+            var output = Generate(source, out var generatorDiagnostics);
+            Assert.That(generatorDiagnostics, Is.Empty);
+
+            using var stream = new MemoryStream();
+            var result = output.Emit(stream);
+            var errors = result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Select(d => d.ToString());
+            Assert.That(errors, Is.Empty);
+            return Assembly.Load(stream.ToArray());
+        }
+
+        // ジェネレータの診断の ID.
+        // 生成後に C# のエラーが無いことも確かめる（エラーのある型にはコードを生成しないので、生成コードのエラーが重ならない）
+        public static string[] GetDiagnosticIds(string source)
+        {
+            var output = Generate(source, out var generatorDiagnostics);
+            var errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString());
+            Assert.That(errors, Is.Empty);
+            return generatorDiagnostics.Select(d => d.Id).ToArray();
+        }
+
+        static Compilation Generate(string source, out ImmutableArray<Diagnostic> generatorDiagnostics)
+        {
             var options = new CSharpParseOptions(LanguageVersion.CSharp9);
             var trees = Directory.GetFiles(GetRuntimeDirectory(), "*.cs", SearchOption.AllDirectories)
                 .Where(path => Path.GetFileName(path) != "AssemblyInfo.cs")
@@ -56,14 +79,8 @@ namespace UnityEngine
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Disable));
 
             CSharpGeneratorDriver.Create(new KodamaGenerator()).WithUpdatedParseOptions(options)
-                .RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);
-            Assert.That(generatorDiagnostics, Is.Empty);
-
-            using var stream = new MemoryStream();
-            var result = output.Emit(stream);
-            var errors = result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Select(d => d.ToString());
-            Assert.That(errors, Is.Empty);
-            return Assembly.Load(stream.ToArray());
+                .RunGeneratorsAndUpdateCompilation(compilation, out var output, out generatorDiagnostics);
+            return output;
         }
 
         static string GetRuntimeDirectory([CallerFilePath] string path = "") =>

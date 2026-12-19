@@ -23,15 +23,14 @@ namespace Kodama.SourceGenerator
             source.AppendLine("#endif");
             source.AppendLine("        internal static void Register()");
             source.AppendLine("        {");
-            foreach (var node in nodes.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default))
+            foreach (var node in nodes)
             {
                 var category = GetCategory(node);
-                if (category == null) continue;
                 var type = NodeSource.GetName(node);
                 var name = NodeSource.ToLiteral(NodeSource.GetNodeName(node));
                 source.AppendLine($"            global::Kodama.ComponentRegistry.Add({name}, global::Kodama.ComponentCategory.{category}, {type}.KodamaPorts, static () => new {type}());");
             }
-            foreach (var literalParser in literalParsers.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default))
+            foreach (var literalParser in literalParsers)
             {
                 source.AppendLine($"            global::Kodama.LiteralParserRegistry.Add(new {NodeSource.GetName(literalParser)}());");
             }
@@ -42,7 +41,7 @@ namespace Kodama.SourceGenerator
         }
 
         // 基底クラスで決まる. どれでもなければ null
-        static string GetCategory(INamedTypeSymbol node)
+        public static string GetCategory(INamedTypeSymbol node)
         {
             for (var type = node.BaseType; type != null; type = type.BaseType)
             {

@@ -21,7 +21,7 @@ namespace Kodama
         {
         }
 
-        internal sealed override NodeResult TickCore()
+        public sealed override NodeResult Tick()
         {
             if (!running)
             {
@@ -33,10 +33,10 @@ namespace Kodama
             if (status == Status.Running) return NodeResult.Stay();
 
             running = false;
-            return NodeResult.Done(status);
+            return Done(status);
         }
 
-        internal sealed override void HaltCore()
+        public sealed override void Halt()
         {
             if (!running) return;
             running = false;

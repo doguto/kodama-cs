@@ -12,24 +12,8 @@ namespace Kodama
         {
         }
 
-        protected abstract NodeResult Tick();
-
-        protected virtual NodeResult Next(Status child) => Done(child);
-
-        protected virtual void Halt()
-        {
-        }
-
         protected NodeResult EnterChild() => NodeResult.EnterChild(Child);
 
-        protected static NodeResult Done(Status status) => NodeResult.Done(status);
-
         protected static NodeResult Stay() => NodeResult.Stay();
-
-        internal sealed override NodeResult TickCore() => Tick();
-
-        internal sealed override NodeResult NextCore(Status child) => Next(child);
-
-        internal sealed override void HaltCore() => Halt();
     }
 }

@@ -9,13 +9,10 @@ namespace Kodama
         {
         }
 
-        protected abstract Status Tick();
-
-        internal sealed override NodeResult TickCore()
+        protected new static NodeResult Done(Status status)
         {
-            var status = Tick();
-            if (status == Status.Running) throw new InvalidOperationException($"{GetType()} is a SyncActionNode and cannot return Running");
-            return NodeResult.Done(status);
+            if (status == Status.Running) throw new InvalidOperationException("SyncActionNode cannot return Running");
+            return Node.Done(status);
         }
     }
 }

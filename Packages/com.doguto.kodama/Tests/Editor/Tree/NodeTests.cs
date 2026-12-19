@@ -25,19 +25,19 @@ namespace Kodama.Tests
 
         sealed class RunningSync : SyncActionNode
         {
-            protected override Status Tick() => Status.Running;
+            public override NodeResult Tick() => Done(Status.Running);
         }
 
         sealed class PassThrough : DecoratorNode
         {
-            protected override NodeResult Tick() => EnterChild();
+            public override NodeResult Tick() => EnterChild();
         }
 
         sealed class Second : ControlNode
         {
             public int Count => ChildCount;
 
-            protected override NodeResult Tick() => EnterChild(1);
+            public override NodeResult Tick() => EnterChild(1);
         }
 
         [Test]
@@ -48,9 +48,9 @@ namespace Kodama.Tests
             action.Results.Enqueue(Status.Running);
             action.Results.Enqueue(Status.Success);
 
-            action.TickCore();
-            action.TickCore();
-            var result = action.TickCore();
+            action.Tick();
+            action.Tick();
+            var result = action.Tick();
 
             Assert.That(action.Calls, Is.EqualTo(new[] { "start", "tick", "tick", "tick" }));
             Assert.That(result.Status, Is.EqualTo(Status.Success));
@@ -63,8 +63,8 @@ namespace Kodama.Tests
             action.Results.Enqueue(Status.Success);
             action.Results.Enqueue(Status.Failure);
 
-            action.TickCore();
-            action.TickCore();
+            action.Tick();
+            action.Tick();
 
             Assert.That(action.Calls, Is.EqualTo(new[] { "start", "tick", "start", "tick" }));
         }
@@ -75,7 +75,7 @@ namespace Kodama.Tests
             var action = new RecordingAction();
             action.Results.Enqueue(Status.Running);
 
-            var result = action.TickCore();
+            var result = action.Tick();
 
             Assert.That(result.Status, Is.EqualTo(Status.Running));
             Assert.That(result.NextChild, Is.EqualTo(NodeResult.NoChild));
@@ -88,10 +88,10 @@ namespace Kodama.Tests
             action.Results.Enqueue(Status.Success);
             action.Results.Enqueue(Status.Running);
 
-            action.TickCore();
-            action.HaltCore();
-            action.TickCore();
-            action.HaltCore();
+            action.Tick();
+            action.Halt();
+            action.Tick();
+            action.Halt();
 
             Assert.That(action.Calls, Is.EqualTo(new[] { "start", "tick", "start", "tick", "halt" }));
         }
@@ -103,9 +103,9 @@ namespace Kodama.Tests
             action.Results.Enqueue(Status.Running);
             action.Results.Enqueue(Status.Running);
 
-            action.TickCore();
-            action.HaltCore();
-            action.TickCore();
+            action.Tick();
+            action.Halt();
+            action.Tick();
 
             Assert.That(action.Calls, Is.EqualTo(new[] { "start", "tick", "halt", "start", "tick" }));
         }
@@ -122,7 +122,7 @@ namespace Kodama.Tests
         [Test]
         public void SyncActionCannotReturnRunning()
         {
-            Assert.Throws<InvalidOperationException>(() => new RunningSync().TickCore());
+            Assert.Throws<InvalidOperationException>(() => new RunningSync().Tick());
         }
 
         [Test]
@@ -130,14 +130,14 @@ namespace Kodama.Tests
         {
             var decorator = new PassThrough { Child = 4 };
 
-            Assert.That(decorator.TickCore().NextChild, Is.EqualTo(4));
+            Assert.That(decorator.Tick().NextChild, Is.EqualTo(4));
         }
 
         // Next を書かなければ子の結果で終わる
         [Test]
         public void DecoratorFinishesWithTheChildStatusByDefault()
         {
-            var result = new PassThrough { Child = 4 }.NextCore(Status.Failure);
+            var result = new PassThrough { Child = 4 }.Next(Status.Failure);
 
             Assert.That(result.Status, Is.EqualTo(Status.Failure));
             Assert.That(result.NextChild, Is.EqualTo(NodeResult.NoChild));
@@ -149,7 +149,7 @@ namespace Kodama.Tests
             var control = new Second { Children = new[] { 3, 7, 9 } };
 
             Assert.That(control.Count, Is.EqualTo(3));
-            Assert.That(control.TickCore().NextChild, Is.EqualTo(7));
+            Assert.That(control.Tick().NextChild, Is.EqualTo(7));
         }
     }
 }

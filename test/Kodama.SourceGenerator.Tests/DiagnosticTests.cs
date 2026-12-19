@@ -13,6 +13,8 @@ using Kodama;
 public class MoveTo : ActionNode
 {
     [Port] In<float> speed;
+
+    protected override Status OnTick() => Status.Success;
 }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA001" }));
         }
@@ -28,6 +30,8 @@ public static class Nodes
     public partial class MoveTo : ActionNode
     {
         [Port] In<float> speed;
+
+        protected override Status OnTick() => Status.Success;
     }
 }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA001" }));
@@ -66,7 +70,7 @@ public partial class MoveTo : KodamaComponent { }");
 using Kodama;
 
 [KodamaNode(""MoveBase"")]
-public abstract partial class MoveBase : ActionNode { }");
+public abstract partial class MoveBase : ActionNode { protected override Status OnTick() => Status.Success; }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA004" }));
         }
 
@@ -77,7 +81,7 @@ public abstract partial class MoveBase : ActionNode { }");
 using Kodama;
 
 [KodamaNode(""Hold"")]
-public partial class Hold<T> : ActionNode { }");
+public partial class Hold<T> : ActionNode { protected override Status OnTick() => Status.Success; }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA004" }));
         }
 
@@ -87,8 +91,8 @@ public partial class Hold<T> : ActionNode { }");
             var ids = NodeCompilation.GetDiagnosticIds(@"
 using Kodama;
 
-[KodamaNode(""Move"")] public partial class Walk : ActionNode { }
-[KodamaNode(""Move"")] public partial class Run : ActionNode { }");
+[KodamaNode(""Move"")] public partial class Walk : ActionNode { protected override Status OnTick() => Status.Success; }
+[KodamaNode(""Move"")] public partial class Run : ActionNode { protected override Status OnTick() => Status.Success; }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA005" }));
         }
 
@@ -102,6 +106,8 @@ using Kodama;
 public partial class MoveTo : ActionNode
 {
     protected override void Bind(in PortBinder portBinder, InjectTable injectTable) { }
+
+    protected override Status OnTick() => Status.Success;
 }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA006" }));
         }
@@ -115,6 +121,8 @@ using Kodama;
 public partial class MoveTo : ActionNode
 {
     [Port] float speed;
+
+    protected override Status OnTick() => Status.Success;
 }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA007" }));
         }

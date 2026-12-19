@@ -70,6 +70,13 @@ namespace Kodama.SourceGenerator
             return source.ToString();
         }
 
+        public static bool IsPort(IFieldSymbol field)
+        {
+            if (!(field.Type is INamedTypeSymbol portType) || portType.TypeArguments.Length != 1) return false;
+            var definition = portType.OriginalDefinition.ToDisplayString();
+            return definition == In || definition == Out;
+        }
+
         static (string Schema, string Bind)? ToPort(IFieldSymbol field, int index)
         {
             if (!(field.Type is INamedTypeSymbol portType) || portType.TypeArguments.Length != 1) return null;
@@ -122,7 +129,7 @@ namespace Kodama.SourceGenerator
 
         public static string ToLiteral(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
 
-        static bool HasAttribute(IFieldSymbol field, string name) =>
+        public static bool HasAttribute(IFieldSymbol field, string name) =>
             field.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == name);
 
         // [KodamaNode] の名前. 無ければクラス名

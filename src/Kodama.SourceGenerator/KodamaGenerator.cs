@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -20,14 +21,37 @@ namespace Kodama.SourceGenerator
                 var distinct = types.Left.Left.Concat(types.Left.Right).Concat(types.Right).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default);
                 foreach (var type in distinct)
                 {
-                    output.AddSource(GetHintName(type), NodeSource.Generate(type));
+                    var diagnostics = Checks.CheckComponent(type);
+                    foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
+                    if (diagnostics.Count == 0) output.AddSource(GetHintName(type), NodeSource.Generate(type));
                 }
             });
 
             context.RegisterSourceOutput(nodes.Combine(literalParsers), (output, types) =>
             {
-                if (types.Left.IsEmpty && types.Right.IsEmpty) return;
-                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(types.Left, types.Right));
+                var nodes = types.Left.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToList();
+                var literalParsers = types.Right.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToList();
+
+                var names = new Dictionary<string, INamedTypeSymbol>();
+                var validNodes = new List<INamedTypeSymbol>();
+                foreach (var node in nodes)
+                {
+                    var diagnostics = Checks.CheckNode(node);
+                    diagnostics.AddRange(Checks.CheckNodeName(node, names));
+                    foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
+                    // CheckComponent のエラーは上で出している. KodamaPorts が生成されないので登録もしない
+                    if (diagnostics.Count == 0 && Checks.CheckComponent(node).Count == 0) validNodes.Add(node);
+                }
+                var validLiteralParsers = new List<INamedTypeSymbol>();
+                foreach (var literalParser in literalParsers)
+                {
+                    var diagnostics = Checks.CheckLiteralParser(literalParser);
+                    foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
+                    if (diagnostics.Count == 0) validLiteralParsers.Add(literalParser);
+                }
+
+                if (validNodes.Count == 0 && validLiteralParsers.Count == 0) return;
+                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(validNodes, validLiteralParsers));
             });
         }
 

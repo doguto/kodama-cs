@@ -16,14 +16,16 @@ namespace Kodama.SourceGenerator.Tests
         const string Stub = @"
 namespace Kodama
 {
-    public abstract class Node
-    {
-        protected virtual void Bind(in PortBinder portBinder, InjectTable injectTable) { }
-        internal void BindForTest(Slot[] slots, InjectTable injectTable) => Bind(new PortBinder(slots), injectTable);
-    }
+    public abstract class ActionNode : KodamaComponent { }
+    public abstract class SyncActionNode : KodamaComponent { }
+    public abstract class DecoratorNode : KodamaComponent { }
+    public abstract class ControlNode : KodamaComponent { }
+    public abstract class ScriptFunction : KodamaComponent { }
 }
 namespace UnityEngine
 {
+    public enum RuntimeInitializeLoadType { SubsystemRegistration }
+    public sealed class RuntimeInitializeOnLoadMethodAttribute : System.Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType loadType) { } }
     public struct Vector2 { public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } }
     public struct Vector3 { public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } }
     public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }

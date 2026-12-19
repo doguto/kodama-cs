@@ -22,6 +22,9 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | ポートの実体 | スロットへのポインタ | `struct In<T>`. 中身は `Slot<T>` への参照1つ |
 | 個体ごとの依存 | ファクトリーのクロージャ | `[Inject]`. `Instantiate` 時に1回解決 |
 | 葉のアクションの基底 | `Action` | `ActionNode`（`System.Action` との衝突を避ける） |
+| ノードと ScriptFunction の基底 | `Component` | `KodamaComponent`（`UnityEngine.Component` との衝突を避ける） |
+| ノードの基底 | `Action`・`SyncAction`・`Decorator`・`Control` | `ActionNode`・`SyncActionNode`・`DecoratorNode`・`ControlNode` |
+| 式から呼ぶ部品 | `Condition` | `ScriptFunction`（ノードではないので `Node` を付けない. スクリプトから関数として呼ぶ） |
 | 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えはテスト用の内部 API のみ）. `double` 秒. 期限の比較は整数のナノ秒 |
 | スレッド | 他スレッドから `post`・`wake` | メインスレッドのみ |
 | async | なし | Awaitable（本体）・UniTask（あるときだけ） |
@@ -110,7 +113,7 @@ public sealed class EnemySpawner : MonoBehaviour
 ```
 
 - 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[Inject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
-- キャッシュのキーは「入口のアセット・ツリーの id・登録されているノードの版（`NodeRegistry` の版）」の組. ホットリロードではキャッシュを捨てて作り直す
+- キャッシュのキーは「入口のアセット・ツリーの id・登録されているノードの版（`ComponentRegistry` の版）」の組. ホットリロードではキャッシュを捨てて作り直す
 - 構築を非同期・フレーム分割にしたくなるほど重いツリーが出てきたら `BuildAsync` を検討
 
 ### Template を Blackboard から独立させる
@@ -130,7 +133,7 @@ public sealed class EnemySpawner : MonoBehaviour
 Template には型付き AST を持たせ、`Instantiate` でその個体のスロットを結んだ実行用の式の木を作る（複製）.
 
 - tick のコストは C++ と同じ（スロットへの参照を1回たどるだけ）. 代わりに `Instantiate` で式のノード数だけ確保する
-- 式を全個体で共有し、評価時に `Slot[]` を番号で引く方式は採らない. tick ごとに参照が1段増えるうえ、式の中の Condition の呼び出しはポートと `[Inject]` を持つ個体ごとのオブジェクトなので、どのみち式の一部は個体ごとに作る必要がある
+- 式を全個体で共有し、評価時に `Slot[]` を番号で引く方式は採らない. tick ごとに参照が1段増えるうえ、式の中の ScriptFunction の呼び出しはポートと `[Inject]` を持つ個体ごとのオブジェクトなので、どのみち式の一部は個体ごとに作る必要がある
 
 ### 再利用
 
@@ -183,9 +186,12 @@ partial class MoveTo
     }
 }
 
-// アセンブリごとの登録コード. Unity では起動時（RuntimeInitializeOnLoadMethod・InitializeOnLoadMethod）に NodeRegistry へ追加
-NodeRegistry.Add("MoveTo", NodeCategory.Action, MoveTo.KodamaPorts, static () => new MoveTo());
+// アセンブリごとの登録コード. Unity では起動時（RuntimeInitializeOnLoadMethod・InitializeOnLoadMethod）に ComponentRegistry へ追加
+ComponentRegistry.Add("MoveTo", ComponentCategory.Action, MoveTo.KodamaPorts, static () => new MoveTo());
 ```
+
+- 種別（`ComponentCategory`）は基底クラスで決まる
+- 同じ型の再登録は許す（Editor の Play 開始時や、ドメインのリロードなしで Play し直すと登録が再び走るため）. 別の型が同じ名前を使うとエラー
 
 - ポート名の既定はフィールド名. `[Port("name")]` で変更
 - 既定値はフィールド初期化子に書く（`In<Vector3> home = new Vector3(1, 2, 3);`）. 生成コードはその式と、ファイル先頭の `using` を写す. 式は `KodamaPorts` の初期化（登録時）にも評価されるので、副作用のある式は書かない
@@ -225,7 +231,7 @@ var tree = template.Instantiate(blackboard, injectTable);
 
 ## ノードの API
 
-| | `ActionNode` | `SyncAction` | `Condition` | `Decorator` / `Control` |
+| | `ActionNode` | `SyncActionNode` | `ScriptFunction` | `DecoratorNode` / `ControlNode` |
 | --- | --- | --- | --- | --- |
 | 記述場所 | XML の要素 | XML の要素 | `If`・`While` などの式の中 | XML の要素（子1つ / 1つ以上） |
 | フック | `OnStart`・`OnTick`・`OnHalt` | `Tick()` | `Evaluate()` | `Tick`・`Next`・`Halt`・`Check` |
@@ -279,7 +285,7 @@ public sealed partial class MoveTo : ActionNode
 
 // すぐ終わる葉. 同じ tick の中で続けて実行される
 [KodamaNode("PickNearestEnemy")]
-public sealed partial class PickNearestEnemy : SyncAction
+public sealed partial class PickNearestEnemy : SyncActionNode
 {
     [Port] Out<Transform> result;
     [Inject] EnemySensor sensor;
@@ -295,7 +301,7 @@ public sealed partial class PickNearestEnemy : SyncAction
 
 // 式の中で呼ぶ. 副作用を持たせない（Optimizer が畳み込むため）
 [KodamaNode("CanSee")]
-public sealed partial class CanSee : Condition
+public sealed partial class CanSee : ScriptFunction
 {
     [Port] In<Transform> target;
     [Port] In<float> range;
@@ -307,7 +313,7 @@ public sealed partial class CanSee : Condition
 
 // 終わってから seconds 秒は入り直さない
 [KodamaNode("Cooldown")]
-public sealed partial class Cooldown : Decorator
+public sealed partial class Cooldown : DecoratorNode
 {
     [Port] In<double> seconds;
     double readyAt;
@@ -323,7 +329,7 @@ public sealed partial class Cooldown : Decorator
 
 // 子をランダムな順で試し、最初に Success した子で終わる
 [KodamaNode("RandomFallback")]
-public sealed partial class RandomFallback : Control
+public sealed partial class RandomFallback : ControlNode
 {
     int[] order;   // Initialize で確保. tick 中に確保しない
     int cursor;
@@ -402,7 +408,7 @@ var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
 ### async にしないもの
 
 - イベント待ち: `WaitUntil` は毎フレームのポーリングで確保も増える. 組み込みの `<WaitSignal name="door_opened"/>` と `tree.Signal("door_opened")` を使う
-- Condition: 式は同期のみ
+- ScriptFunction: 式は同期のみ
 
 ## セーブ／ロード
 

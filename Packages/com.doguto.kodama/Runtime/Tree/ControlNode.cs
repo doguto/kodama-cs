@@ -1,10 +1,8 @@
 namespace Kodama
 {
-    // 子を1つ以上持つノード. 子は親と同じ strand に積まれるので、ControlNode 自身は Action に数えない.
-    // Tick は入るときに呼ばれ、EnterChild(position) で子に入るか、Done で終わる. 子が終わると Next が呼ばれる
     public abstract class ControlNode : Node
     {
-        // ビルダーが設定する. ツリーの中の添字
+        // ビルダーが設定する
         internal int[] Children;
 
         protected ControlNode() : base(false)

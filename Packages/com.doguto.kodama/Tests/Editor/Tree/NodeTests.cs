@@ -133,7 +133,6 @@ namespace Kodama.Tests
             Assert.That(decorator.Tick().NextChild, Is.EqualTo(4));
         }
 
-        // Next を書かなければ子の結果で終わる
         [Test]
         public void DecoratorFinishesWithTheChildStatusByDefault()
         {

@@ -1,6 +1,5 @@
 namespace Kodama
 {
-    // NextChild があればその子を積む. 無ければ、Status が Running ならこの tick を終え、Success / Failure なら自分が終わった
     public readonly struct NodeResult
     {
         internal const int NoChild = -1;

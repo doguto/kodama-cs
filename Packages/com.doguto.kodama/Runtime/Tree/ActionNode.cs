@@ -1,6 +1,5 @@
 namespace Kodama
 {
-    // XML に要素として書く葉. 1 tick に OnTick されるのは1つの ActionNode だけ
     public abstract class ActionNode : Node
     {
         bool running;

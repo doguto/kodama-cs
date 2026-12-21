@@ -22,16 +22,16 @@ namespace Kodama.Tests
         {
             switch (expression)
             {
-                case ScriptIntegerLiteral literal: return "int:" + literal.Value;
-                case ScriptFloatLiteral literal: return "float:" + literal.Value.ToString("R", CultureInfo.InvariantCulture);
-                case ScriptBooleanLiteral literal: return literal.Value ? "true" : "false";
-                case ScriptStringLiteral literal: return "'" + literal.Value + "'";
-                case ScriptVariable variable: return variable.Name;
-                case ScriptCall call:
+                case ScriptIntegerLiteralExpression literal: return "int:" + literal.Value;
+                case ScriptFloatLiteralExpression literal: return "float:" + literal.Value.ToString("R", CultureInfo.InvariantCulture);
+                case ScriptBooleanLiteralExpression literal: return literal.Value ? "true" : "false";
+                case ScriptStringLiteralExpression literal: return "'" + literal.Value + "'";
+                case ScriptVariableExpression variable: return variable.Name;
+                case ScriptCallExpression call:
                     return call.Name + "(" + string.Join(", ", call.Arguments.Select(argument => argument.Port + ": " + (argument.IsKey ? argument.Text : "'" + argument.Text + "'"))) + ")";
-                case ScriptUnary unary: return "(" + (unary.Operator == ScriptUnaryOperator.Negate ? "neg" : "!") + " " + Dump(unary.Operand) + ")";
-                case ScriptBinary binary: return "(" + binarySymbols[binary.Operator] + " " + Dump(binary.Left) + " " + Dump(binary.Right) + ")";
-                case ScriptTernary ternary: return "(? " + Dump(ternary.Condition) + " " + Dump(ternary.WhenTrue) + " " + Dump(ternary.WhenFalse) + ")";
+                case ScriptUnaryExpression unary: return "(" + (unary.Operator == ScriptUnaryOperator.Negate ? "neg" : "!") + " " + Dump(unary.Operand) + ")";
+                case ScriptBinaryExpression binary: return "(" + binarySymbols[binary.Operator] + " " + Dump(binary.Left) + " " + Dump(binary.Right) + ")";
+                case ScriptTernaryExpression ternary: return "(? " + Dump(ternary.Condition) + " " + Dump(ternary.WhenTrue) + " " + Dump(ternary.WhenFalse) + ")";
                 default: throw new System.ArgumentException(expression.GetType().Name);
             }
         }
@@ -115,14 +115,14 @@ namespace Kodama.Tests
         [Test]
         public void ExpressionLocationsPointAtTheSource()
         {
-            var ternary = (ScriptTernary)ScriptParser.ParseCondition("a ? b + 1 : c", "t.xml", null);
-            var add = (ScriptBinary)ternary.WhenTrue;
+            var ternary = (ScriptTernaryExpression)ScriptParser.ParseCondition("a ? b + 1 : c", "t.xml", null);
+            var add = (ScriptBinaryExpression)ternary.WhenTrue;
 
             Assert.That(ternary.Location.ToString(), Is.EqualTo("t.xml:1:1"));
             Assert.That(add.Location.ToString(), Is.EqualTo("t.xml:1:7"));
             Assert.That(add.Right.Location.ToString(), Is.EqualTo("t.xml:1:9"));
 
-            var call = (ScriptCall)ScriptParser.ParseCondition("F(x: 1,  y: k)", "t.xml", null);
+            var call = (ScriptCallExpression)ScriptParser.ParseCondition("F(x: 1,  y: k)", "t.xml", null);
             Assert.That(call.Arguments[1].Location.ToString(), Is.EqualTo("t.xml:1:10"));
 
             var statement = ScriptParser.ParseStatements("x := 1;\n  y := 2", "t.xml", null)[1];

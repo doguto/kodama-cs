@@ -1,12 +1,12 @@
 namespace Kodama
 {
     // ScriptFunction の呼び出し
-    internal sealed class ScriptCall : ScriptExpression
+    internal sealed class ScriptCallExpression : ScriptExpression
     {
         public readonly string Name;
         public readonly ScriptCallArgument[] Arguments;
 
-        public ScriptCall(Location location, string name, ScriptCallArgument[] arguments) : base(location)
+        public ScriptCallExpression(Location location, string name, ScriptCallArgument[] arguments) : base(location)
         {
             Name = name;
             Arguments = arguments;

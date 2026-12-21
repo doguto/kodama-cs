@@ -96,7 +96,7 @@ namespace Kodama
             lexer.Next();
 
             var whenFalse = ReadExpression();
-            return new ScriptTernary(lexer.GetLocation(at), condition, whenTrue, whenFalse);
+            return new ScriptTernaryExpression(lexer.GetLocation(at), condition, whenTrue, whenFalse);
         }
 
         // 二項演算子は左結合
@@ -120,7 +120,7 @@ namespace Kodama
                 var at = lexer.Token.At;
                 lexer.Next();
                 var right = ReadBinary(binaryOperators[found].Level + 1);
-                left = new ScriptBinary(lexer.GetLocation(at), binaryOperators[found].Operator, left, right);
+                left = new ScriptBinaryExpression(lexer.GetLocation(at), binaryOperators[found].Operator, left, right);
             }
         }
 
@@ -130,13 +130,13 @@ namespace Kodama
             if (lexer.Is("-"))
             {
                 lexer.Next();
-                return new ScriptUnary(lexer.GetLocation(at), ScriptUnaryOperator.Negate, ReadUnary());
+                return new ScriptUnaryExpression(lexer.GetLocation(at), ScriptUnaryOperator.Negate, ReadUnary());
             }
 
             if (lexer.Is("!"))
             {
                 lexer.Next();
-                return new ScriptUnary(lexer.GetLocation(at), ScriptUnaryOperator.Not, ReadUnary());
+                return new ScriptUnaryExpression(lexer.GetLocation(at), ScriptUnaryOperator.Not, ReadUnary());
             }
 
             return ReadPrimary();
@@ -150,25 +150,25 @@ namespace Kodama
             switch (token.Kind)
             {
                 case ScriptTokenKind.Integer:
-                    expression = new ScriptIntegerLiteral(location, token.Integer);
+                    expression = new ScriptIntegerLiteralExpression(location, token.Integer);
                     break;
 
                 case ScriptTokenKind.Float:
-                    expression = new ScriptFloatLiteral(location, token.Number);
+                    expression = new ScriptFloatLiteralExpression(location, token.Number);
                     break;
 
                 case ScriptTokenKind.True:
                 case ScriptTokenKind.False:
-                    expression = new ScriptBooleanLiteral(location, token.Kind == ScriptTokenKind.True);
+                    expression = new ScriptBooleanLiteralExpression(location, token.Kind == ScriptTokenKind.True);
                     break;
 
                 case ScriptTokenKind.String:
-                    expression = new ScriptStringLiteral(location, token.Text);
+                    expression = new ScriptStringLiteralExpression(location, token.Text);
                     break;
 
                 case ScriptTokenKind.Identifier:
                     lexer.Next();
-                    return lexer.Is("(") ? new ScriptCall(location, token.Text, ReadArguments()) : new ScriptVariable(location, token.Text);
+                    return lexer.Is("(") ? new ScriptCallExpression(location, token.Text, ReadArguments()) : new ScriptVariableExpression(location, token.Text);
 
                 case ScriptTokenKind.Punctuation:
                     if (!lexer.Is("(")) throw lexer.Fail(token.At, "unexpected '" + token.Text + "'");

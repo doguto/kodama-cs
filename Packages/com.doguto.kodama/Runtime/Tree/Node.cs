@@ -3,7 +3,6 @@ namespace Kodama
     public abstract class Node : KodamaComponent
     {
         internal readonly bool UsesActionSlot;
-        // Tree が設定
         internal bool NeedCheck;
 
         private protected Node(bool usesActionSlot)

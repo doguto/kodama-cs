@@ -69,6 +69,17 @@ namespace Kodama.Tests
         }
     }
 
+    sealed class Fail : SyncActionNode
+    {
+        public int Ticks;
+
+        public override NodeResult Tick()
+        {
+            Ticks++;
+            return Done(Status.Failure);
+        }
+    }
+
     // 呼ばれた順を Log に残す
     sealed class Mark : SyncActionNode
     {

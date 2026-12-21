@@ -31,7 +31,7 @@ namespace Kodama.Tests
                     return call.Name + "(" + string.Join(", ", call.Arguments.Select(argument => argument.Port + ": " + (argument.IsKey ? argument.Text : "'" + argument.Text + "'"))) + ")";
                 case ScriptUnary unary: return "(" + (unary.Operator == ScriptUnaryOperator.Negate ? "neg" : "!") + " " + Dump(unary.Operand) + ")";
                 case ScriptBinary binary: return "(" + binarySymbols[binary.Operator] + " " + Dump(binary.Left) + " " + Dump(binary.Right) + ")";
-                case ScriptConditional conditional: return "(? " + Dump(conditional.Condition) + " " + Dump(conditional.WhenTrue) + " " + Dump(conditional.WhenFalse) + ")";
+                case ScriptTernary ternary: return "(? " + Dump(ternary.Condition) + " " + Dump(ternary.WhenTrue) + " " + Dump(ternary.WhenFalse) + ")";
                 default: throw new System.ArgumentException(expression.GetType().Name);
             }
         }
@@ -115,10 +115,10 @@ namespace Kodama.Tests
         [Test]
         public void ExpressionLocationsPointAtTheSource()
         {
-            var conditional = (ScriptConditional)ScriptParser.ParseCondition("a ? b + 1 : c", "t.xml", null);
-            var add = (ScriptBinary)conditional.WhenTrue;
+            var ternary = (ScriptTernary)ScriptParser.ParseCondition("a ? b + 1 : c", "t.xml", null);
+            var add = (ScriptBinary)ternary.WhenTrue;
 
-            Assert.That(conditional.Location.ToString(), Is.EqualTo("t.xml:1:1"));
+            Assert.That(ternary.Location.ToString(), Is.EqualTo("t.xml:1:1"));
             Assert.That(add.Location.ToString(), Is.EqualTo("t.xml:1:7"));
             Assert.That(add.Right.Location.ToString(), Is.EqualTo("t.xml:1:9"));
 

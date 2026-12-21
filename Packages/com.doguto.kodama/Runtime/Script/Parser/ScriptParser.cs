@@ -96,7 +96,7 @@ namespace Kodama
             lexer.Next();
 
             var whenFalse = ReadExpression();
-            return new ScriptConditional(lexer.GetLocation(at), condition, whenTrue, whenFalse);
+            return new ScriptTernary(lexer.GetLocation(at), condition, whenTrue, whenFalse);
         }
 
         // 二項演算子は左結合

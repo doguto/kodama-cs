@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Kodama.Tests
 {
-    public class ScriptCheckerTests
+    public class ScriptTypeCheckerTests
     {
         static Dictionary<string, ScriptVariableType> Infer(string[] scripts, string[] conditions = null, Dictionary<string, ScriptType> declared = null, bool final = true)
         {
@@ -16,7 +16,7 @@ namespace Kodama.Tests
                     environment.Add(pair.Key, new ScriptVariableType(pair.Value, true));
                 }
             }
-            ScriptChecker.Infer(
+            ScriptTypeChecker.Infer(
                 (conditions ?? new string[0]).Select(text => ScriptParser.ParseCondition(text, "t.xml", null)).ToList(),
                 scripts.Select(text => ScriptParser.ParseStatements(text, "t.xml", null)).ToList(),
                 environment,

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Kodama
 {
-    internal sealed class ScriptChecker
+    internal sealed class ScriptTypeChecker
     {
         readonly Dictionary<string, ScriptVariableType> environment;
 
@@ -12,7 +12,7 @@ namespace Kodama
         // 型の決まらない変数で例外を投げる
         readonly bool final;
 
-        ScriptChecker(Dictionary<string, ScriptVariableType> environment, bool strict, bool final)
+        ScriptTypeChecker(Dictionary<string, ScriptVariableType> environment, bool strict, bool final)
         {
             this.environment = environment;
             this.strict = strict;
@@ -25,7 +25,7 @@ namespace Kodama
         // 推論では int の変数に float を代入すると float に広げる. それ以外の食い違いはエラー
         public static void Infer(List<ScriptExpression> conditions, List<List<ScriptStatement>> scripts, Dictionary<string, ScriptVariableType> environment, bool final)
         {
-            var inference = new ScriptChecker(environment, false, false);
+            var inference = new ScriptTypeChecker(environment, false, false);
             for (var changed = true; changed;)
             {
                 changed = false;
@@ -50,7 +50,7 @@ namespace Kodama
                 }
             }
 
-            var checker = new ScriptChecker(environment, true, final);
+            var checker = new ScriptTypeChecker(environment, true, final);
             foreach (var condition in conditions)
             {
                 var type = checker.GetExpressionType(condition);
@@ -67,7 +67,7 @@ namespace Kodama
 
         // Infer で検査済みであること
         public static ScriptType GetExpressionType(ScriptExpression expression, Dictionary<string, ScriptVariableType> environment) =>
-            new ScriptChecker(environment, false, false).GetExpressionType(expression);
+            new ScriptTypeChecker(environment, false, false).GetExpressionType(expression);
 
         static string GetName(ScriptType type)
         {

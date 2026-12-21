@@ -143,8 +143,6 @@ namespace Kodama.Tests
         public int Checks;
         public int Halts;
 
-        public StopWhen() => EnableCheck();
-
         public override NodeResult Tick() => Stop ? Done(Status.Failure) : EnterChild();
 
         public override Status Check()

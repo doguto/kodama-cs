@@ -1,9 +1,14 @@
+using System;
+using System.Collections.Generic;
+
 namespace Kodama
 {
     public sealed class Tree
     {
         internal readonly Node[] Nodes;
         internal readonly int MaxDepth;
+
+        static readonly Dictionary<Type, bool> overridesCheck = new Dictionary<Type, bool>();
 
         readonly Strand main;
 
@@ -12,6 +17,7 @@ namespace Kodama
         {
             Nodes = nodes;
             MaxDepth = maxDepth;
+            foreach (var node in nodes) node.NeedsCheck = OverridesCheck(node.GetType());
 
             main = new Strand(this);
             main.Start(0);
@@ -31,5 +37,16 @@ namespace Kodama
         }
 
         internal int[] GetRunningPath() => main.GetPath();
+
+        static bool OverridesCheck(Type type)
+        {
+            if (!overridesCheck.TryGetValue(type, out var overrides))
+            {
+                overrides = type.GetMethod(nameof(Node.Check), Type.EmptyTypes).DeclaringType != typeof(Node);
+                overridesCheck.Add(type, overrides);
+            }
+
+            return overrides;
+        }
     }
 }

@@ -69,7 +69,11 @@ namespace Kodama.Tests
         public void EachChildAdvancesOneActionPerTick()
         {
             var s = new ScriptedAction[6];
-            for (var index = 0; index < s.Length; index++) s[index] = new ScriptedAction();
+            for (var index = 0; index < s.Length; index++)
+            {
+                s[index] = new ScriptedAction();
+            }
+
             var tree = T(new SequenceNode(),
                 T(s[0]),
                 Parallel(2, 1,
@@ -117,7 +121,11 @@ namespace Kodama.Tests
                     T(new SequenceNode(), T(first), T(second)),
                     T(third))).Build();
 
-            for (var tick = 0; tick < 5; tick++) Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
+            for (var tick = 0; tick < 5; tick++)
+            {
+                Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
+            }
+
             Assert.That((first.Ticks, second.Ticks, third.Ticks), Is.EqualTo((1, 4, 5)));
 
             stop.Stop = true;

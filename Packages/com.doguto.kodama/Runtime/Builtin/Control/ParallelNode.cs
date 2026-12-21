@@ -15,7 +15,11 @@ namespace Kodama
             this.failureThreshold = failureThreshold;
             Children = children;
             strands = new Strand[children.Length];
-            for (var position = 0; position < strands.Length; position++) strands[position] = new Strand(nodes, maxDepth);
+            for (var position = 0; position < strands.Length; position++)
+            {
+                strands[position] = new Strand(nodes, maxDepth);
+            }
+
             results = new Status[children.Length];
         }
 

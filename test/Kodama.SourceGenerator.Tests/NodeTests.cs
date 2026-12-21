@@ -37,7 +37,11 @@ public static class Probe
     public static object Run()
     {
         var names = new System.Collections.Generic.List<string>();
-        foreach (var port in MoveTo.KodamaPorts) names.Add(port.Name + (port.IsOutput ? "":out"" : "":in""));
+        foreach (var port in MoveTo.KodamaPorts)
+        {
+            names.Add(port.Name + (port.IsOutput ? "":out"" : "":in""));
+        }
+
         return string.Join("" "", names);
     }
 }");

@@ -35,14 +35,22 @@ namespace Kodama.Tests
         int Count()
         {
             var count = 1;
-            foreach (var child in children) count += child.Count();
+            foreach (var child in children)
+            {
+                count += child.Count();
+            }
+
             return count;
         }
 
         int GetDepth()
         {
             var depth = 0;
-            foreach (var child in children) depth = Math.Max(depth, child.GetDepth());
+            foreach (var child in children)
+            {
+                depth = Math.Max(depth, child.GetDepth());
+            }
+
             return depth + 1;
         }
 

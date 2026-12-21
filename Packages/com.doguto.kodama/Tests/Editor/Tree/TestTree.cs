@@ -58,19 +58,6 @@ namespace Kodama.Tests
         protected override void OnHalt() => Halts++;
     }
 
-    // Reads 回 Context.Now を読んで記録し、Running を返す
-    sealed class ReadNow : ActionNode
-    {
-        public int Reads = 1;
-        public readonly List<double> Seen = new List<double>();
-
-        protected override Status OnTick()
-        {
-            for (var read = 0; read < Reads; read++) Seen.Add(Context.Now);
-            return Status.Running;
-        }
-    }
-
     sealed class Quick : SyncActionNode
     {
         public int Ticks;

@@ -1,15 +1,9 @@
-using System;
 using UnityEngine;
 
 namespace Kodama
 {
     public sealed class Context
     {
-        static readonly Func<double> UnityTime = () => Time.timeAsDouble;
-
-        // テストが差し替える
-        internal Func<double> Clock = UnityTime;
-
         double now;
         bool hasNow;
 
@@ -24,7 +18,7 @@ namespace Kodama
             {
                 if (!hasNow)
                 {
-                    now = Clock();
+                    now = Time.timeAsDouble;
                     hasNow = true;
                 }
 

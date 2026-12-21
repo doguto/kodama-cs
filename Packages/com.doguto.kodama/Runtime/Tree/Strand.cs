@@ -1,4 +1,3 @@
-using System;
 using UnityEngine.Assertions;
 
 namespace Kodama
@@ -104,8 +103,6 @@ namespace Kodama
             pendingRoot = NodeResult.NoChild;
             Truncate(0);
         }
-
-        internal int[] GetPath() => path.AsSpan(0, pathSize).ToArray();
 
         // length より上を、先端から Halt して外す
         void Truncate(int length)

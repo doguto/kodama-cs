@@ -25,7 +25,7 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | ノードと ScriptFunction の基底 | `Component` | `KodamaComponent`（`UnityEngine.Component` との衝突を避ける） |
 | ノードの基底 | `Action`・`SyncAction`・`Decorator`・`Control` | `ActionNode`・`SyncActionNode`・`DecoratorNode`・`ControlNode` |
 | 式から呼ぶ部品 | `Condition` | `ScriptFunction`（ノードではないので `Node` を付けない. スクリプトから関数として呼ぶ） |
-| 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えなし）. `double` 秒. 期限の比較は整数のナノ秒 |
+| 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えなし）. `double` 秒. 期限も `double` 秒で持つ（XML の属性は C++ と同じ `milliseconds`） |
 | スレッド | 他スレッドから `post`・`wake` | メインスレッドのみ |
 | async | なし | Awaitable（本体）・UniTask（あるときだけ） |
 
@@ -451,7 +451,7 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 - `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. 将来は1フレームに tick する数の上限（時間分割）も
 - 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
 - 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. ツリーの設定（Runner のインスペクター）で選ぶ. 一時停止は timeScale か tick を止めることで表す
-- Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く
+- Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く. `Time.captureDeltaTime` で 1 フレームに進む時刻を固定する（`Tests/Runtime`. `TestTree` とテスト用のノードもここに置き、Edit Mode のテストから参照する）
 - ホットリロード: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
 
 ### 開発フロー

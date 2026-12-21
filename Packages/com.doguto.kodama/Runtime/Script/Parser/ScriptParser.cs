@@ -7,21 +7,21 @@ namespace Kodama
     internal sealed class ScriptParser
     {
         // 優先順位: || < && < == != < 比較 < + - < * / %
-        static readonly (string Text, ScriptOperation Operation, int Level)[] binaryOperators =
+        static readonly (string Text, ScriptBinaryOperator Operator, int Level)[] binaryOperators =
         {
-            ("||", ScriptOperation.Or, 0),
-            ("&&", ScriptOperation.And, 1),
-            ("==", ScriptOperation.Equal, 2),
-            ("!=", ScriptOperation.NotEqual, 2),
-            ("<", ScriptOperation.Less, 3),
-            ("<=", ScriptOperation.LessEqual, 3),
-            (">", ScriptOperation.Greater, 3),
-            (">=", ScriptOperation.GreaterEqual, 3),
-            ("+", ScriptOperation.Add, 4),
-            ("-", ScriptOperation.Subtract, 4),
-            ("*", ScriptOperation.Multiply, 5),
-            ("/", ScriptOperation.Divide, 5),
-            ("%", ScriptOperation.Modulo, 5),
+            ("||", ScriptBinaryOperator.Or, 0),
+            ("&&", ScriptBinaryOperator.And, 1),
+            ("==", ScriptBinaryOperator.Equal, 2),
+            ("!=", ScriptBinaryOperator.NotEqual, 2),
+            ("<", ScriptBinaryOperator.Less, 3),
+            ("<=", ScriptBinaryOperator.LessEqual, 3),
+            (">", ScriptBinaryOperator.Greater, 3),
+            (">=", ScriptBinaryOperator.GreaterEqual, 3),
+            ("+", ScriptBinaryOperator.Add, 4),
+            ("-", ScriptBinaryOperator.Subtract, 4),
+            ("*", ScriptBinaryOperator.Multiply, 5),
+            ("/", ScriptBinaryOperator.Divide, 5),
+            ("%", ScriptBinaryOperator.Modulo, 5),
         };
 
         readonly ScriptLexer lexer;
@@ -67,23 +67,21 @@ namespace Kodama
         {
             if (lexer.Token.Kind != ScriptTokenKind.Identifier) throw lexer.Fail(lexer.Token.At, "expected a variable to assign");
 
-            var statement = new ScriptStatement { Variable = lexer.Token.Text, Location = lexer.GetLocation(lexer.Token.At) };
+            var location = lexer.GetLocation(lexer.Token.At);
+            var variable = lexer.Token.Text;
             lexer.Next();
 
-            if (lexer.Is(":=") || lexer.Is("=")) statement.Assignment = ScriptAssignment.Set;
-            else if (lexer.Is("+=")) statement.Assignment = ScriptAssignment.Add;
-            else if (lexer.Is("-=")) statement.Assignment = ScriptAssignment.Subtract;
-            else if (lexer.Is("*=")) statement.Assignment = ScriptAssignment.Multiply;
-            else if (lexer.Is("/=")) statement.Assignment = ScriptAssignment.Divide;
+            ScriptAssignment assignment;
+            if (lexer.Is(":=") || lexer.Is("=")) assignment = ScriptAssignment.Set;
+            else if (lexer.Is("+=")) assignment = ScriptAssignment.Add;
+            else if (lexer.Is("-=")) assignment = ScriptAssignment.Subtract;
+            else if (lexer.Is("*=")) assignment = ScriptAssignment.Multiply;
+            else if (lexer.Is("/=")) assignment = ScriptAssignment.Divide;
             else throw lexer.Fail(lexer.Token.At, "expected an assignment (:=, =, +=, -=, *=, /=)");
             lexer.Next();
 
-            statement.Value = ReadExpression();
-            return statement;
+            return new ScriptStatement(location, variable, assignment, ReadExpression());
         }
-
-        ScriptExpression CreateNode(ScriptOperation operation, int at, params ScriptExpression[] children) =>
-            new ScriptExpression { Operation = operation, Location = lexer.GetLocation(at), Children = children };
 
         // 三項演算子は右結合で、優先順位がいちばん低い
         ScriptExpression ReadExpression()
@@ -98,7 +96,7 @@ namespace Kodama
             lexer.Next();
 
             var whenFalse = ReadExpression();
-            return CreateNode(ScriptOperation.Conditional, at, condition, whenTrue, whenFalse);
+            return new ScriptConditional(lexer.GetLocation(at), condition, whenTrue, whenFalse);
         }
 
         // 二項演算子は左結合
@@ -122,7 +120,7 @@ namespace Kodama
                 var at = lexer.Token.At;
                 lexer.Next();
                 var right = ReadBinary(binaryOperators[found].Level + 1);
-                left = CreateNode(binaryOperators[found].Operation, at, left, right);
+                left = new ScriptBinary(lexer.GetLocation(at), binaryOperators[found].Operator, left, right);
             }
         }
 
@@ -132,13 +130,13 @@ namespace Kodama
             if (lexer.Is("-"))
             {
                 lexer.Next();
-                return CreateNode(ScriptOperation.Negate, at, ReadUnary());
+                return new ScriptUnary(lexer.GetLocation(at), ScriptUnaryOperator.Negate, ReadUnary());
             }
 
             if (lexer.Is("!"))
             {
                 lexer.Next();
-                return CreateNode(ScriptOperation.Not, at, ReadUnary());
+                return new ScriptUnary(lexer.GetLocation(at), ScriptUnaryOperator.Not, ReadUnary());
             }
 
             return ReadPrimary();
@@ -147,36 +145,30 @@ namespace Kodama
         ScriptExpression ReadPrimary()
         {
             var token = lexer.Token;
-            var expression = new ScriptExpression { Location = lexer.GetLocation(token.At) };
+            var location = lexer.GetLocation(token.At);
+            ScriptExpression expression;
             switch (token.Kind)
             {
                 case ScriptTokenKind.Integer:
-                    expression.LiteralType = ScriptType.Integer;
-                    expression.Integer = token.Integer;
+                    expression = new ScriptIntegerLiteral(location, token.Integer);
                     break;
 
                 case ScriptTokenKind.Float:
-                    expression.LiteralType = ScriptType.Float;
-                    expression.Number = token.Number;
+                    expression = new ScriptFloatLiteral(location, token.Number);
                     break;
 
                 case ScriptTokenKind.True:
                 case ScriptTokenKind.False:
-                    expression.LiteralType = ScriptType.Boolean;
-                    expression.Boolean = token.Kind == ScriptTokenKind.True;
+                    expression = new ScriptBooleanLiteral(location, token.Kind == ScriptTokenKind.True);
                     break;
 
                 case ScriptTokenKind.String:
-                    expression.LiteralType = ScriptType.String;
-                    expression.Text = token.Text;
+                    expression = new ScriptStringLiteral(location, token.Text);
                     break;
 
                 case ScriptTokenKind.Identifier:
-                    expression.Operation = ScriptOperation.Variable;
-                    expression.Text = token.Text;
                     lexer.Next();
-                    if (lexer.Is("(")) ReadCall(expression);
-                    return expression;
+                    return lexer.Is("(") ? new ScriptCall(location, token.Text, ReadArguments()) : new ScriptVariable(location, token.Text);
 
                 case ScriptTokenKind.Punctuation:
                     if (!lexer.Is("(")) throw lexer.Fail(token.At, "unexpected '" + token.Text + "'");
@@ -194,23 +186,23 @@ namespace Kodama
             return expression;
         }
 
-        // Name(port: value, ...). 値はポートの属性と同じく、キーかリテラル
-        void ReadCall(ScriptExpression expression)
+        // (port: value, ...). 値はポートの属性と同じく、キーかリテラル
+        ScriptCallArgument[] ReadArguments()
         {
-            expression.Operation = ScriptOperation.Call;
-            expression.Arguments = new List<ScriptCallArgument>();
+            var arguments = new List<ScriptCallArgument>();
             lexer.Next();
 
             while (!lexer.Is(")"))
             {
-                if (expression.Arguments.Count != 0)
+                if (arguments.Count != 0)
                 {
                     if (!lexer.Is(",")) throw lexer.Fail(lexer.Token.At, "expected ',' or ')'");
                     lexer.Next();
                 }
 
                 if (lexer.Token.Kind != ScriptTokenKind.Identifier) throw lexer.Fail(lexer.Token.At, "expected an argument name (port: value)");
-                var argument = new ScriptCallArgument { Port = lexer.Token.Text, Location = lexer.GetLocation(lexer.Token.At) };
+                var location = lexer.GetLocation(lexer.Token.At);
+                var port = lexer.Token.Text;
                 lexer.Next();
 
                 if (!lexer.Is(":")) throw lexer.Fail(lexer.Token.At, "expected ':' after the argument name");
@@ -220,24 +212,26 @@ namespace Kodama
                 var negative = lexer.Is("-");
                 if (negative) lexer.Next();
 
+                var isKey = false;
+                string text;
                 switch (lexer.Token.Kind)
                 {
                     case ScriptTokenKind.Identifier:
                         if (negative) throw lexer.Fail(at, "cannot negate a key");
-                        argument.IsKey = true;
-                        argument.Text = lexer.Token.Text;
+                        isKey = true;
+                        text = lexer.Token.Text;
                         break;
 
                     case ScriptTokenKind.Integer:
                     case ScriptTokenKind.Float:
-                        argument.Text = negative ? "-" + lexer.Token.Text : lexer.Token.Text;
+                        text = negative ? "-" + lexer.Token.Text : lexer.Token.Text;
                         break;
 
                     case ScriptTokenKind.String:
                     case ScriptTokenKind.True:
                     case ScriptTokenKind.False:
                         if (negative) throw lexer.Fail(at, "cannot negate '" + lexer.Token.Text + "'");
-                        argument.Text = lexer.Token.Text;
+                        text = lexer.Token.Text;
                         break;
 
                     default:
@@ -245,10 +239,11 @@ namespace Kodama
                 }
 
                 lexer.Next();
-                expression.Arguments.Add(argument);
+                arguments.Add(new ScriptCallArgument(location, port, isKey, text));
             }
 
             lexer.Next();
+            return arguments.ToArray();
         }
     }
 }

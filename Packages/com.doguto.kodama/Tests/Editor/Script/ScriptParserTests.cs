@@ -7,38 +7,32 @@ namespace Kodama.Tests
 {
     public class ScriptParserTests
     {
-        static readonly Dictionary<ScriptOperation, string> symbols = new Dictionary<ScriptOperation, string>
+        static readonly Dictionary<ScriptBinaryOperator, string> binarySymbols = new Dictionary<ScriptBinaryOperator, string>
         {
-            { ScriptOperation.Negate, "neg" }, { ScriptOperation.Not, "!" },
-            { ScriptOperation.Multiply, "*" }, { ScriptOperation.Divide, "/" }, { ScriptOperation.Modulo, "%" },
-            { ScriptOperation.Add, "+" }, { ScriptOperation.Subtract, "-" },
-            { ScriptOperation.Less, "<" }, { ScriptOperation.LessEqual, "<=" }, { ScriptOperation.Greater, ">" }, { ScriptOperation.GreaterEqual, ">=" },
-            { ScriptOperation.Equal, "==" }, { ScriptOperation.NotEqual, "!=" },
-            { ScriptOperation.And, "&&" }, { ScriptOperation.Or, "||" }, { ScriptOperation.Conditional, "?" },
+            { ScriptBinaryOperator.Multiply, "*" }, { ScriptBinaryOperator.Divide, "/" }, { ScriptBinaryOperator.Modulo, "%" },
+            { ScriptBinaryOperator.Add, "+" }, { ScriptBinaryOperator.Subtract, "-" },
+            { ScriptBinaryOperator.Less, "<" }, { ScriptBinaryOperator.LessEqual, "<=" },
+            { ScriptBinaryOperator.Greater, ">" }, { ScriptBinaryOperator.GreaterEqual, ">=" },
+            { ScriptBinaryOperator.Equal, "==" }, { ScriptBinaryOperator.NotEqual, "!=" },
+            { ScriptBinaryOperator.And, "&&" }, { ScriptBinaryOperator.Or, "||" },
         };
 
         // 木を S 式で書く. リテラルは int:1 のように型を付ける
         static string Dump(ScriptExpression expression)
         {
-            switch (expression.Operation)
+            switch (expression)
             {
-                case ScriptOperation.Literal:
-                    switch (expression.LiteralType)
-                    {
-                        case ScriptType.Integer: return "int:" + expression.Integer;
-                        case ScriptType.Float: return "float:" + expression.Number.ToString("R", CultureInfo.InvariantCulture);
-                        case ScriptType.Boolean: return expression.Boolean ? "true" : "false";
-                        default: return "'" + expression.Text + "'";
-                    }
-
-                case ScriptOperation.Variable:
-                    return expression.Text;
-
-                case ScriptOperation.Call:
-                    return expression.Text + "(" + string.Join(", ", expression.Arguments.Select(argument => argument.Port + ": " + (argument.IsKey ? argument.Text : "'" + argument.Text + "'"))) + ")";
-
-                default:
-                    return "(" + symbols[expression.Operation] + " " + string.Join(" ", expression.Children.Select(Dump)) + ")";
+                case ScriptIntegerLiteral literal: return "int:" + literal.Value;
+                case ScriptFloatLiteral literal: return "float:" + literal.Value.ToString("R", CultureInfo.InvariantCulture);
+                case ScriptBooleanLiteral literal: return literal.Value ? "true" : "false";
+                case ScriptStringLiteral literal: return "'" + literal.Value + "'";
+                case ScriptVariable variable: return variable.Name;
+                case ScriptCall call:
+                    return call.Name + "(" + string.Join(", ", call.Arguments.Select(argument => argument.Port + ": " + (argument.IsKey ? argument.Text : "'" + argument.Text + "'"))) + ")";
+                case ScriptUnary unary: return "(" + (unary.Operator == ScriptUnaryOperator.Negate ? "neg" : "!") + " " + Dump(unary.Operand) + ")";
+                case ScriptBinary binary: return "(" + binarySymbols[binary.Operator] + " " + Dump(binary.Left) + " " + Dump(binary.Right) + ")";
+                case ScriptConditional conditional: return "(? " + Dump(conditional.Condition) + " " + Dump(conditional.WhenTrue) + " " + Dump(conditional.WhenFalse) + ")";
+                default: throw new System.ArgumentException(expression.GetType().Name);
             }
         }
 
@@ -121,11 +115,15 @@ namespace Kodama.Tests
         [Test]
         public void ExpressionLocationsPointAtTheSource()
         {
-            var expression = ScriptParser.ParseCondition("a ? b + 1 : c", "t.xml", null);
+            var conditional = (ScriptConditional)ScriptParser.ParseCondition("a ? b + 1 : c", "t.xml", null);
+            var add = (ScriptBinary)conditional.WhenTrue;
 
-            Assert.That(expression.Location.ToString(), Is.EqualTo("t.xml:1:1"));
-            Assert.That(expression.Children[1].Location.ToString(), Is.EqualTo("t.xml:1:7"));
-            Assert.That(expression.Children[1].Children[1].Location.ToString(), Is.EqualTo("t.xml:1:9"));
+            Assert.That(conditional.Location.ToString(), Is.EqualTo("t.xml:1:1"));
+            Assert.That(add.Location.ToString(), Is.EqualTo("t.xml:1:7"));
+            Assert.That(add.Right.Location.ToString(), Is.EqualTo("t.xml:1:9"));
+
+            var call = (ScriptCall)ScriptParser.ParseCondition("F(x: 1,  y: k)", "t.xml", null);
+            Assert.That(call.Arguments[1].Location.ToString(), Is.EqualTo("t.xml:1:10"));
 
             var statement = ScriptParser.ParseStatements("x := 1;\n  y := 2", "t.xml", null)[1];
             Assert.That(statement.Location.ToString(), Is.EqualTo("t.xml:1:11"));

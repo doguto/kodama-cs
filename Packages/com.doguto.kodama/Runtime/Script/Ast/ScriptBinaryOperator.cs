@@ -1,11 +1,7 @@
 namespace Kodama
 {
-    internal enum ScriptOperation : byte
+    internal enum ScriptBinaryOperator : byte
     {
-        Literal,
-        Variable,
-        Negate,
-        Not,
         Multiply,
         Divide,
         Modulo,
@@ -19,9 +15,5 @@ namespace Kodama
         NotEqual,
         And,
         Or,
-        Conditional,
-
-        // ScriptFunction の呼び出し. Text が名前で、引数は Arguments
-        Call,
     }
 }

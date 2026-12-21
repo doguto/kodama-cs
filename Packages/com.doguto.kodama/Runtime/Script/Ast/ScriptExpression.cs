@@ -1,22 +1,13 @@
-using System.Collections.Generic;
-
 namespace Kodama
 {
-    internal sealed class ScriptExpression
+    // 式の木のノード. 種類ごとの派生クラスが、その種類に要るものだけを持つ
+    internal abstract class ScriptExpression
     {
-        public ScriptOperation Operation;
-        public Location Location;
+        public readonly Location Location;
 
-        // Literal の型と値
-        public ScriptType LiteralType;
-        public long Integer;
-        public double Number;
-        public bool Boolean;
-
-        // 文字列リテラル、変数名（Blackboard のキー）、または呼び出す ScriptFunction の名前
-        public string Text;
-
-        public ScriptExpression[] Children;
-        public List<ScriptCallArgument> Arguments;
+        private protected ScriptExpression(Location location)
+        {
+            Location = location;
+        }
     }
 }

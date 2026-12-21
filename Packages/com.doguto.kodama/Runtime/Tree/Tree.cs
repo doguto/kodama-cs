@@ -10,6 +10,7 @@ namespace Kodama
 
         static readonly Dictionary<Type, bool> overridesCheck = new Dictionary<Type, bool>();
 
+        readonly Context context = new Context();
         readonly Strand main;
 
         // nodes は前順. 先頭が根
@@ -17,7 +18,11 @@ namespace Kodama
         {
             Nodes = nodes;
             MaxDepth = maxDepth;
-            foreach (var node in nodes) node.NeedCheck = OverridesCheck(node.GetType());
+            foreach (var node in nodes)
+            {
+                node.NeedCheck = OverridesCheck(node.GetType());
+                node.context = context;
+            }
 
             main = new Strand(this);
             main.Start(0);
@@ -26,7 +31,12 @@ namespace Kodama
         public bool IsRunning => main.IsRunning;
 
         // 終わったあとは Reset するまで Idle を返す
-        public Status Tick() => main.IsRunning ? main.Tick() : Status.Idle;
+        public Status Tick()
+        {
+            if (!main.IsRunning) return Status.Idle;
+            context.ResetTick();
+            return main.Tick();
+        }
 
         public void Halt() => main.Halt();
 
@@ -35,8 +45,6 @@ namespace Kodama
             main.Halt();
             main.Start(0);
         }
-
-        internal int[] GetRunningPath() => main.GetPath();
 
         static bool OverridesCheck(Type type)
         {

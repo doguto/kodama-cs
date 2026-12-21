@@ -25,7 +25,7 @@ XML なしで、手で組んだツリーでテストする.
 | --- | --- | --- | --- | --- |
 | 4 | strand と Tree | `Node` / `NodeResult`・`Strand`・`Tree`（`Tick`・`Halt`・`Reset`）・`Context`（時刻は必要なときだけ読む）・`ActionNode`・`SyncActionNode`・`DecoratorNode`・`ControlNode`・`ScriptFunction` の基底・1 tick に Action は1つ・`check` | 2-5, 3 | C++ の strand との対応 |
 | 5 | 組み込みの Control | `Sequence`・`SequenceWithMemory`・`Fallback`・`Parallel`・`ParallelAll`・`SyncSequence`・`SyncFallback` | 4 | C++ の `test_nodes` から移植したテスト |
-| 6 | 組み込みの Decorator と葉 | `Inverter`・`ForceSuccess`・`ForceFailure`・`Repeat`・`Retry`・`KeepRunningUntilFailure`・`Timeout`・`Delay`・`Sleep`・`AlwaysSuccess`・`AlwaysFailure` | 4 | 時刻を使うノードのテスト（テスト用の時計の差し替え） |
+| 6 | 組み込みの Decorator と葉 | `Inverter`・`ForceSuccess`・`ForceFailure`・`Repeat`・`Retry`・`KeepRunningUntilFailure`・`Timeout`・`Delay`・`Sleep`・`AlwaysSuccess`・`AlwaysFailure` | 4 | 時刻を使うノードのテスト（Play Mode でフレームを進める） |
 
 ## フェーズ 3: 定義ファイルから Template を作る
 

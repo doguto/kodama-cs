@@ -23,7 +23,7 @@ namespace Kodama.Tests
             Assert.That(action.Halts, Is.EqualTo(1));
             // 自分の Check で終わったので Halt されない
             Assert.That(stopWhen.Halts, Is.EqualTo(0));
-            Assert.That(tree.GetRunningPath(), Is.Empty);
+            Assert.That(tree.IsRunning, Is.False);
         }
 
         [Test]

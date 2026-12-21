@@ -41,12 +41,10 @@ namespace Kodama.Tests
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
             Assert.That(first.Ticks, Is.EqualTo(1));
             Assert.That(second.Starts, Is.EqualTo(0));
-            Assert.That(tree.GetRunningPath(), Is.EqualTo(new[] { 0, 2 }));
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Success));
             Assert.That(second.Starts, Is.EqualTo(1));
             Assert.That(second.Ticks, Is.EqualTo(1));
-            Assert.That(tree.GetRunningPath(), Is.Empty);
         }
 
         [Test]
@@ -75,16 +73,15 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void RunningPathIncludesTheNodesOnTheWay()
+        public void HaltStopsTheRunningAction()
         {
             var action = new ScriptedAction { Behavior = () => Status.Running };
             var tree = T(new TestSequence(), T(new TestInverter(), T(new TestSequence(), T(action)))).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
-            Assert.That(tree.GetRunningPath(), Is.EqualTo(new[] { 0, 1, 2, 3 }));
 
             tree.Halt();
-            Assert.That(tree.GetRunningPath(), Is.Empty);
+            Assert.That(tree.IsRunning, Is.False);
             Assert.That(action.Halts, Is.EqualTo(1));
         }
 
@@ -135,7 +132,6 @@ namespace Kodama.Tests
             var tree = T(action).Build();
 
             Assert.That(tree.IsRunning, Is.True);
-            Assert.That(tree.GetRunningPath(), Is.Empty);
 
             tree.Halt();
             Assert.That(tree.IsRunning, Is.False);

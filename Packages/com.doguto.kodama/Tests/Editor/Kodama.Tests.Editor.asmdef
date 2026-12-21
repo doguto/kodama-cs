@@ -4,6 +4,7 @@
     "references": [
         "Kodama",
         "Kodama.Editor",
+        "Kodama.Tests.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

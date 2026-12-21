@@ -24,6 +24,8 @@ namespace Kodama
                 node.context = context;
             }
 
+            foreach (var node in nodes) node.Attach(this);
+
             main = new Strand(this);
             main.Start(0);
         }

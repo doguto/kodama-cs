@@ -23,10 +23,5 @@ namespace Kodama
         public virtual Status Check() => Status.Running;
 
         protected static NodeResult Done(Status status) => NodeResult.Done(status);
-
-        // Tree ができたあとに1回. 子ごとに strand を持つ Parallel が使う
-        internal virtual void Attach(Tree tree)
-        {
-        }
     }
 }

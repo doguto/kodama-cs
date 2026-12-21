@@ -3,20 +3,18 @@ namespace Kodama
     internal sealed class ParallelAllNode : ControlNode
     {
         readonly int failureThreshold;
-        Strand[] strands;
-        Status[] results;
+        readonly Strand[] strands;
+        readonly Status[] results;
 
         // しきい値は Builder が 1 から子の数までに直して渡す
-        internal ParallelAllNode(int failureThreshold) : base(true)
+        // nodes は Tree に渡す配列そのもの. 中身はあとで詰めてよい
+        internal ParallelAllNode(int failureThreshold, Node[] nodes, int maxDepth, int[] children) : base(true)
         {
             this.failureThreshold = failureThreshold;
-        }
-
-        internal override void Attach(Tree tree)
-        {
-            strands = new Strand[ChildCount];
-            for (var position = 0; position < strands.Length; position++) strands[position] = new Strand(tree);
-            results = new Status[ChildCount];
+            Children = children;
+            strands = new Strand[children.Length];
+            for (var position = 0; position < strands.Length; position++) strands[position] = new Strand(nodes, maxDepth);
+            results = new Status[children.Length];
         }
 
         public override NodeResult Tick()

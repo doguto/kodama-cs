@@ -3,10 +3,11 @@ using System.Collections.Generic;
 
 namespace Kodama.Tests
 {
-    // ビルダーの代わりに、ノードを前順に並べて Tree を組む
+    // ビルダーの代わりに、配列を先に確保してノードを前順に詰め、Tree を組む
     sealed class TestTree
     {
         readonly Node node;
+        readonly Func<Node[], int, int[], Node> create;
         readonly TestTree[] children;
 
         public TestTree(Node node, params TestTree[] children)
@@ -15,27 +16,50 @@ namespace Kodama.Tests
             this.children = children;
         }
 
-        public Tree Build()
+        // Parallel のように、配列・最大の深さ・子の添字をコンストラクタで受け取るノード用
+        public TestTree(Func<Node[], int, int[], Node> create, params TestTree[] children)
         {
-            var nodes = new List<Node>();
-            var maxDepth = Add(nodes, 1);
-            return new Tree(nodes.ToArray(), maxDepth);
+            this.create = create;
+            this.children = children;
         }
 
-        int Add(List<Node> nodes, int depth)
+        public Tree Build()
         {
-            nodes.Add(node);
+            var nodes = new Node[Count()];
+            var maxDepth = GetDepth();
+            var next = 0;
+            Fill(nodes, maxDepth, ref next);
+            return new Tree(nodes, maxDepth);
+        }
+
+        int Count()
+        {
+            var count = 1;
+            foreach (var child in children) count += child.Count();
+            return count;
+        }
+
+        int GetDepth()
+        {
+            var depth = 0;
+            foreach (var child in children) depth = Math.Max(depth, child.GetDepth());
+            return depth + 1;
+        }
+
+        void Fill(Node[] nodes, int maxDepth, ref int next)
+        {
+            var index = next++;
             var indices = new int[children.Length];
-            var maxDepth = depth;
             for (var position = 0; position < children.Length; position++)
             {
-                indices[position] = nodes.Count;
-                maxDepth = Math.Max(maxDepth, children[position].Add(nodes, depth + 1));
+                indices[position] = next;
+                children[position].Fill(nodes, maxDepth, ref next);
             }
 
-            if (node is DecoratorNode decorator) decorator.Child = indices[0];
+            var filled = node ?? create(nodes, maxDepth, indices);
+            if (filled is DecoratorNode decorator) decorator.Child = indices[0];
             if (node is ControlNode control) control.Children = indices;
-            return maxDepth;
+            nodes[index] = filled;
         }
     }
 

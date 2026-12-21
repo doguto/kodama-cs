@@ -19,11 +19,11 @@ namespace Kodama
         // Start されてまだ積んでいない根. 入る前に Check されないよう、Start では積まない
         int pendingRoot = NodeResult.NoChild;
 
-        internal Strand(Tree tree)
+        internal Strand(Node[] nodes, int maxDepth)
         {
-            nodes = tree.Nodes;
-            path = new int[tree.MaxDepth];
-            checkpoints = new int[tree.MaxDepth];
+            this.nodes = nodes;
+            path = new int[maxDepth];
+            checkpoints = new int[maxDepth];
         }
 
         internal bool IsRunning => pathSize != 0 || pendingRoot != NodeResult.NoChild;

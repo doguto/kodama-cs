@@ -6,6 +6,12 @@ namespace Kodama.Tests
     {
         static TestTree T(Node node, params TestTree[] children) => new TestTree(node, children);
 
+        static TestTree Parallel(int successThreshold, int failureThreshold, params TestTree[] children) =>
+            new TestTree((nodes, maxDepth, indices) => new ParallelNode(successThreshold, failureThreshold, nodes, maxDepth, indices), children);
+
+        static TestTree ParallelAll(int failureThreshold, params TestTree[] children) =>
+            new TestTree((nodes, maxDepth, indices) => new ParallelAllNode(failureThreshold, nodes, maxDepth, indices), children);
+
         static ScriptedAction Returns(Status status) => new ScriptedAction { Behavior = () => status };
 
         [Test]
@@ -14,7 +20,7 @@ namespace Kodama.Tests
             var first = new ScriptedAction();
             var count = 0;
             var second = new ScriptedAction { Behavior = () => ++count < 3 ? Status.Running : Status.Success };
-            var tree = T(new ParallelNode(2, 1), T(first), T(second)).Build();
+            var tree = Parallel(2, 1, T(first), T(second)).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
@@ -29,7 +35,7 @@ namespace Kodama.Tests
             var count = 0;
             var first = new ScriptedAction { Behavior = () => ++count < 2 ? Status.Running : Status.Failure };
             var second = new ScriptedAction();
-            var tree = T(new ParallelNode(2, 1), T(first), T(second)).Build();
+            var tree = Parallel(2, 1, T(first), T(second)).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
             Assert.That(tree.Tick(), Is.EqualTo(Status.Failure));
@@ -41,7 +47,7 @@ namespace Kodama.Tests
         {
             var second = new ScriptedAction();
             var third = new ScriptedAction();
-            var tree = T(new ParallelNode(3, 1), T(Returns(Status.Failure)), T(second), T(third)).Build();
+            var tree = Parallel(3, 1, T(Returns(Status.Failure)), T(second), T(third)).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Failure));
             Assert.That(second.Ticks, Is.EqualTo(0));
@@ -52,7 +58,7 @@ namespace Kodama.Tests
         public void ParallelHaltsTheRunningChildrenWhenDecided()
         {
             var running = Returns(Status.Running);
-            var tree = T(new ParallelNode(1, 2), T(running), T(new ScriptedAction())).Build();
+            var tree = Parallel(1, 2, T(running), T(new ScriptedAction())).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Success));
             Assert.That(running.Halts, Is.EqualTo(1));
@@ -66,7 +72,7 @@ namespace Kodama.Tests
             for (var index = 0; index < s.Length; index++) s[index] = new ScriptedAction();
             var tree = T(new SequenceNode(),
                 T(s[0]),
-                T(new ParallelNode(2, 1),
+                Parallel(2, 1,
                     T(new SequenceNode(), T(s[1]), T(s[2])),
                     T(new SequenceNode(), T(s[3]), T(s[4]), T(s[5])))).Build();
 
@@ -88,7 +94,7 @@ namespace Kodama.Tests
         public void ChildStrandsCheckTheirOwnNodes()
         {
             var stop = new StopWhen();
-            var tree = T(new ParallelNode(2, 1), T(stop, T(Returns(Status.Running))), T(Returns(Status.Running))).Build();
+            var tree = Parallel(2, 1, T(stop, T(Returns(Status.Running))), T(Returns(Status.Running))).Build();
 
             tree.Tick();
             tree.Tick();
@@ -107,7 +113,7 @@ namespace Kodama.Tests
             var second = new ScriptedAction { Behavior = () => ++count < 100 ? Status.Running : Status.Success };
             var third = Returns(Status.Running);
             var tree = T(stop,
-                T(new ParallelNode(2, 1),
+                Parallel(2, 1,
                     T(new SequenceNode(), T(first), T(second)),
                     T(third))).Build();
 
@@ -130,7 +136,7 @@ namespace Kodama.Tests
             var first = Returns(Status.Failure);
             var second = Returns(Status.Running);
             var third = Returns(Status.Success);
-            var tree = T(new ParallelAllNode(2), T(first), T(second), T(third)).Build();
+            var tree = ParallelAll(2, T(first), T(second), T(third)).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
 
@@ -147,7 +153,7 @@ namespace Kodama.Tests
         public void ParallelAllDoesNotStopAtTheFirstFailure()
         {
             var second = Returns(Status.Running);
-            var tree = T(new ParallelAllNode(1), T(Returns(Status.Failure)), T(second)).Build();
+            var tree = ParallelAll(1, T(Returns(Status.Failure)), T(second)).Build();
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
 

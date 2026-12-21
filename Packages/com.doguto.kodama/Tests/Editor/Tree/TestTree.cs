@@ -119,6 +119,41 @@ namespace Kodama.Tests
         public override void Halt() => Log?.Add("h" + Name);
     }
 
+    sealed class TestFallback : ControlNode
+    {
+        int current;
+
+        public override NodeResult Tick()
+        {
+            current = 0;
+            return EnterChild(0);
+        }
+
+        public override NodeResult Next(Status child)
+        {
+            if (child != Status.Failure || ++current == ChildCount) return Done(child);
+            return EnterChild(current);
+        }
+    }
+
+    // Stop が真なら、子の実行中でも止めて Failure
+    sealed class StopWhen : DecoratorNode
+    {
+        public bool Stop;
+        public int Checks;
+        public int Halts;
+
+        public override NodeResult Tick() => Stop ? Done(Status.Failure) : EnterChild();
+
+        public override Status Check()
+        {
+            Checks++;
+            return Stop ? Status.Failure : Status.Running;
+        }
+
+        public override void Halt() => Halts++;
+    }
+
     sealed class TestInverter : DecoratorNode
     {
         public override NodeResult Tick() => EnterChild();

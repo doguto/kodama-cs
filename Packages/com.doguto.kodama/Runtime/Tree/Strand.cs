@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.Assertions;
 
 namespace Kodama
 {
@@ -12,13 +13,18 @@ namespace Kodama
         readonly int[] path;
         int pathSize;
 
-        // Start されてまだ積んでいない根. 入る前に Halt されないよう、Start では積まない
+        // Check するノードの path 内の位置
+        readonly int[] checkpoints;
+        int checkpointCount;
+
+        // Start されてまだ積んでいない根. 入る前に Check されないよう、Start では積まない
         int pendingRoot = NodeResult.NoChild;
 
         internal Strand(Tree tree)
         {
             nodes = tree.Nodes;
             path = new int[tree.MaxDepth];
+            checkpoints = new int[tree.MaxDepth];
         }
 
         internal bool IsRunning => pathSize != 0 || pendingRoot != NodeResult.NoChild;
@@ -27,7 +33,7 @@ namespace Kodama
 
         internal Status Tick()
         {
-            NodeResult result;
+            NodeResult result = default;
             var isActionTicked = false;
 
             if (pendingRoot != NodeResult.NoChild)
@@ -37,9 +43,27 @@ namespace Kodama
             }
             else
             {
-                var head = nodes[path[pathSize - 1]];
-                isActionTicked = head.UsesActionSlot;
-                result = head.Tick();
+                var interrupted = false;
+
+                // Check するノードを根に近い順に Check する. Running でなければ、その上を外してそのノードの結果にする
+                for (var checkpoint = 0; checkpoint < checkpointCount; checkpoint++)
+                {
+                    var position = checkpoints[checkpoint];
+                    var status = nodes[path[position]].Check();
+                    if (status == Status.Running) continue;
+
+                    Truncate(position + 1);
+                    result = NodeResult.Done(status);
+                    interrupted = true;
+                    break;
+                }
+
+                if (!interrupted)
+                {
+                    var head = nodes[path[pathSize - 1]];
+                    isActionTicked = head.UsesActionSlot;
+                    result = head.Tick();
+                }
             }
 
             while (true)
@@ -47,6 +71,7 @@ namespace Kodama
                 if (result.NextChild != NodeResult.NoChild)
                 {
                     var node = nodes[result.NextChild];
+                    if (node.NeedCheck) checkpoints[checkpointCount++] = pathSize;
                     path[pathSize++] = result.NextChild;
 
                     if (node.UsesActionSlot)
@@ -60,25 +85,37 @@ namespace Kodama
                     continue;
                 }
 
-                if (result.Status == Status.Running) return Status.Running;
+                if (result.Status == Status.Running)
+                {
+                    // Check するノードが先端に留まると、次の tick で Tick が入り直しとして呼ばれてしまう
+                    Assert.IsFalse(nodes[path[pathSize - 1]].NeedCheck);
+                    return Status.Running;
+                }
 
                 pathSize--;
+                if (checkpointCount != 0 && checkpoints[checkpointCount - 1] == pathSize) checkpointCount--;
                 if (pathSize == 0) return result.Status;
                 result = nodes[path[pathSize - 1]].Next(result.Status);
             }
         }
 
-        // 先端から Halt して外す
         internal void Halt()
         {
             pendingRoot = NodeResult.NoChild;
-            while (pathSize > 0)
-            {
-                nodes[path[pathSize - 1]].Halt();
-                pathSize--;
-            }
+            Truncate(0);
         }
 
         internal int[] GetPath() => path.AsSpan(0, pathSize).ToArray();
+
+        // length より上を、先端から Halt して外す
+        void Truncate(int length)
+        {
+            while (pathSize > length)
+            {
+                nodes[path[pathSize - 1]].Halt();
+                pathSize--;
+                if (checkpointCount != 0 && checkpoints[checkpointCount - 1] == pathSize) checkpointCount--;
+            }
+        }
     }
 }

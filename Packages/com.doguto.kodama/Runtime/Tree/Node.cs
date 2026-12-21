@@ -4,7 +4,7 @@ namespace Kodama
     {
         internal readonly bool UsesActionSlot;
         // Tree が設定
-        internal bool NeedsCheck;
+        internal bool NeedCheck;
 
         private protected Node(bool usesActionSlot)
         {

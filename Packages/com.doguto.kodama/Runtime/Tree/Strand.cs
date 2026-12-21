@@ -69,7 +69,7 @@ namespace Kodama
                 if (result.Status == Status.Running)
                 {
                     // Check するノードが先端に留まると、次の tick で Tick が入り直しとして呼ばれてしまう
-                    Assert.IsFalse(nodes[path[pathSize - 1]].NeedsCheck);
+                    Assert.IsFalse(nodes[path[pathSize - 1]].NeedCheck);
                     return Status.Running;
                 }
 
@@ -107,7 +107,7 @@ namespace Kodama
 
         void Push(int index, Node node)
         {
-            if (node.NeedsCheck) checkpoints[checkpointCount++] = pathSize;
+            if (node.NeedCheck) checkpoints[checkpointCount++] = pathSize;
             path[pathSize++] = index;
         }
 

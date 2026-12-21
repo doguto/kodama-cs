@@ -17,7 +17,7 @@ namespace Kodama
         {
             Nodes = nodes;
             MaxDepth = maxDepth;
-            foreach (var node in nodes) node.NeedsCheck = OverridesCheck(node.GetType());
+            foreach (var node in nodes) node.NeedCheck = OverridesCheck(node.GetType());
 
             main = new Strand(this);
             main.Start(0);

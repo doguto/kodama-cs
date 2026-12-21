@@ -8,7 +8,11 @@ namespace Kodama.Tests
         static Slot[] Allocate(Blackboard blackboard, params string[] intKeys)
         {
             var keys = new BlackboardKey[intKeys.Length];
-            for (var i = 0; i < keys.Length; i++) keys[i] = new BlackboardKey(intKeys[i], SlotType<int>.Instance);
+            for (var i = 0; i < keys.Length; i++)
+            {
+                keys[i] = new BlackboardKey(intKeys[i], SlotType<int>.Instance);
+            }
+
             return blackboard.Allocate(new SlotLayout(keys));
         }
 

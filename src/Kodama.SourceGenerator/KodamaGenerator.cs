@@ -22,7 +22,11 @@ namespace Kodama.SourceGenerator
                 foreach (var type in distinct)
                 {
                     var diagnostics = Validator.ValidateComponent(type);
-                    foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
+                    foreach (var diagnostic in diagnostics)
+                    {
+                        output.ReportDiagnostic(diagnostic);
+                    }
+
                     if (diagnostics.Count == 0) output.AddSource(GetHintName(type), NodeSource.Generate(type));
                 }
             });
@@ -38,7 +42,11 @@ namespace Kodama.SourceGenerator
                 {
                     var diagnostics = Validator.ValidateNode(node);
                     diagnostics.AddRange(Validator.ValidateNodeName(node, names));
-                    foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
+                    foreach (var diagnostic in diagnostics)
+                    {
+                        output.ReportDiagnostic(diagnostic);
+                    }
+
                     // ValidateComponent のエラーは上で出している. KodamaPorts が生成されないので登録もしない
                     if (diagnostics.Count == 0 && Validator.ValidateComponent(node).Count == 0) validNodes.Add(node);
                 }
@@ -46,7 +54,11 @@ namespace Kodama.SourceGenerator
                 foreach (var literalParser in literalParsers)
                 {
                     var diagnostics = Validator.ValidateLiteralParser(literalParser);
-                    foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic);
+                    foreach (var diagnostic in diagnostics)
+                    {
+                        output.ReportDiagnostic(diagnostic);
+                    }
+
                     if (diagnostics.Count == 0) validLiteralParsers.Add(literalParser);
                 }
 

@@ -9,6 +9,10 @@ namespace Kodama
         {
         }
 
+        private protected ControlNode(bool usesActionSlot) : base(usesActionSlot)
+        {
+        }
+
         protected int ChildCount => Children.Length;
 
         protected NodeResult EnterChild(int position) => NodeResult.EnterChild(Children[position]);

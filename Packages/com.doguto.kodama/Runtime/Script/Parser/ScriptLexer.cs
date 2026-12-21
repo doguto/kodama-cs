@@ -2,29 +2,6 @@ using System.Globalization;
 
 namespace Kodama
 {
-    internal enum ScriptTokenKind : byte
-    {
-        End,
-        Identifier,
-        Integer,
-        Float,
-        String,
-        True,
-        False,
-        Punctuation,
-    }
-
-    internal struct ScriptToken
-    {
-        public ScriptTokenKind Kind;
-        public string Text;
-        public long Integer;
-        public double Number;
-
-        // text の中の位置
-        public int At;
-    }
-
     // text[index] の元ファイル上の位置が positions[index]. positions が null なら 1 行目の index + 1 列とみなす
     internal sealed class ScriptLexer
     {

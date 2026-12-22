@@ -5,13 +5,13 @@ namespace Kodama
     // 組み込みの制御ノード. 子は 1 つ以上
     internal static class ControlAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, IrControlKind kind, TreeContext context)
+        public static IrNode Analyze(XmlElement element, IrControlKind kind, AnalyzerContext context)
         {
             CheckAttributes(element);
             return new IrControl(element.Name, element.Location, kind, NodeAnalyzer.AnalyzeChildren(element, context));
         }
 
-        public static IrNode AnalyzeParallel(XmlElement element, TreeContext context)
+        public static IrNode AnalyzeParallel(XmlElement element, AnalyzerContext context)
         {
             CheckAttributes(element, "success_count", "failure_count");
             var success = ReadThreshold(element, "success_count");
@@ -26,7 +26,7 @@ namespace Kodama
             return new IrParallel(element.Name, element.Location, success, failure, children);
         }
 
-        public static IrNode AnalyzeParallelAll(XmlElement element, TreeContext context)
+        public static IrNode AnalyzeParallelAll(XmlElement element, AnalyzerContext context)
         {
             CheckAttributes(element, "max_failures");
             var failure = ReadThreshold(element, "max_failures");

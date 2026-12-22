@@ -5,7 +5,7 @@ namespace Kodama
     // <If if else> と <While if else loop_count>. else の既定は If が Success、While が Failure. loop_count の既定は -1（無限）
     internal static class IfAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, TreeContext context)
+        public static IrNode Analyze(XmlElement element, AnalyzerContext context)
         {
             var isWhile = element.Name == "While";
             if (isWhile) CheckAttributes(element, "if", "else", "loop_count");

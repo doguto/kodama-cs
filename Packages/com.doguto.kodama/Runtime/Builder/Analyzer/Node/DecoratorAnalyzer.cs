@@ -5,14 +5,14 @@ namespace Kodama
     // 組み込みのデコレータ. 子はちょうど 1 つ
     internal static class DecoratorAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, IrDecoratorKind kind, TreeContext context)
+        public static IrNode Analyze(XmlElement element, IrDecoratorKind kind, AnalyzerContext context)
         {
             CheckAttributes(element);
             return new IrDecorator(element.Name, element.Location, kind, NodeAnalyzer.AnalyzeOnlyChild(element, context));
         }
 
         // Repeat・Retry・Timeout・Delay. 2 つ目の属性名は BT.CPP での名前
-        public static IrNode AnalyzeWithParameter(XmlElement element, TreeContext context)
+        public static IrNode AnalyzeWithParameter(XmlElement element, AnalyzerContext context)
         {
             switch (element.Name)
             {

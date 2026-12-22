@@ -19,7 +19,7 @@ namespace Kodama
             return true;
         }
 
-        public static IrNode Analyze(XmlElement element, TreeContext context)
+        public static IrNode Analyze(XmlElement element, AnalyzerContext context)
         {
             var digits = element.Name.Substring("Switch".Length);
             var expected = -1;

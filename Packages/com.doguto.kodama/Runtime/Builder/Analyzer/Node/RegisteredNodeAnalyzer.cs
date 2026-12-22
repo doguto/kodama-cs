@@ -5,7 +5,7 @@ namespace Kodama
     // ComponentRegistry に登録したノード. 未登録の種別は、strict でなければ子の数で決める
     internal static class RegisteredNodeAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, TreeContext context)
+        public static IrNode Analyze(XmlElement element, AnalyzerContext context)
         {
             var schema = ComponentRegistry.GetSchema(element.Name);
             if (schema == null && context.Strict) throw Error(element, $"unknown node type '{element.Name}'");

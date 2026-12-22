@@ -5,7 +5,7 @@ namespace Kodama
     // 要素を名前で要素ごとの Analyzer に振り分ける. 子の要素は各 Analyzer からここへ戻って再帰する
     internal static class NodeAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, TreeContext context)
+        public static IrNode Analyze(XmlElement element, AnalyzerContext context)
         {
             switch (element.Name)
             {
@@ -46,13 +46,13 @@ namespace Kodama
             return RegisteredNodeAnalyzer.Analyze(element, context);
         }
 
-        public static IrNode AnalyzeOnlyChild(XmlElement element, TreeContext context)
+        public static IrNode AnalyzeOnlyChild(XmlElement element, AnalyzerContext context)
         {
             if (element.Children.Count != 1) throw Error(element, $"<{element.Name}> must have exactly one child");
             return Analyze(element.Children[0], context);
         }
 
-        public static IrNode[] AnalyzeChildren(XmlElement element, TreeContext context)
+        public static IrNode[] AnalyzeChildren(XmlElement element, AnalyzerContext context)
         {
             if (element.Children.Count == 0) throw Error(element, $"<{element.Name}> must have at least one child");
             var children = new IrNode[element.Children.Count];

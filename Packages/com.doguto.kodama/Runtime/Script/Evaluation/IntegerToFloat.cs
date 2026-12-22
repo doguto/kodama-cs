@@ -1,10 +1,10 @@
 namespace Kodama
 {
-    internal sealed class IntegerToFloat : ScriptFloatEvaluator
+    internal sealed class IntegerToFloat : ScriptEvaluator<double>
     {
-        readonly ScriptIntegerEvaluator operand;
+        readonly ScriptEvaluator<long> operand;
 
-        public IntegerToFloat(ScriptIntegerEvaluator operand) => this.operand = operand;
+        public IntegerToFloat(ScriptEvaluator<long> operand) => this.operand = operand;
 
         public override double Evaluate() => operand.Evaluate();
     }

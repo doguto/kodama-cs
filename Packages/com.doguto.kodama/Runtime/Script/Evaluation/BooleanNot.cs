@@ -1,10 +1,10 @@
 namespace Kodama
 {
-    internal sealed class BooleanNot : ScriptBooleanEvaluator
+    internal sealed class BooleanNot : ScriptEvaluator<bool>
     {
-        readonly ScriptBooleanEvaluator operand;
+        readonly ScriptEvaluator<bool> operand;
 
-        public BooleanNot(ScriptBooleanEvaluator operand) => this.operand = operand;
+        public BooleanNot(ScriptEvaluator<bool> operand) => this.operand = operand;
 
         public override bool Evaluate() => !operand.Evaluate();
     }

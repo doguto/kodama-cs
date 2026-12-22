@@ -1,10 +1,10 @@
 namespace Kodama
 {
-    internal sealed class BooleanOr : ScriptBooleanEvaluator
+    internal sealed class BooleanOr : ScriptEvaluator<bool>
     {
-        readonly ScriptBooleanEvaluator[] operands;
+        readonly ScriptEvaluator<bool>[] operands;
 
-        public BooleanOr(ScriptBooleanEvaluator[] operands) => this.operands = operands;
+        public BooleanOr(ScriptEvaluator<bool>[] operands) => this.operands = operands;
 
         public override bool Evaluate()
         {

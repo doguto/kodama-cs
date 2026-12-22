@@ -1,6 +1,6 @@
 namespace Kodama
 {
-    internal sealed class SingleRead : ScriptFloatEvaluator
+    internal sealed class SingleRead : ScriptEvaluator<double>
     {
         readonly Slot<float> slot;
 

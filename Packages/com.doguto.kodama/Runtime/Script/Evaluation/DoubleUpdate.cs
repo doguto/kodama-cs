@@ -3,9 +3,9 @@ namespace Kodama
     internal sealed class DoubleUpdate<TOperator> : ScriptAssigner where TOperator : struct, IFloatOperator
     {
         readonly Slot<double> slot;
-        readonly ScriptFloatEvaluator value;
+        readonly ScriptEvaluator<double> value;
 
-        public DoubleUpdate(Slot<double> slot, ScriptFloatEvaluator value)
+        public DoubleUpdate(Slot<double> slot, ScriptEvaluator<double> value)
         {
             this.slot = slot;
             this.value = value;

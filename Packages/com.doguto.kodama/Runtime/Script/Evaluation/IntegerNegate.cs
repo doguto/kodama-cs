@@ -1,11 +1,11 @@
 namespace Kodama
 {
     // long.MinValue は long.MinValue のまま
-    internal sealed class IntegerNegate : ScriptIntegerEvaluator
+    internal sealed class IntegerNegate : ScriptEvaluator<long>
     {
-        readonly ScriptIntegerEvaluator operand;
+        readonly ScriptEvaluator<long> operand;
 
-        public IntegerNegate(ScriptIntegerEvaluator operand) => this.operand = operand;
+        public IntegerNegate(ScriptEvaluator<long> operand) => this.operand = operand;
 
         public override long Evaluate() => unchecked(-operand.Evaluate());
     }

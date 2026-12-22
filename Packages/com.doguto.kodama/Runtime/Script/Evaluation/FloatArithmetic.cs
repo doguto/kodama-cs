@@ -1,11 +1,11 @@
 namespace Kodama
 {
-    internal sealed class FloatArithmetic<TOperator> : ScriptFloatEvaluator where TOperator : struct, IFloatOperator
+    internal sealed class FloatArithmetic<TOperator> : ScriptEvaluator<double> where TOperator : struct, IFloatOperator
     {
-        readonly ScriptFloatEvaluator left;
-        readonly ScriptFloatEvaluator right;
+        readonly ScriptEvaluator<double> left;
+        readonly ScriptEvaluator<double> right;
 
-        public FloatArithmetic(ScriptFloatEvaluator left, ScriptFloatEvaluator right)
+        public FloatArithmetic(ScriptEvaluator<double> left, ScriptEvaluator<double> right)
         {
             this.left = left;
             this.right = right;

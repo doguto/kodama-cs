@@ -49,7 +49,7 @@ namespace Kodama.Tests
         sealed class Fixture
         {
             public readonly List<IsPositive> Functions = new List<IsPositive>();
-            readonly List<ScriptFactory<ScriptBooleanEvaluator>> conditions = new List<ScriptFactory<ScriptBooleanEvaluator>>();
+            readonly List<ScriptFactory<ScriptEvaluator<bool>>> conditions = new List<ScriptFactory<ScriptEvaluator<bool>>>();
             readonly List<ScriptFactory<ScriptAssigner[]>> scripts = new List<ScriptFactory<ScriptAssigner[]>>();
             readonly SlotLayout layout;
 
@@ -79,7 +79,7 @@ namespace Kodama.Tests
             }
 
             // IsPositive(x: key) か IsPositive(x: 整数)
-            ScriptFactory<ScriptBooleanEvaluator> CompileCall(ScriptCallExpression call)
+            ScriptFactory<ScriptEvaluator<bool>> CompileCall(ScriptCallExpression call)
             {
                 var argument = call.Arguments[0];
                 var index = argument.IsKey ? layout.GetIndex(argument.Text) : -1;
@@ -109,10 +109,10 @@ namespace Kodama.Tests
         sealed class Instance
         {
             public readonly Context Context;
-            readonly ScriptBooleanEvaluator[] conditions;
+            readonly ScriptEvaluator<bool>[] conditions;
             readonly ScriptAssigner[][] scripts;
 
-            public Instance(Context context, ScriptBooleanEvaluator[] conditions, ScriptAssigner[][] scripts)
+            public Instance(Context context, ScriptEvaluator<bool>[] conditions, ScriptAssigner[][] scripts)
             {
                 Context = context;
                 this.conditions = conditions;

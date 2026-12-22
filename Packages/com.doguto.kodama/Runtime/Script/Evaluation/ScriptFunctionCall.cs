@@ -1,6 +1,6 @@
 namespace Kodama
 {
-    internal sealed class ScriptFunctionCall : ScriptBooleanEvaluator
+    internal sealed class ScriptFunctionCall : ScriptEvaluator<bool>
     {
         readonly ScriptFunction function;
 

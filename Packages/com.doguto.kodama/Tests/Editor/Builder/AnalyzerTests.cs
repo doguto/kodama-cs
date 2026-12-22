@@ -434,6 +434,95 @@ namespace Kodama.Tests
             Assert.That(DumpKeys(tree), Is.EqualTo(new[] { "k:System.String written@t.xml:1:50", "o:System.String written@t.xml:1:50" }));
         }
 
+        // SubTree は呼び出し先の展開済みの木を複製して埋め込む. キーは呼び出しごとの非公開キー、ノード名には「id/」を付ける
+        [Test]
+        public void ExpandsSubTrees()
+        {
+            var tree = Analyze(@"<Kodama>
+  <Tree id='M'><Sequence><SubTree id='P'/><SubTree id='P'/></Sequence></Tree>
+  <Tree id='P'><Sequence><Test.Copy in='a' out='{o}'/><If if='TestIsPositive(x: n)'><Script code='n := 1'/></If></Sequence></Tree>
+</Kodama>", "M");
+
+            Assert.That(
+                Dump(tree.Root),
+                Is.EqualTo(
+                    "(Sequence (Sequence Test.Copy(in: 'a', out: {P#1/o}) (If TestIsPositive(x: P#1/n) else=Success (Script P#1/n)))"
+                    + " (Sequence Test.Copy(in: 'a', out: {P#2/o}) (If TestIsPositive(x: P#2/n) else=Success (Script P#2/n))))"));
+
+            var first = (IrControl)((IrControl)tree.Root).Children[0];
+            Assert.That(first.Name, Is.EqualTo("P/Sequence"));
+            Assert.That(first.Children[0].Name, Is.EqualTo("P/Test.Copy"));
+
+            Assert.That(
+                DumpKeys(tree),
+                Is.EqualTo(new[]
+                {
+                    "P#1/n:System.Int32 written@t.xml:3:78", "P#1/o:System.String written@t.xml:3:26",
+                    "P#2/n:System.Int32 written@t.xml:3:78", "P#2/o:System.String written@t.xml:3:26",
+                }));
+            Assert.That(tree.Signature, Is.Empty);
+        }
+
+        // 非公開キーの番号は <Tree> ごとに 1 から振る. 入れ子の SubTree は接頭辞を重ねる
+        [Test]
+        public void NumbersPrivateKeysPerTree()
+        {
+            const string xml = @"<Kodama>
+  <Tree id='M'><Sequence><SubTree id='P'/><SubTree id='Q'/></Sequence></Tree>
+  <Tree id='Q'><SubTree id='P'/></Tree>
+  <Tree id='P'><Test.Copy in='a' out='{o}'/></Tree>
+</Kodama>";
+            Assert.That(Dump(Analyze(xml, "M").Root), Is.EqualTo("(Sequence Test.Copy(in: 'a', out: {P#1/o}) Test.Copy(in: 'a', out: {Q#1/P#1/o}))"));
+            Assert.That(Dump(Analyze(xml, "Q").Root), Is.EqualTo("Test.Copy(in: 'a', out: {P#1/o})"));
+            Assert.That(((IrControl)Analyze(xml, "M").Root).Children[1].Name, Is.EqualTo("Q/P/Test.Copy"));
+        }
+
+        // 呼び出し先の <Variable> は、非公開キーに名前を付け替えて初期値を引き継ぐ
+        [Test]
+        public void InlinesVariablesOfSubTrees()
+        {
+            var tree = Analyze(@"<Kodama>
+  <Tree id='M'><Variable name='hp' type='int'/><Sequence><SubTree id='P'/><SubTree id='P'/></Sequence></Tree>
+  <Tree id='P'><Variable name='a' type='int' initial_value='1'/><Script code='a += 1'/></Tree>
+</Kodama>", "M");
+
+            Assert.That(tree.Variables.Select(variable => variable.Name + "=" + variable.InitialValue), Is.EqualTo(new[] { "hp=", "P#1/a=1", "P#2/a=1" }));
+            Assert.That(DumpKeys(tree), Is.EqualTo(new[] { "hp:System.Int64 script@t.xml:2:16", "P#1/a:System.Int64 script written@t.xml:3:16", "P#2/a:System.Int64 script written@t.xml:3:16" }));
+        }
+
+        // どの種類のノードも、キーだけを付け替えて複製する
+        [Test]
+        public void ExpandsEveryKindOfNode()
+        {
+            const string xml = @"<Kodama>
+  <Tree id='M'><SubTree id='P'/></Tree>
+  <Tree id='P'><Sequence>
+    <While if='TestIsPositive(x: v) &amp;&amp; v &lt; 3' else='Success' loop_count='2'><Timeout milliseconds='30'><Repeat cycles='2'><Test.Work/></Repeat></Timeout></While>
+    <Fallback><Retry attempts='2'><Test.Work/></Retry><Delay milliseconds='10'><Test.Work/></Delay></Fallback>
+    <SequenceWithMemory><Inverter><Test.Work/></Inverter></SequenceWithMemory>
+    <Parallel success_count='1' failure_count='1'><Test.Work/><Test.Work/></Parallel>
+    <ParallelAll max_failures='1'><Test.Work/></ParallelAll>
+    <IfElse if='done ? n &gt; 0 : false'><Script code='n := -v; done := !done'/><Test.Copy in='{s}' out='{t}'/></IfElse>
+    <Switch2 variable='{s}' case_1='a' case_2='{t}'><Test.Guard><Test.Work/></Test.Guard><Test.Pair><Test.Work/></Test.Pair><Test.Work/></Switch2>
+  </Sequence></Tree>
+</Kodama>";
+            var dump = Dump(Analyze(xml, "M").Root);
+            StringAssert.Contains("(While (&& TestIsPositive(x: P#1/v) (< P#1/v int:3)) else=Success loop=2 (Timeout 30 (Repeat 2 Test.Work)))", dump);
+            StringAssert.Contains("(Script P#1/n P#1/done) Test.Copy(in: {P#1/s}, out: {P#1/t}))", dump);
+            StringAssert.Contains("(Switch [(== P#1/s case:'a'), (== P#1/s P#1/t)]", dump);
+            Assert.That(dump.Replace("P#1/", ""), Is.EqualTo(Dump(Analyze(xml, "P").Root)));
+        }
+
+        [TestCase("<Tree id='A'><SubTree id='B'/></Tree>", "t.xml:1:22: unknown tree 'B'")]
+        [TestCase("<Tree id='A'><SubTree id='B'/></Tree><Tree id='B'><SubTree id='A'/></Tree>", "t.xml:1:59: recursive SubTree 'A'")]
+        [TestCase("<Tree id='A'><SubTree id='A'/></Tree>", "t.xml:1:22: recursive SubTree 'A'")]
+        [TestCase("<Tree id='A'><SubTree/></Tree>", "t.xml:1:22: <SubTree> requires 'id'")]
+        [TestCase("<Tree id='A'><SubTree id='B'><Test.Work/></SubTree></Tree><Tree id='B'><Test.Work/></Tree>", "t.xml:1:22: <SubTree> must not have children")]
+        public void ReportsErrorsOfSubTrees(string trees, string expected)
+        {
+            Assert.That(ErrorOf("<Kodama>" + trees + "</Kodama>"), Is.EqualTo(expected));
+        }
+
         // 初期値はスクリプトの型（long・double・bool・string）で読む
         [TestCase("int", "-9223372036854775808")]
         [TestCase("float", "1e-3")]

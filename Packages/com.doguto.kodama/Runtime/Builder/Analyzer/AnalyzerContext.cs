@@ -5,13 +5,23 @@ namespace Kodama
     // ツリー 1 本を解析するあいだ、各 Analyzer が共有するもの
     internal sealed class AnalyzerContext
     {
+        public readonly GlobalAnalyzerContext Global;
+
         // 登録されていない種別をエラーにする. false は登録内容を知らない検査ツール用
         public readonly bool Strict;
 
-        public AnalyzerContext(bool strict)
+        public AnalyzerContext(GlobalAnalyzerContext global)
         {
-            Strict = strict;
+            Global = global;
+            Strict = global.Strict;
         }
+
+        // SubTree の id ごとの呼び出し回数. 非公開キーの接頭辞に使う
+        public readonly Dictionary<string, int> Calls = new Dictionary<string, int>();
+
+        // 埋め込んだ呼び出し先のキーと <Variable>. 名前は非公開キーに付け替えたもの
+        public readonly Dictionary<string, IrKey> InlinedKeys = new Dictionary<string, IrKey>();
+        public readonly List<IrVariable> InlinedVariables = new List<IrVariable>();
 
         public readonly Dictionary<string, IrKey> Keys = new Dictionary<string, IrKey>();
 

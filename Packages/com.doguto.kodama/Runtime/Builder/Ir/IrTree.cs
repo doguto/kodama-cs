@@ -7,7 +7,7 @@ namespace Kodama
         public readonly IrNode Root;
         // 自分の <Variable> と、埋め込んだ SubTree のもの
         public readonly IrVariable[] Variables;
-        // このツリー自身のキー. SubTree の呼び出し側には、呼び出し先のシグネチャになる
+        // このツリー自身のキーと、SubTree の先から求められた根のキー（"@key"）. SubTree の呼び出し側には、呼び出し先のシグネチャになる
         public readonly Dictionary<string, IrKey> Signature;
 
         // Signature に、埋め込んだ SubTree のキーを加えたもの

@@ -33,32 +33,24 @@ namespace Kodama
         // スクリプトが代入するキー
         public readonly HashSet<string> WrittenByScripts = new HashSet<string>();
 
-        // ポートか SubTree の引数が使うキー. 同じキーを別の型で使えばエラー. どちらかがスクリプトの型だけなら、スクリプトの型で比べる
-        public void AddKey(string name, IrKey key)
-        {
-            if (Keys.TryGetValue(name, out var existing) && existing.Type != null && key.Type != null)
-            {
-                var compatible = existing.Exact && key.Exact ? existing.Type == key.Type : TreeAnalyzer.GetScriptType(existing.Type) == TreeAnalyzer.GetScriptType(key.Type);
-                if (!compatible) throw new KodamaBuildException(key.Location, $"'{name}' is {key.TypeName} here, but {existing.TypeName} in {existing.Location}");
-            }
-
-            MergeKey(Keys, name, key);
-            var merged = Keys[name];
-            Keys[name] = new IrKey(merged.Type, merged.Exact, existing.Written || key.Written, merged.Location);
-        }
-
-        // 同じ名前のキーがあれば、型の詳しく決まっているほうを残す. 同じなら先にあったほうを残す
-        public static void MergeKey(Dictionary<string, IrKey> keys, string name, IrKey key)
+        // keys にキーを加える. 同じキーを別の型で使えばエラー. どちらかがスクリプトの型だけなら、スクリプトの型で比べる
+        public static void AddKey(Dictionary<string, IrKey> keys, string name, IrKey key)
         {
             if (!keys.TryGetValue(name, out var existing))
             {
                 keys.Add(name, key);
                 return;
             }
-            if (key.Type == null) return;
-            if (existing.Exact) return;
-            if (existing.Type != null && !key.Exact) return;
-            keys[name] = key;
+            if (existing.Type != null && key.Type != null)
+            {
+                var compatible = existing.Exact && key.Exact ? existing.Type == key.Type : TreeAnalyzer.GetScriptType(existing.Type) == TreeAnalyzer.GetScriptType(key.Type);
+                if (!compatible) throw new KodamaBuildException(key.Location, $"'{name}' is {key.TypeName} here, but {existing.TypeName} in {existing.Location}");
+            }
+
+            // 型の詳しく決まっているほうを残す. 同じなら先にあったほうを残す
+            var moreExact = key.Type != null && (existing.Type == null || key.Exact && !existing.Exact);
+            var kept = moreExact ? key : existing;
+            keys[name] = new IrKey(kept.Type, kept.Exact, existing.Written || key.Written, kept.Location);
         }
     }
 }

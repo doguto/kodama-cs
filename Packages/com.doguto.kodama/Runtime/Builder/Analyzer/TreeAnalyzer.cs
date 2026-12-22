@@ -81,7 +81,7 @@ namespace Kodama
             var allKeys = new Dictionary<string, IrKey>(keys);
             foreach (var pair in context.InlinedKeys)
             {
-                AnalyzerContext.MergeKey(allKeys, pair.Key, pair.Value);
+                AnalyzerContext.AddKey(allKeys, pair.Key, pair.Value);
             }
             variables.AddRange(context.InlinedVariables);
 

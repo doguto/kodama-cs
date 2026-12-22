@@ -109,7 +109,7 @@ namespace Kodama
                 if (argument.IsKey && KeyNotation.IsRootKey(argument.Text)) throw new KodamaBuildException(argument.Location, RootKeyMessage);
                 if (schema == null)
                 {
-                    if (argument.IsKey) context.AddKey(argument.Text, new IrKey(null, false, false, argument.Location));
+                    if (argument.IsKey) AnalyzerContext.AddKey(context.Keys, argument.Text, new IrKey(null, false, false, argument.Location));
                     continue;
                 }
 
@@ -117,7 +117,7 @@ namespace Kodama
                 if (port == null) throw new KodamaBuildException(argument.Location, $"{call.Name} has no port '{argument.Port}'");
                 if (argument.IsKey)
                 {
-                    context.AddKey(argument.Text, new IrKey(port.Type, true, false, argument.Location));
+                    AnalyzerContext.AddKey(context.Keys, argument.Text, new IrKey(port.Type, true, false, argument.Location));
                     continue;
                 }
 

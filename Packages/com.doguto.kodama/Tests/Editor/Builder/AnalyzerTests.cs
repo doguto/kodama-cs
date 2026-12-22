@@ -593,6 +593,52 @@ namespace Kodama.Tests
             Assert.That(tree.Signature.Keys.OrderBy(key => key), Is.EqualTo(new[] { "j", "o" }));
         }
 
+        // {@key} の引数は、入れ子の途中のツリーを飛ばして入口のツリーのキーにつなぐ
+        [Test]
+        public void ConnectsRootKeysToTheEntryTree()
+        {
+            const string xml = @"<Kodama>
+  <Tree id='M'><Variable name='y' type='string' initial_value='z'/><SubTree id='C'/></Tree>
+  <Tree id='C'><Sequence><Test.Copy in='a' out='{y}'/><SubTree id='R'/></Sequence></Tree>
+  <Tree id='R'><SubTree id='W' r='{@y}'/></Tree>
+  <Tree id='W'><Test.Copy in='b' out='{r}'/></Tree>
+</Kodama>";
+            var tree = Analyze(xml, "M");
+            Assert.That(Dump(tree.Root), Is.EqualTo("(Sequence Test.Copy(in: 'a', out: {C#1/y}) Test.Copy(in: 'b', out: {y}))"));
+            Assert.That(tree.Variables.Select(variable => variable.Name), Is.EqualTo(new[] { "y" }));
+            Assert.That(tree.Keys.Keys, Is.EquivalentTo(new[] { "y", "C#1/y" }));
+            Assert.That(tree.Keys["y"].Exact, Is.True);
+            Assert.That(tree.Keys["y"].Written, Is.True);
+
+            // C が入口なら、C の y が根のキーになる
+            Assert.That(Dump(Analyze(xml, "C").Root), Is.EqualTo("(Sequence Test.Copy(in: 'a', out: {y}) Test.Copy(in: 'b', out: {y}))"));
+        }
+
+        // スクリプトだけが使う根のキーの型は、入口のツリーのポートで決まる
+        [Test]
+        public void PortsOfTheEntryTreeDecideTypesOfRootKeys()
+        {
+            var tree = Analyze(@"<Kodama>
+  <Tree id='M'><Sequence><SubTree id='P' v='{@k}'/><If if='TestIsPositive(x: k)'><Test.Work/></If></Sequence></Tree>
+  <Tree id='P'><Script code='v := 1'/></Tree>
+</Kodama>", "M");
+            Assert.That(DumpKeys(tree), Is.EqualTo(new[] { "k:System.Int32 written@t.xml:2:75" }));
+        }
+
+        // 根のキーと入口のツリーのキーの型は、入口を決めたときに比べる
+        [Test]
+        public void RootKeysMustMatchKeysOfTheEntryTree()
+        {
+            const string xml = "<Kodama><Tree id='M'><Sequence><SubTree id='P' o='{@r}'/><Test.Copy in='a' out='{r}'/></Sequence></Tree>"
+                + "<Tree id='P'><If if='TestIsPositive(x: o)'><Test.Work/></If></Tree></Kodama>";
+            var exception = Assert.Throws<KodamaBuildException>(() => Analyze(xml, "M"));
+            Assert.That(exception.Message, Is.EqualTo("t.xml:1:32: 'r' is System.Int32 here, but System.String in t.xml:1:58"));
+        }
+
+        [TestCase(
+            "<Tree id='M'><Sequence><SubTree id='P' o='{@r}'/><SubTree id='Q'/></Sequence></Tree><Tree id='P'><If if='TestIsPositive(x: o)'><Test.Work/></If></Tree>"
+            + "<Tree id='Q'><SubTree id='W' w='{@r}'/></Tree><Tree id='W'><Test.Copy in='a' out='{w}'/></Tree>",
+            "'@r' is System.String here, but System.Int32 in t.xml:1:32")]
         [TestCase("<Tree id='M'><SubTree id='P' nope='{x}'/></Tree><Tree id='P'><Test.Copy in='a' out='{o}'/></Tree>", "t.xml:1:22: tree 'P' has no key 'nope'")]
         [TestCase("<Tree id='M'><SubTree id='P' _autoremap='yes'/></Tree><Tree id='P'><Test.Work/></Tree>", "t.xml:1:22: _autoremap must be true or false")]
         [TestCase(

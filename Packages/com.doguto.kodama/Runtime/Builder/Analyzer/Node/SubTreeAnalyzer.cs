@@ -42,8 +42,7 @@ namespace Kodama
                 if (KeyNotation.IsKey(value))
                 {
                     var target = KeyNotation.GetKeyName(value);
-                    if (KeyNotation.IsRootKey(target)) throw Error(element, "root keys in SubTree arguments are not supported yet");
-                    context.AddKey(target, new IrKey(key.Type, key.Exact, key.Written, element.Location));
+                    AnalyzerContext.AddKey(context.Keys, target, new IrKey(key.Type, key.Exact, key.Written, element.Location));
                     continue;
                 }
 
@@ -52,18 +51,23 @@ namespace Kodama
                 if (key.Type != null) CheckLiteral(element.Location, description, key.Type, value);
             }
 
-            // BT.CPP と同じく、_ で始まるキーは _autoremap でもつながない
-            if (autoremap)
+            foreach (var pair in signature)
             {
-                foreach (var pair in signature)
+                // 根のキーは、入口のツリーまで順に伝える
+                if (KeyNotation.IsRootKey(pair.Key))
                 {
-                    if (arguments.ContainsKey(pair.Key) || pair.Key[0] == '_') continue;
-                    context.AddKey(pair.Key, new IrKey(pair.Value.Type, pair.Value.Exact, pair.Value.Written, element.Location));
+                    AnalyzerContext.AddKey(context.Keys, pair.Key, pair.Value);
+                    continue;
                 }
+
+                // BT.CPP と同じく、_ で始まるキーは _autoremap でもつながない
+                if (!autoremap || arguments.ContainsKey(pair.Key) || pair.Key[0] == '_') continue;
+                AnalyzerContext.AddKey(context.Keys, pair.Key, new IrKey(pair.Value.Type, pair.Value.Exact, pair.Value.Written, element.Location));
             }
 
             string Resolve(string key)
             {
+                if (KeyNotation.IsRootKey(key)) return "{" + key + "}";
                 if (!signature.ContainsKey(key)) return "{" + prefix + key + "}";
                 if (arguments.TryGetValue(key, out var argument)) return argument;
                 if (autoremap && key[0] != '_') return "{" + key + "}";
@@ -73,7 +77,7 @@ namespace Kodama
             foreach (var pair in callee.Keys)
             {
                 var resolved = Resolve(pair.Key);
-                if (KeyNotation.IsKey(resolved)) AnalyzerContext.MergeKey(context.InlinedKeys, KeyNotation.GetKeyName(resolved), pair.Value);
+                if (KeyNotation.IsKey(resolved)) AnalyzerContext.AddKey(context.InlinedKeys, KeyNotation.GetKeyName(resolved), pair.Value);
             }
 
             // 引数につながった <Variable> は引き継がない. 初期値は呼び出し側が決める

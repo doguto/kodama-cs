@@ -18,7 +18,7 @@ namespace Kodama
             else if (elseValue == "Success" || elseValue == "SUCCESS") otherwise = Status.Success;
             else if (elseValue != null) throw Error(element, $"<{element.Name}> else must be Success or Failure");
 
-            var condition = ParseCondition(element);
+            var condition = ScriptBuilder.BuildCondition(element);
             if (!isWhile) return new IrIf(element.Name, element.Location, condition, otherwise, NodeAnalyzer.Analyze(element.Children[0], context));
 
             var loopCount = -1;
@@ -28,14 +28,6 @@ namespace Kodama
                 throw Error(element, "<While> loop_count must be -1 (endless) or a positive integer");
             }
             return new IrWhile(element.Name, element.Location, condition, otherwise, loopCount, NodeAnalyzer.Analyze(element.Children[0], context));
-        }
-
-        // if 属性の式. IfElse も使う
-        public static ScriptExpression ParseCondition(XmlElement element)
-        {
-            var condition = ScriptParser.ParseCondition(GetRequiredAttribute(element, "if"), element.Location.File, element.GetValuePositions("if"));
-            CheckRootKeys(condition);
-            return condition;
         }
     }
 }

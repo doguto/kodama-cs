@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using static Kodama.AnalyzerDiagnostics;
 
 namespace Kodama
@@ -53,29 +52,9 @@ namespace Kodama
             var conditions = new ScriptExpression[cases.Count];
             for (var i = 0; i < conditions.Length; i++)
             {
-                var left = GetOperand(element, variable, false);
-                var right = GetOperand(element, cases[i], true);
-                conditions[i] = new ScriptBinaryExpression(element.Location, ScriptBinaryOperator.Equal, left, right);
+                conditions[i] = ScriptBuilder.BuildCaseCondition(element, variable, cases[i]);
             }
             return new IrSwitch(element.Name, element.Location, conditions, NodeAnalyzer.AnalyzeChildren(element, context));
-        }
-
-        // "{key}" なら変数. それ以外は、case なら比べる相手の型で読むリテラル、variable なら書き方から型を決めたリテラル
-        static ScriptExpression GetOperand(XmlElement element, string text, bool isCase)
-        {
-            var location = element.Location;
-            if (KeyNotation.IsKey(text))
-            {
-                var name = KeyNotation.GetKeyName(text);
-                if (KeyNotation.IsRootKey(name)) throw Error(element, RootKeyMessage);
-                return new ScriptVariableExpression(location, name);
-            }
-            if (isCase) return new ScriptCaseLiteralExpression(location, text);
-
-            if (text == "true" || text == "false") return new ScriptBooleanLiteralExpression(location, text == "true");
-            if (long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer)) return new ScriptIntegerLiteralExpression(location, integer);
-            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) return new ScriptFloatLiteralExpression(location, number);
-            return new ScriptStringLiteralExpression(location, text);
         }
     }
 }

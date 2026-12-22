@@ -23,34 +23,5 @@ namespace Kodama
         }
 
         public static bool TryParseInteger(string text, out int value) => int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
-
-        // ツリーの中身では '@' を使えない
-        public static void CheckRootKeys(ScriptExpression expression)
-        {
-            switch (expression)
-            {
-                case ScriptVariableExpression variable:
-                    if (KeyNotation.IsRootKey(variable.Name)) throw new KodamaBuildException(variable.Location, RootKeyMessage);
-                    break;
-                case ScriptCallExpression call:
-                    foreach (var argument in call.Arguments)
-                    {
-                        if (argument.IsKey && KeyNotation.IsRootKey(argument.Text)) throw new KodamaBuildException(argument.Location, RootKeyMessage);
-                    }
-                    break;
-                case ScriptUnaryExpression unary:
-                    CheckRootKeys(unary.Operand);
-                    break;
-                case ScriptBinaryExpression binary:
-                    CheckRootKeys(binary.Left);
-                    CheckRootKeys(binary.Right);
-                    break;
-                case ScriptTernaryExpression ternary:
-                    CheckRootKeys(ternary.Condition);
-                    CheckRootKeys(ternary.WhenTrue);
-                    CheckRootKeys(ternary.WhenFalse);
-                    break;
-            }
-        }
     }
 }

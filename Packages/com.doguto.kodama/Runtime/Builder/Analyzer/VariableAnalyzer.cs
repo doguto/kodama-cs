@@ -36,7 +36,7 @@ namespace Kodama
             }
 
             if (string.IsNullOrEmpty(name)) throw Error(element, "<Variable> requires 'name'");
-            if (name[0] == '@') throw Error(element, RootKeyMessage);
+            if (KeyNotation.IsRootKey(name)) throw Error(element, RootKeyMessage);
             if (type == ScriptType.Unknown) throw Error(element, "<Variable> requires 'type'");
             if (element.Children.Count != 0) throw Error(element, "<Variable> must not have children");
             if (initialValue != null)

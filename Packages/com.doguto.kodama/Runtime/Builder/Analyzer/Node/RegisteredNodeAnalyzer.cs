@@ -34,18 +34,16 @@ namespace Kodama
             return new IrCustomControl(element.Name, element.Location, element.Name, ports, NodeAnalyzer.AnalyzeChildren(element, context));
         }
 
-        public static bool IsKey(string text) => text.Length >= 2 && text[0] == '{' && text[text.Length - 1] == '}';
-
         static IrPort[] GetPorts(XmlElement element)
         {
             var ports = new IrPort[element.Attributes.Count];
             for (var i = 0; i < ports.Length; i++)
             {
                 var attribute = element.Attributes[i];
-                if (IsKey(attribute.Value))
+                if (KeyNotation.IsKey(attribute.Value))
                 {
-                    var key = attribute.Value.Substring(1, attribute.Value.Length - 2);
-                    if (key.Length > 0 && key[0] == '@') throw Error(element, RootKeyMessage);
+                    var key = KeyNotation.GetKeyName(attribute.Value);
+                    if (KeyNotation.IsRootKey(key)) throw Error(element, RootKeyMessage);
                     ports[i] = new IrPort(attribute.Name, true, key);
                 }
                 else

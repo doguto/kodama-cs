@@ -64,10 +64,10 @@ namespace Kodama
         static ScriptExpression GetOperand(XmlElement element, string text, bool isCase)
         {
             var location = element.Location;
-            if (RegisteredNodeAnalyzer.IsKey(text))
+            if (KeyNotation.IsKey(text))
             {
-                var name = text.Substring(1, text.Length - 2);
-                if (name.Length > 0 && name[0] == '@') throw Error(element, RootKeyMessage);
+                var name = KeyNotation.GetKeyName(text);
+                if (KeyNotation.IsRootKey(name)) throw Error(element, RootKeyMessage);
                 return new ScriptVariableExpression(location, name);
             }
             if (isCase) return new ScriptCaseLiteralExpression(location, text);

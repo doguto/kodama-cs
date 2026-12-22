@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Kodama
 {
@@ -166,6 +167,18 @@ namespace Kodama
 
                 case ScriptBinaryOperator.Equal:
                 case ScriptBinaryOperator.NotEqual:
+                    if (binary.Right is ScriptCaseLiteralExpression caseValue)
+                    {
+                        var readable = left switch
+                        {
+                            ScriptType.Integer => long.TryParse(caseValue.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _),
+                            ScriptType.Float => double.TryParse(caseValue.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
+                            ScriptType.Boolean => caseValue.Text == "true" || caseValue.Text == "false",
+                            _ => true,
+                        };
+                        if (!readable) Fail(caseValue.Location, $"cannot read case '{caseValue.Text}' as {GetName(left)}");
+                        return ScriptType.Boolean;
+                    }
                     var comparable = left == right || (IsNumeric(left) && IsNumeric(right));
                     if (left != ScriptType.Unknown && right != ScriptType.Unknown && !comparable) Fail(binary.Location, $"cannot compare {GetName(left)} with {GetName(right)}");
                     return ScriptType.Boolean;

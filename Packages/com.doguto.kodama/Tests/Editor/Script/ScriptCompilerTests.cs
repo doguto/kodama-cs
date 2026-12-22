@@ -55,9 +55,15 @@ namespace Kodama.Tests
 
             // declared は <Variable> やポートで型の決まったキー
             public Fixture(string[] conditionTexts, string[] scriptTexts, params BlackboardKey[] declared)
+                : this(
+                    conditionTexts.Select(text => ScriptParser.ParseCondition(text, "t.xml", null)).ToList(),
+                    scriptTexts.Select(text => ScriptParser.ParseStatements(text, "t.xml", null)).ToList(),
+                    declared)
             {
-                var conditionAsts = conditionTexts.Select(text => ScriptParser.ParseCondition(text, "t.xml", null)).ToList();
-                var scriptAsts = scriptTexts.Select(text => ScriptParser.ParseStatements(text, "t.xml", null)).ToList();
+            }
+
+            public Fixture(List<ScriptExpression> conditionAsts, List<List<ScriptStatement>> scriptAsts, params BlackboardKey[] declared)
+            {
                 var environment = declared.ToDictionary(key => key.Name, key => new ScriptVariableType(scriptTypes[key.Type.ValueType], true));
                 ScriptTypeChecker.Infer(conditionAsts, scriptAsts, environment, true);
 
@@ -207,6 +213,28 @@ namespace Kodama.Tests
         public void EvaluatesConditions(string condition, bool expected)
         {
             Assert.That(Evaluate(condition, new Blackboard()), Is.EqualTo(expected));
+        }
+
+        // Switch の case の値は、比べる相手の型で読む
+        [TestCase("i", "3", true)]
+        [TestCase("i", "-3", false)]
+        [TestCase("f", "0.5", true)]
+        [TestCase("f", "1", false)]
+        [TestCase("b", "true", true)]
+        [TestCase("s", "x", true)]
+        [TestCase("s", "3", false)]
+        public void ComparesWithCaseValues(string variable, string caseValue, bool expected)
+        {
+            var blackboard = new Blackboard();
+            blackboard.Set("i", 3);
+            blackboard.Set("f", 0.5f);
+            blackboard.Set("b", true);
+            blackboard.Set("s", "x");
+            var location = new Location("t.xml", 1, 1);
+            var condition = new ScriptBinaryExpression(location, ScriptBinaryOperator.Equal, new ScriptVariableExpression(location, variable), new ScriptCaseLiteralExpression(location, caseValue));
+
+            var fixture = new Fixture(new List<ScriptExpression> { condition }, new List<List<ScriptStatement>>(), Key<int>("i"), Key<float>("f"), Key<bool>("b"), Key<string>("s"));
+            Assert.That(fixture.Instantiate(blackboard).Evaluate(), Is.EqualTo(expected));
         }
 
         [Test]

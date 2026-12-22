@@ -121,7 +121,7 @@ namespace Kodama
                     continue;
                 }
 
-                CheckLiteral(argument.Location, $"port '{argument.Port}' of {call.Name}", port, argument.Text);
+                CheckLiteral(argument.Location, $"port '{argument.Port}' of {call.Name}", port.Type, argument.Text);
             }
             if (schema == null) return;
 

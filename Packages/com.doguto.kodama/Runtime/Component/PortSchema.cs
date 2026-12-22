@@ -17,14 +17,8 @@ namespace Kodama
         // 書かなくてよい
         internal abstract bool HasDefault { get; }
 
-        // 型にリテラルの読み方がある
-        internal abstract bool CanReadLiteral { get; }
-
         // 既定値が無ければ null
         internal abstract Slot CreateDefaultSlot();
-
-        // 定義ファイルに書いたリテラルを読んだスロット. 読めなければ null
-        internal abstract Slot CreateLiteralSlot(string text);
 
         public static PortSchema In<T>(string name) => new PortSchema<T>(name, false, false, default);
         public static PortSchema In<T>(string name, T defaultValue) => new PortSchema<T>(name, false, true, defaultValue);
@@ -46,15 +40,6 @@ namespace Kodama
 
         internal override bool HasDefault => hasDefault;
 
-        internal override bool CanReadLiteral => LiteralParserRegistry.GetParser<T>() != null;
-
         internal override Slot CreateDefaultSlot() => hasDefault ? new Slot<T> { Value = defaultValue } : null;
-
-        internal override Slot CreateLiteralSlot(string text)
-        {
-            var parser = LiteralParserRegistry.GetParser<T>();
-            if (parser == null || !parser.TryParse(text, out var value)) return null;
-            return new Slot<T> { Value = value };
-        }
     }
 }

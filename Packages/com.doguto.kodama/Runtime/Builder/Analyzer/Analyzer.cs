@@ -63,7 +63,7 @@ namespace Kodama
                 foreach (var element in document.Children)
                 {
                     var id = element.GetAttributeValue("id");
-                    trees.Add(id, new TreeAnalyzer(strict).Analyze(id, element));
+                    trees.Add(id, TreeAnalyzer.Analyze(id, element, strict));
                 }
             }
             return trees;

@@ -5,36 +5,36 @@ namespace Kodama
     // 組み込みのデコレータ. 子はちょうど 1 つ
     internal static class DecoratorAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, IrDecoratorKind kind, NodeAnalyzer nodeAnalyzer)
+        public static IrNode Analyze(XmlElement element, IrDecoratorKind kind, AnalyzerContext context)
         {
             CheckAttributes(element);
-            return new IrDecorator(element.Name, element.Location, kind, nodeAnalyzer.AnalyzeOnlyChild(element));
+            return new IrDecorator(element.Name, element.Location, kind, NodeAnalyzer.AnalyzeOnlyChild(element, context));
         }
 
         // Repeat・Retry・Timeout・Delay. 2 つ目の属性名は BT.CPP での名前
-        public static IrNode AnalyzeWithParameter(XmlElement element, NodeAnalyzer nodeAnalyzer)
+        public static IrNode AnalyzeWithParameter(XmlElement element, AnalyzerContext context)
         {
             switch (element.Name)
             {
                 case "Repeat":
                 {
                     var cycles = ReadParameter(element, "cycles", "num_cycles");
-                    return new IrRepeat(element.Name, element.Location, cycles, nodeAnalyzer.AnalyzeOnlyChild(element));
+                    return new IrRepeat(element.Name, element.Location, cycles, NodeAnalyzer.AnalyzeOnlyChild(element, context));
                 }
                 case "Timeout":
                 {
                     var milliseconds = ReadParameter(element, "milliseconds", "msec");
-                    return new IrTimeout(element.Name, element.Location, milliseconds, nodeAnalyzer.AnalyzeOnlyChild(element));
+                    return new IrTimeout(element.Name, element.Location, milliseconds, NodeAnalyzer.AnalyzeOnlyChild(element, context));
                 }
                 case "Delay":
                 {
                     var milliseconds = ReadParameter(element, "milliseconds", "delay_msec");
-                    return new IrDelay(element.Name, element.Location, milliseconds, nodeAnalyzer.AnalyzeOnlyChild(element));
+                    return new IrDelay(element.Name, element.Location, milliseconds, NodeAnalyzer.AnalyzeOnlyChild(element, context));
                 }
                 default:
                 {
                     var attempts = ReadParameter(element, "attempts", "num_attempts");
-                    return new IrRetry(element.Name, element.Location, attempts, nodeAnalyzer.AnalyzeOnlyChild(element));
+                    return new IrRetry(element.Name, element.Location, attempts, NodeAnalyzer.AnalyzeOnlyChild(element, context));
                 }
             }
         }

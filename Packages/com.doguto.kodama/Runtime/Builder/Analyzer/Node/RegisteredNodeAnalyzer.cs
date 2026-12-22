@@ -5,10 +5,10 @@ namespace Kodama
     // ComponentRegistry に登録したノード. 未登録の種別は、strict でなければ子の数で決める
     internal static class RegisteredNodeAnalyzer
     {
-        public static IrNode Analyze(XmlElement element, NodeAnalyzer nodeAnalyzer)
+        public static IrNode Analyze(XmlElement element, TreeContext context)
         {
             var schema = ComponentRegistry.GetSchema(element.Name);
-            if (schema == null && nodeAnalyzer.Strict) throw Error(element, $"unknown node type '{element.Name}'");
+            if (schema == null && context.Strict) throw Error(element, $"unknown node type '{element.Name}'");
 
             var category = schema?.Category;
             if (category == ComponentCategory.ScriptFunction)
@@ -29,9 +29,9 @@ namespace Kodama
             if (category == ComponentCategory.Decorator || (schema == null && element.Children.Count == 1))
             {
                 if (element.Children.Count != 1) throw Error(element, $"<{element.Name}> (a custom decorator) must have exactly one child");
-                return new IrCustomDecorator(element.Name, element.Location, element.Name, ports, nodeAnalyzer.Analyze(element.Children[0]));
+                return new IrCustomDecorator(element.Name, element.Location, element.Name, ports, NodeAnalyzer.Analyze(element.Children[0], context));
             }
-            return new IrCustomControl(element.Name, element.Location, element.Name, ports, nodeAnalyzer.AnalyzeChildren(element));
+            return new IrCustomControl(element.Name, element.Location, element.Name, ports, NodeAnalyzer.AnalyzeChildren(element, context));
         }
 
         public static bool IsKey(string text) => text.Length >= 2 && text[0] == '{' && text[text.Length - 1] == '}';

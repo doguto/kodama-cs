@@ -19,7 +19,7 @@ namespace Kodama
             return true;
         }
 
-        public static IrNode Analyze(XmlElement element, NodeAnalyzer nodeAnalyzer)
+        public static IrNode Analyze(XmlElement element, TreeContext context)
         {
             var digits = element.Name.Substring("Switch".Length);
             var expected = -1;
@@ -57,7 +57,7 @@ namespace Kodama
                 var right = GetOperand(element, cases[i], true);
                 conditions[i] = new ScriptBinaryExpression(element.Location, ScriptBinaryOperator.Equal, left, right);
             }
-            return new IrSwitch(element.Name, element.Location, conditions, nodeAnalyzer.AnalyzeChildren(element));
+            return new IrSwitch(element.Name, element.Location, conditions, NodeAnalyzer.AnalyzeChildren(element, context));
         }
 
         // "{key}" なら変数. それ以外は、case なら比べる相手の型で読むリテラル、variable なら書き方から型を決めたリテラル

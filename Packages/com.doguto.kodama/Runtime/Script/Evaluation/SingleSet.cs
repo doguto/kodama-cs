@@ -3,9 +3,9 @@ namespace Kodama
     internal sealed class SingleSet : ScriptAssigner
     {
         readonly Slot<float> slot;
-        readonly ScriptFloatEvaluator value;
+        readonly ScriptEvaluator<double> value;
 
-        public SingleSet(Slot<float> slot, ScriptFloatEvaluator value)
+        public SingleSet(Slot<float> slot, ScriptEvaluator<double> value)
         {
             this.slot = slot;
             this.value = value;

@@ -133,7 +133,7 @@ public sealed class EnemySpawner : MonoBehaviour
 Template には型付き AST を持たせ、`Instantiate` でその個体のスロットを結んだ実行用の式の木を作る（複製）.
 
 - 型付き AST は、評価の木を作る関数（`ScriptFactory`）の木として持つ. スロットの番号・型による分岐・定数はコンパイルで決め、関数はスロットを結んだノードを `new` するだけ. 評価のノードは実行に要るフィールドだけを持つ
-- 評価のノードは結果の型ごと（bool・int は `long`・float は `double`・string）の基底クラスを持ち、ボックス化しない. 演算子は struct の型引数にして、型ごとに特殊化させる（C++ のテンプレートと同じ形）
+- 評価のノードの基底は `ScriptEvaluator<T>`（T は bool・int を計算する `long`・float を計算する `double`・string）で、ボックス化しない. 型の変わらない読み出し・定数・三項はジェネリック（`Read<T>`・`Constant<T>`・`Ternary<T>`）. 代入は値の比較に `==` を使うため型ごとのクラスにする. 演算子は struct の型引数にして、型ごとに特殊化させる（C++ のテンプレートと同じ形）
 - 整数は 2 の補数で桁あふれさせ、0 で割ると 0. `long.MinValue / -1` は例外にせず `long.MinValue`（C++ と同じ）
 
 - tick のコストは C++ と同じ（スロットへの参照を1回たどるだけ）. 代わりに `Instantiate` で式のノード数だけ確保する

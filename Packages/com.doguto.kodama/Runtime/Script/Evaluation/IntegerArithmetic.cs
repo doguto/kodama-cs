@@ -1,12 +1,12 @@
 namespace Kodama
 {
     // TOperator は struct なので、型ごとに特殊化されて演算がインライン化される
-    internal sealed class IntegerArithmetic<TOperator> : ScriptIntegerEvaluator where TOperator : struct, IIntegerOperator
+    internal sealed class IntegerArithmetic<TOperator> : ScriptEvaluator<long> where TOperator : struct, IIntegerOperator
     {
-        readonly ScriptIntegerEvaluator left;
-        readonly ScriptIntegerEvaluator right;
+        readonly ScriptEvaluator<long> left;
+        readonly ScriptEvaluator<long> right;
 
-        public IntegerArithmetic(ScriptIntegerEvaluator left, ScriptIntegerEvaluator right)
+        public IntegerArithmetic(ScriptEvaluator<long> left, ScriptEvaluator<long> right)
         {
             this.left = left;
             this.right = right;

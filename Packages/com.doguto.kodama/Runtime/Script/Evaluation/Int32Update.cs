@@ -4,9 +4,9 @@ namespace Kodama
     internal sealed class Int32Update<TOperator> : ScriptAssigner where TOperator : struct, IIntegerOperator
     {
         readonly Slot<int> slot;
-        readonly ScriptIntegerEvaluator value;
+        readonly ScriptEvaluator<long> value;
 
-        public Int32Update(Slot<int> slot, ScriptIntegerEvaluator value)
+        public Int32Update(Slot<int> slot, ScriptEvaluator<long> value)
         {
             this.slot = slot;
             this.value = value;

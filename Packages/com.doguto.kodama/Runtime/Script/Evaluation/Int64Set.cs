@@ -3,9 +3,9 @@ namespace Kodama
     internal sealed class Int64Set : ScriptAssigner
     {
         readonly Slot<long> slot;
-        readonly ScriptIntegerEvaluator value;
+        readonly ScriptEvaluator<long> value;
 
-        public Int64Set(Slot<long> slot, ScriptIntegerEvaluator value)
+        public Int64Set(Slot<long> slot, ScriptEvaluator<long> value)
         {
             this.slot = slot;
             this.value = value;

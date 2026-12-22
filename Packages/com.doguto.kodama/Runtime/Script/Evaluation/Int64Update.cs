@@ -3,9 +3,9 @@ namespace Kodama
     internal sealed class Int64Update<TOperator> : ScriptAssigner where TOperator : struct, IIntegerOperator
     {
         readonly Slot<long> slot;
-        readonly ScriptIntegerEvaluator value;
+        readonly ScriptEvaluator<long> value;
 
-        public Int64Update(Slot<long> slot, ScriptIntegerEvaluator value)
+        public Int64Update(Slot<long> slot, ScriptEvaluator<long> value)
         {
             this.slot = slot;
             this.value = value;

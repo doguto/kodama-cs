@@ -1,11 +1,11 @@
 namespace Kodama
 {
-    internal sealed class StringEquality<TOperator> : ScriptBooleanEvaluator where TOperator : struct, IEqualityOperator
+    internal sealed class StringEquality<TOperator> : ScriptEvaluator<bool> where TOperator : struct, IEqualityOperator
     {
-        readonly ScriptStringEvaluator left;
-        readonly ScriptStringEvaluator right;
+        readonly ScriptEvaluator<string> left;
+        readonly ScriptEvaluator<string> right;
 
-        public StringEquality(ScriptStringEvaluator left, ScriptStringEvaluator right)
+        public StringEquality(ScriptEvaluator<string> left, ScriptEvaluator<string> right)
         {
             this.left = left;
             this.right = right;

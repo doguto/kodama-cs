@@ -1,6 +1,6 @@
 namespace Kodama
 {
-    internal sealed class Int32Read : ScriptIntegerEvaluator
+    internal sealed class Int32Read : ScriptEvaluator<long>
     {
         readonly Slot<int> slot;
 

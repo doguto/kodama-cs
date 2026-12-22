@@ -1,11 +1,11 @@
 namespace Kodama
 {
-    internal sealed class IntegerComparison<TOperator> : ScriptBooleanEvaluator where TOperator : struct, INumericComparisonOperator
+    internal sealed class IntegerComparison<TOperator> : ScriptEvaluator<bool> where TOperator : struct, INumericComparisonOperator
     {
-        readonly ScriptIntegerEvaluator left;
-        readonly ScriptIntegerEvaluator right;
+        readonly ScriptEvaluator<long> left;
+        readonly ScriptEvaluator<long> right;
 
-        public IntegerComparison(ScriptIntegerEvaluator left, ScriptIntegerEvaluator right)
+        public IntegerComparison(ScriptEvaluator<long> left, ScriptEvaluator<long> right)
         {
             this.left = left;
             this.right = right;

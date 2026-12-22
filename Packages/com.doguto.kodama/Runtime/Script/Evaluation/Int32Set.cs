@@ -3,9 +3,9 @@ namespace Kodama
     internal sealed class Int32Set : ScriptAssigner
     {
         readonly Slot<int> slot;
-        readonly ScriptIntegerEvaluator value;
+        readonly ScriptEvaluator<long> value;
 
-        public Int32Set(Slot<int> slot, ScriptIntegerEvaluator value)
+        public Int32Set(Slot<int> slot, ScriptEvaluator<long> value)
         {
             this.slot = slot;
             this.value = value;

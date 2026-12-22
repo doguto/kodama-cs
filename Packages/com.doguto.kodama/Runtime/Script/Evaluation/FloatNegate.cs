@@ -1,10 +1,10 @@
 namespace Kodama
 {
-    internal sealed class FloatNegate : ScriptFloatEvaluator
+    internal sealed class FloatNegate : ScriptEvaluator<double>
     {
-        readonly ScriptFloatEvaluator operand;
+        readonly ScriptEvaluator<double> operand;
 
-        public FloatNegate(ScriptFloatEvaluator operand) => this.operand = operand;
+        public FloatNegate(ScriptEvaluator<double> operand) => this.operand = operand;
 
         public override double Evaluate() => -operand.Evaluate();
     }

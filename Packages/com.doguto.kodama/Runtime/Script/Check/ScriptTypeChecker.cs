@@ -69,7 +69,7 @@ namespace Kodama
         public static ScriptType GetExpressionType(ScriptExpression expression, Dictionary<string, ScriptVariableType> environment) =>
             new ScriptTypeChecker(environment, false, false).GetExpressionType(expression);
 
-        static string GetName(ScriptType type)
+        internal static string GetName(ScriptType type)
         {
             switch (type)
             {

@@ -36,8 +36,9 @@ XML なしで、手で組んだツリーでテストする.
 | 8 | スクリプト（構文） | 字句解析・構文解析・AST | 2-1 | C++ の `test_script` から移植したテスト |
 | 9 | スクリプト（型と実行） | 型の検査・型付きの式の木へのコンパイル・ScriptFunction の呼び出し | 8 | ボックス化がないこと |
 | 10-1 | Analyzer（構造） | IR・構造の検査・`<Variable>` の形・ノードの種別（SubTree なし） | 7, 9 | C++ と同じエラー |
-| 10-2 | Analyzer（型） | ポートの検査・式の中の呼び出しの引数・`<Variable>` の初期値・型推論・Switch の case の型 | 10-1 | 型を定義ファイルだけから決め、Blackboard から独立していること |
-| 11 | Analyzer（SubTree） | シグネチャ・SubTree の展開・キーの付け替え | 10 | C++ の `test_analyzer` から移植したテスト |
+| 10-2 | Analyzer（ポート） | `<Variable>` の初期値・登録ノードのポート・式の中の呼び出しの引数. 変更ごとに PR を分ける | 10-1 | C++ と同じエラー |
+| 10-3 | Analyzer（型） | キーの型の表・型推論・Switch の case の型 | 10-2 | 型を定義ファイルだけから決め、Blackboard から独立していること |
+| 11 | Analyzer（SubTree） | シグネチャ・SubTree の展開・キーの付け替え | 10-3 | C++ の `test_analyzer` から移植したテスト |
 | 12 | Generator と Template | 平坦化・スロット配置・`TreeTemplate`・`Instantiate`（式の複製・`InjectTable`）. `If`・`While`・`IfElse`・`Switch`・`Script` もここで実行可能に | 5, 6, 11 | 3段階の構築の中心. `Instantiate` に辞書・文字列の操作がないこと |
 | 13 | GC のテスト | 全組み込みノードで tick の確保が 0（`Is.Not.AllocatingGCMemory()`） | 12 | |
 

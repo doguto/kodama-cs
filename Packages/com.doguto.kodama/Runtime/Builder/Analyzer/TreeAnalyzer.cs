@@ -6,8 +6,12 @@ namespace Kodama
     // <Tree> 1 つを解析する. <Variable> を先に並べ、ノードは 1 つだけ
     internal static class TreeAnalyzer
     {
-        public static IrTree Analyze(string id, XmlElement tree, bool strict)
+        // 解析済みならそれを返す
+        public static IrTree Analyze(string id, XmlElement tree, GlobalAnalyzerContext globalContext)
         {
+            if (globalContext.Trees.TryGetValue(id, out var analyzed)) return analyzed;
+            globalContext.CallStack.Add(id);
+
             var variables = new List<IrVariable>();
             XmlElement body = null;
             foreach (var element in tree.Children)
@@ -29,7 +33,7 @@ namespace Kodama
             }
             if (body == null) throw Error(tree, $"<Tree id=\"{id}\"> must have exactly one child node");
 
-            var context = new AnalyzerContext(strict);
+            var context = new AnalyzerContext(globalContext);
             var root = NodeAnalyzer.Analyze(body, context);
 
             // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
@@ -73,7 +77,17 @@ namespace Kodama
                 keys[name] = new IrKey(key.Type, key.Exact, true, key.Location);
             }
 
-            return new IrTree(root, variables.ToArray(), keys);
+            var allKeys = new Dictionary<string, IrKey>(keys);
+            foreach (var pair in context.InlinedKeys)
+            {
+                allKeys.Add(pair.Key, pair.Value);
+            }
+            variables.AddRange(context.InlinedVariables);
+
+            analyzed = new IrTree(root, variables.ToArray(), keys, allKeys);
+            globalContext.CallStack.RemoveAt(globalContext.CallStack.Count - 1);
+            globalContext.Trees.Add(id, analyzed);
+            return analyzed;
         }
 
         static ScriptType GetScriptType(SlotType slotType)

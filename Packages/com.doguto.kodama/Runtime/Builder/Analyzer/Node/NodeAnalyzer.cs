@@ -29,6 +29,7 @@ namespace Kodama
                     return IfAnalyzer.Analyze(element, context);
                 case "IfElse": return IfElseAnalyzer.Analyze(element, context);
                 case "Script": return ScriptAnalyzer.Analyze(element, context);
+                case "SubTree": return SubTreeAnalyzer.Analyze(element, context);
                 case "ReactiveSequence":
                 case "ReactiveFallback":
                     throw Error(element, $"<{element.Name}> was removed: guard the work with <While if=\"...\"> (script functions are called inside the expression)");

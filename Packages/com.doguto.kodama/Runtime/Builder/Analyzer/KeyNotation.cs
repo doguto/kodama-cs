@@ -9,5 +9,8 @@ namespace Kodama
         public static string GetKeyName(string text) => text.Substring(1, text.Length - 2);
 
         public static bool IsRootKey(string name) => name.Length > 0 && name[0] == '@';
+
+        // 根のキーなら @ を外す
+        public static string StripRootMark(string name) => IsRootKey(name) ? name.Substring(1) : name;
     }
 }

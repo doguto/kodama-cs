@@ -20,7 +20,19 @@ namespace Kodama
 
             var trees = AnalyzeTrees(documents);
             if (!trees.TryGetValue(entryTreeId, out var tree)) throw new KodamaBuildException($"unknown tree '{entryTreeId}'");
-            return tree;
+
+            // 入口のツリーは根なので、根のキー "@key" は自身のキー "key" になる
+            var keys = new Dictionary<string, IrKey>();
+            foreach (var pair in tree.Keys)
+            {
+                if (!KeyNotation.IsRootKey(pair.Key)) keys.Add(pair.Key, pair.Value);
+            }
+            foreach (var pair in tree.Keys)
+            {
+                if (KeyNotation.IsRootKey(pair.Key)) AnalyzerContext.AddKey(keys, KeyNotation.StripRootMark(pair.Key), pair.Value);
+            }
+            var root = new NodeRemapper(key => "{" + KeyNotation.StripRootMark(key) + "}", tree.Signature, "").Remap(tree.Root);
+            return new IrTree(root, tree.Variables, tree.Signature, keys);
         }
 
         // 入口を決めず、すべてのツリーを検査だけする

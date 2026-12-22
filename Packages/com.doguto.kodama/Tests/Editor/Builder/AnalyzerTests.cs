@@ -8,6 +8,7 @@ namespace Kodama.Tests
         static readonly PortSchema[] noPorts = new PortSchema[0];
         static readonly PortSchema[] copyPorts = { PortSchema.In<string>("in"), PortSchema.Out<string>("out") };
         static readonly PortSchema[] isPositivePorts = { PortSchema.In<int>("x") };
+        static readonly PortSchema[] movePorts = { PortSchema.In<float>("speed", 1f), PortSchema.In<AnalyzerTests>("owner", null), PortSchema.Out<bool>("arrived") };
 
         [OneTimeSetUp]
         public void AddComponents()
@@ -17,6 +18,7 @@ namespace Kodama.Tests
             ComponentRegistry.Add("TestIsPositive", ComponentCategory.ScriptFunction, isPositivePorts, () => null);
             ComponentRegistry.Add("Test.Guard", ComponentCategory.Decorator, noPorts, () => null);
             ComponentRegistry.Add("Test.Pair", ComponentCategory.Control, noPorts, () => null);
+            ComponentRegistry.Add("Test.Move", ComponentCategory.Action, movePorts, () => null);
         }
 
         // 木を S 式で書く
@@ -294,6 +296,27 @@ namespace Kodama.Tests
         public void ReportsScriptErrorsAtTheirPositions(string body, string expected)
         {
             Assert.That(ErrorOfBody(body), Is.EqualTo(expected));
+        }
+
+        // ポートは登録したスキーマで検査する. 既定値のあるポートは省ける
+        [TestCase("<Test.Move arrived='{done}'/>", "Test.Move(arrived: {done})")]
+        [TestCase("<Test.Move speed='2.5' owner='{me}' arrived='{done}'/>", "Test.Move(speed: '2.5', owner: {me}, arrived: {done})")]
+        [TestCase("<Test.Move speed='{s}' arrived='{done}'/>", "Test.Move(speed: {s}, arrived: {done})")]
+        public void AcceptsPortsOfTheSchema(string body, string expected)
+        {
+            Assert.That(DumpTree(body), Is.EqualTo(expected));
+        }
+
+        [TestCase("<Test.Move arrived='{done}' fast='1'/>", "<Test.Move> has no port 'fast'")]
+        [TestCase("<Test.Move arrived='true'/>", "port 'arrived' of <Test.Move> is an output and needs a {key}")]
+        [TestCase("<Test.Move speed='fast' arrived='{done}'/>", "port 'speed' of <Test.Move>: cannot read 'fast' as System.Single")]
+        [TestCase("<Test.Move owner='me' arrived='{done}'/>", "port 'owner' of <Test.Move> is Kodama.Tests.AnalyzerTests, which cannot be written as a literal")]
+        [TestCase("<Test.Move speed='1'/>", "<Test.Move> requires port 'arrived'")]
+        [TestCase("<Test.Copy in='a'/>", "<Test.Copy> requires port 'out'")]
+        [TestCase("<Test.Move arrived='{@done}'/>", "'@' can only be used in SubTree arguments")]
+        public void ReportsPortErrors(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo("t.xml:1:22: " + expected));
         }
 
         // 初期値はスクリプトの型（long・double・bool・string）で読む

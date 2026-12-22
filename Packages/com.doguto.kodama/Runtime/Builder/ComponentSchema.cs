@@ -16,5 +16,15 @@ namespace Kodama
             Ports = ports;
             Factory = factory;
         }
+
+        // 無ければ null
+        public PortSchema GetPort(string name)
+        {
+            foreach (var port in Ports)
+            {
+                if (port.Name == name) return port;
+            }
+            return null;
+        }
     }
 }

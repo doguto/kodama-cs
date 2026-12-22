@@ -16,7 +16,7 @@ namespace Kodama
                 throw Error(element, $"'{element.Name}' is a script function: call it inside <If if=\"...\"> or <While if=\"...\">, e.g. if=\"{element.Name}(...)\"");
             }
 
-            var ports = GetPorts(element);
+            var ports = GetPorts(element, schema);
             if (element.Children.Count == 0)
             {
                 if (category == ComponentCategory.Decorator) throw Error(element, $"'{element.Name}' is a decorator and needs exactly one child");
@@ -34,22 +34,33 @@ namespace Kodama
             return new IrCustomControl(element.Name, element.Location, element.Name, ports, NodeAnalyzer.AnalyzeChildren(element, context));
         }
 
-        static IrPort[] GetPorts(XmlElement element)
+        // 未登録の種別は検査しない
+        static IrPort[] GetPorts(XmlElement element, ComponentSchema schema)
         {
             var ports = new IrPort[element.Attributes.Count];
             for (var i = 0; i < ports.Length; i++)
             {
                 var attribute = element.Attributes[i];
-                if (KeyNotation.IsKey(attribute.Value))
-                {
-                    var key = KeyNotation.GetKeyName(attribute.Value);
-                    if (KeyNotation.IsRootKey(key)) throw Error(element, RootKeyMessage);
-                    ports[i] = new IrPort(attribute.Name, true, key);
-                }
-                else
-                {
-                    ports[i] = new IrPort(attribute.Name, false, attribute.Value);
-                }
+                var isKey = KeyNotation.IsKey(attribute.Value);
+                var text = isKey ? KeyNotation.GetKeyName(attribute.Value) : attribute.Value;
+                if (isKey && KeyNotation.IsRootKey(text)) throw Error(element, RootKeyMessage);
+                ports[i] = new IrPort(attribute.Name, isKey, text);
+                if (schema == null) continue;
+
+                var port = schema.GetPort(attribute.Name);
+                if (port == null) throw Error(element, $"<{element.Name}> has no port '{attribute.Name}'");
+                if (isKey) continue;
+
+                var description = $"port '{attribute.Name}' of <{element.Name}>";
+                if (port.IsOutput) throw Error(element, $"{description} is an output and needs a {{key}}");
+                if (!port.CanReadLiteral) throw Error(element, $"{description} is {port.Type.ValueType}, which cannot be written as a literal");
+                if (port.CreateLiteralSlot(text) == null) throw Error(element, $"{description}: cannot read '{text}' as {port.Type.ValueType}");
+            }
+
+            if (schema == null) return ports;
+            foreach (var port in schema.Ports)
+            {
+                if (!port.HasDefault && element.GetAttributeValue(port.Name) == null) throw Error(element, $"<{element.Name}> requires port '{port.Name}'");
             }
             return ports;
         }

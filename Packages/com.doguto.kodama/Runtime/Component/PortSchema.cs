@@ -14,6 +14,12 @@ namespace Kodama
 
         internal abstract SlotType Type { get; }
 
+        // 書かなくてよい
+        internal abstract bool HasDefault { get; }
+
+        // 型にリテラルの読み方がある
+        internal abstract bool CanReadLiteral { get; }
+
         // 既定値が無ければ null
         internal abstract Slot CreateDefaultSlot();
 
@@ -37,6 +43,10 @@ namespace Kodama
         }
 
         internal override SlotType Type => SlotType<T>.Instance;
+
+        internal override bool HasDefault => hasDefault;
+
+        internal override bool CanReadLiteral => LiteralParserRegistry.GetParser<T>() != null;
 
         internal override Slot CreateDefaultSlot() => hasDefault ? new Slot<T> { Value = defaultValue } : null;
 

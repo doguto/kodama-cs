@@ -31,7 +31,60 @@ namespace Kodama
 
             var context = new AnalyzerContext(strict);
             var root = NodeAnalyzer.Analyze(body, context);
-            return new IrTree(root, variables.ToArray(), context.Keys);
+
+            // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
+            var keys = context.Keys;
+            var environment = new Dictionary<string, ScriptVariableType>();
+            foreach (var pair in keys)
+            {
+                var type = GetScriptType(pair.Value.Type);
+                if (!context.ScriptVariables.TryGetValue(pair.Key, out var location)) continue;
+                if (type == ScriptType.Unknown) throw new KodamaBuildException(location, $"'{pair.Key}' is {pair.Value.Type.ValueType}, which scripts cannot use");
+                environment.Add(pair.Key, new ScriptVariableType(type, true));
+            }
+            foreach (var variable in variables)
+            {
+                if (keys.TryGetValue(variable.Name, out var key) && GetScriptType(key.Type) != variable.Type)
+                {
+                    throw new KodamaBuildException(
+                        variable.Location,
+                        $"<Variable {variable.Name}> is declared {ScriptTypeChecker.GetName(variable.Type)}, but it is {key.Type.ValueType} in {key.Location}");
+                }
+                environment[variable.Name] = new ScriptVariableType(variable.Type, true);
+            }
+
+            ScriptTypeChecker.Infer(context.Conditions, context.Scripts, environment, context.Strict);
+
+            // スクリプトだけが使うキーは、スクリプトの値の型（long・double・bool・string）のスロットにする
+            foreach (var variable in variables)
+            {
+                if (!keys.ContainsKey(variable.Name)) keys.Add(variable.Name, new IrKey(GetSlotType(variable.Type), variable.Location));
+            }
+            foreach (var pair in environment)
+            {
+                if (pair.Value.Type == ScriptType.Unknown || keys.ContainsKey(pair.Key)) continue;
+                keys.Add(pair.Key, new IrKey(GetSlotType(pair.Value.Type), context.ScriptVariables[pair.Key]));
+            }
+
+            return new IrTree(root, variables.ToArray(), keys);
         }
+
+        static ScriptType GetScriptType(SlotType slotType)
+        {
+            var type = slotType.ValueType;
+            if (type == typeof(int) || type == typeof(long)) return ScriptType.Integer;
+            if (type == typeof(float) || type == typeof(double)) return ScriptType.Float;
+            if (type == typeof(bool)) return ScriptType.Boolean;
+            if (type == typeof(string)) return ScriptType.String;
+            return ScriptType.Unknown;
+        }
+
+        static SlotType GetSlotType(ScriptType type) => type switch
+        {
+            ScriptType.Integer => SlotType<long>.Instance,
+            ScriptType.Float => SlotType<double>.Instance,
+            ScriptType.Boolean => SlotType<bool>.Instance,
+            _ => SlotType<string>.Instance,
+        };
     }
 }

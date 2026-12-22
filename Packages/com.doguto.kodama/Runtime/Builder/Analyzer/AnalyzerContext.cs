@@ -15,6 +15,11 @@ namespace Kodama
 
         public readonly Dictionary<string, IrKey> Keys = new Dictionary<string, IrKey>();
 
+        // 型推論の材料. ScriptVariables はスクリプトが使うキーと、最初に使った位置
+        public readonly List<ScriptExpression> Conditions = new List<ScriptExpression>();
+        public readonly List<List<ScriptStatement>> Scripts = new List<List<ScriptStatement>>();
+        public readonly Dictionary<string, Location> ScriptVariables = new Dictionary<string, Location>();
+
         // 同じキーを別の型のポートが使えばエラー
         public void AddKey(string name, SlotType type, Location location)
         {

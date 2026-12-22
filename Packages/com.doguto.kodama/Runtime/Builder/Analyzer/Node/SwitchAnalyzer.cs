@@ -52,7 +52,7 @@ namespace Kodama
             var conditions = new ScriptExpression[cases.Count];
             for (var i = 0; i < conditions.Length; i++)
             {
-                conditions[i] = ScriptBuilder.BuildCaseCondition(element, variable, cases[i]);
+                conditions[i] = ScriptBuilder.BuildCaseCondition(element, variable, cases[i], context);
             }
             return new IrSwitch(element.Name, element.Location, conditions, NodeAnalyzer.AnalyzeChildren(element, context));
         }

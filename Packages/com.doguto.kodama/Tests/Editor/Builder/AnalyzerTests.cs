@@ -131,7 +131,7 @@ namespace Kodama.Tests
         public void BuildsSwitchCases()
         {
             Assert.That(
-                DumpTree("<Switch2 variable='{state}' case_1='idle' case_2='{next}'><Test.Work/><Test.Work/><Test.Work/></Switch2>"),
+                DumpTree("<Variable name='state' type='string'/><Variable name='next' type='string'/><Switch2 variable='{state}' case_1='idle' case_2='{next}'><Test.Work/><Test.Work/><Test.Work/></Switch2>"),
                 Is.EqualTo("(Switch [(== state case:'idle'), (== state next)] Test.Work Test.Work Test.Work)"));
             Assert.That(
                 DumpTree("<Switch variable='3' case_1='3'><Test.Work/><Test.Work/></Switch>"),
@@ -379,6 +379,45 @@ namespace Kodama.Tests
         public void ReportsKeysUsedAsDifferentTypes(string nodes, string expected)
         {
             Assert.That(ErrorOfBody("<Sequence>" + nodes + "</Sequence>"), Is.EqualTo(expected));
+        }
+
+        // スクリプトだけが使うキーは、代入と <Variable> から型を推論し、スクリプトの値の型のスロットにする
+        [Test]
+        public void InfersTypesOfKeysOnlyScriptsUse()
+        {
+            var tree = Analyze(@"<Kodama><Tree id='A'>
+  <Variable name='hp' type='int'/>
+  <Variable name='range' type='float'/>
+  <Sequence>
+    <Script code='count := hp + 1; ratio := count * 0.5'/>
+    <If if='TestNear(range: range) &amp;&amp; ratio &gt; 1'><Test.Move speed='{range}' arrived='{done}'/></If>
+  </Sequence></Tree></Kodama>");
+
+            Assert.That(
+                tree.Keys.OrderBy(pair => pair.Key).Select(pair => pair.Key + ":" + pair.Value.Type.ValueType + "@" + pair.Value.Location),
+                Is.EqualTo(new[]
+                {
+                    "count:System.Int64@t.xml:5:19", "done:System.Boolean@t.xml:6:61", "hp:System.Int64@t.xml:2:3",
+                    "range:System.Single@t.xml:6:22", "ratio:System.Double@t.xml:5:36",
+                }));
+        }
+
+        [TestCase("<Test.Move owner='{o}' arrived='{a}'/><If if='o == o'><Test.Work/></If>", "t.xml:1:78: 'o' is Kodama.Tests.AnalyzerTests, which scripts cannot use")]
+        [TestCase("<Variable name='k' type='int'/><Test.Copy in='{k}' out='{o}'/>", "t.xml:1:22: <Variable k> is declared int, but it is System.String in t.xml:1:53")]
+        [TestCase("<If if='k &gt; 0'><Test.Work/></If>", "t.xml:1:40: nothing defines 'k' (declare it with <Variable> if it is set from outside the tree)")]
+        [TestCase("<Test.Copy in='{k}' out='{o}'/><Script code='k := 1'/>", "t.xml:1:82: cannot assign int to 'k' (string)")]
+        [TestCase("<Variable name='n' type='int'/><Switch variable='{n}' case_1='a'><Test.Work/><Test.Work/></Switch>", "t.xml:1:53: cannot read case 'a' as int")]
+        public void ReportsTypeErrorsOfKeys(string nodes, string expected)
+        {
+            Assert.That(ErrorOfBody(nodes.StartsWith("<Variable") ? nodes : "<Sequence>" + nodes + "</Sequence>"), Is.EqualTo(expected));
+        }
+
+        // 検査ツールでは、型の決まらないキーを残す（未登録の種別のポートかもしれない）
+        [Test]
+        public void KeepsKeysWithoutTypesWhenNotStrict()
+        {
+            var tree = Analyze("<Kodama><Tree id='A'><If if='Unknown(a: k) &amp;&amp; k &gt; 0'><Unknown speed='{k}'/></If></Tree></Kodama>", "A", false);
+            Assert.That(tree.Keys, Is.Empty);
         }
 
         // 初期値はスクリプトの型（long・double・bool・string）で読む

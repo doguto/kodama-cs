@@ -9,7 +9,7 @@ namespace Kodama
         {
             CheckAttributes(element, "if");
             if (element.Children.Count != 2) throw Error(element, "<IfElse> must have exactly two children (then and else)");
-            var condition = ScriptBuilder.BuildCondition(element);
+            var condition = ScriptBuilder.BuildCondition(element, context);
             return new IrIfElse(element.Name, element.Location, condition, NodeAnalyzer.Analyze(element.Children[0], context), NodeAnalyzer.Analyze(element.Children[1], context));
         }
     }

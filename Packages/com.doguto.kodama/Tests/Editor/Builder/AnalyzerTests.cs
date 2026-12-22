@@ -8,6 +8,7 @@ namespace Kodama.Tests
         static readonly PortSchema[] noPorts = new PortSchema[0];
         static readonly PortSchema[] copyPorts = { PortSchema.In<string>("in"), PortSchema.Out<string>("out") };
         static readonly PortSchema[] isPositivePorts = { PortSchema.In<int>("x") };
+        static readonly PortSchema[] nearPorts = { PortSchema.In<float>("range", 2f), PortSchema.In<AnalyzerTests>("owner", null) };
         static readonly PortSchema[] movePorts = { PortSchema.In<float>("speed", 1f), PortSchema.In<AnalyzerTests>("owner", null), PortSchema.Out<bool>("arrived") };
 
         [OneTimeSetUp]
@@ -18,6 +19,8 @@ namespace Kodama.Tests
             ComponentRegistry.Add("TestIsPositive", ComponentCategory.ScriptFunction, isPositivePorts, () => null);
             ComponentRegistry.Add("Test.Guard", ComponentCategory.Decorator, noPorts, () => null);
             ComponentRegistry.Add("Test.Pair", ComponentCategory.Control, noPorts, () => null);
+            ComponentRegistry.Add("TestWork", ComponentCategory.Action, noPorts, () => null);
+            ComponentRegistry.Add("TestNear", ComponentCategory.ScriptFunction, nearPorts, () => null);
             ComponentRegistry.Add("Test.Move", ComponentCategory.Action, movePorts, () => null);
         }
 
@@ -317,6 +320,47 @@ namespace Kodama.Tests
         public void ReportsPortErrors(string body, string expected)
         {
             Assert.That(ErrorOfBody(body), Is.EqualTo("t.xml:1:22: " + expected));
+        }
+
+        // 式の中の呼び出しも、引数をポートとして検査する
+        [Test]
+        public void AcceptsArgumentsOfScriptFunctions()
+        {
+            Assert.That(
+                DumpTree("<If if='TestIsPositive(x: -2) &amp;&amp; TestNear(range: 0.5) &amp;&amp; TestNear(owner: me)'><Test.Work/></If>"),
+                Is.EqualTo("(If (&& (&& TestIsPositive(x: '-2') TestNear(range: '0.5')) TestNear(owner: me)) else=Success Test.Work)"));
+        }
+
+        // 位置は呼び出しの名前か、引数のポート名
+        [TestCase("<If if='Unknown(a: 1)'><Test.Work/></If>", "t.xml:1:30: unknown script function 'Unknown'")]
+        [TestCase("<If if='TestIsPositive(x: 1) || Test()'><Test.Work/></If>", "t.xml:1:54: unknown script function 'Test'")]
+        [TestCase("<If if='TestIsPositive()'><Test.Work/></If>", "t.xml:1:30: TestIsPositive requires argument 'x'")]
+        [TestCase("<If if='TestIsPositive(x: 1, y: 2)'><Test.Work/></If>", "t.xml:1:51: TestIsPositive has no port 'y'")]
+        [TestCase("<If if='TestIsPositive(x: 1, x: 2)'><Test.Work/></If>", "t.xml:1:51: argument 'x' is given twice")]
+        [TestCase("<If if='TestIsPositive(x: 1.5)'><Test.Work/></If>", "t.xml:1:45: port 'x' of TestIsPositive: cannot read '1.5' as System.Int32")]
+        [TestCase("<If if='TestIsPositive(x: \"a\")'><Test.Work/></If>", "t.xml:1:45: port 'x' of TestIsPositive: cannot read 'a' as System.Int32")]
+        [TestCase("<If if='TestNear(owner: \"me\")'><Test.Work/></If>", "t.xml:1:39: port 'owner' of TestNear is Kodama.Tests.AnalyzerTests, which cannot be written as a literal")]
+        [TestCase("<Script code='b := TestIsPositive(x: 1, x: 2)'/>", "t.xml:1:62: argument 'x' is given twice")]
+        public void ReportsArgumentErrors(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ReportsCallsOfNodesThatAreNotScriptFunctions()
+        {
+            Assert.That(
+                ErrorOfBody("<Script code='b := TestWork()'/>"),
+                Is.EqualTo("t.xml:1:41: 'TestWork' is not a script function (derive it from ScriptFunction)"));
+        }
+
+        // 登録内容を知らない検査ツールは、未登録の呼び出しを検査しない
+        [Test]
+        public void SkipsUnknownScriptFunctionsWhenNotStrict()
+        {
+            Assert.That(
+                DumpTree("<While if='k &gt; 0 &amp;&amp; Unknown(a: k, b: 1)'><Test.Work/></While>", false),
+                Is.EqualTo("(While (&& (> k int:0) Unknown(a: k, b: '1')) else=Failure loop=-1 Test.Work)"));
         }
 
         // 初期値はスクリプトの型（long・double・bool・string）で読む

@@ -30,12 +30,12 @@ namespace Kodama
             switch (expression)
             {
                 case ScriptVariableExpression variable:
-                    if (variable.Name[0] == '@') throw new KodamaBuildException(variable.Location, RootKeyMessage);
+                    if (KeyNotation.IsRootKey(variable.Name)) throw new KodamaBuildException(variable.Location, RootKeyMessage);
                     break;
                 case ScriptCallExpression call:
                     foreach (var argument in call.Arguments)
                     {
-                        if (argument.IsKey && argument.Text[0] == '@') throw new KodamaBuildException(argument.Location, RootKeyMessage);
+                        if (argument.IsKey && KeyNotation.IsRootKey(argument.Text)) throw new KodamaBuildException(argument.Location, RootKeyMessage);
                     }
                     break;
                 case ScriptUnaryExpression unary:

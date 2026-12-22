@@ -37,14 +37,14 @@ namespace Kodama
             var environment = new Dictionary<string, ScriptVariableType>();
             foreach (var pair in keys)
             {
+                if (pair.Value.Type == null || !context.ScriptVariables.TryGetValue(pair.Key, out var location)) continue;
                 var type = GetScriptType(pair.Value.Type);
-                if (!context.ScriptVariables.TryGetValue(pair.Key, out var location)) continue;
                 if (type == ScriptType.Unknown) throw new KodamaBuildException(location, $"'{pair.Key}' is {pair.Value.Type.ValueType}, which scripts cannot use");
                 environment.Add(pair.Key, new ScriptVariableType(type, true));
             }
             foreach (var variable in variables)
             {
-                if (keys.TryGetValue(variable.Name, out var key) && GetScriptType(key.Type) != variable.Type)
+                if (keys.TryGetValue(variable.Name, out var key) && key.Type != null && GetScriptType(key.Type) != variable.Type)
                 {
                     throw new KodamaBuildException(
                         variable.Location,
@@ -55,15 +55,22 @@ namespace Kodama
 
             ScriptTypeChecker.Infer(context.Conditions, context.Scripts, environment, context.Strict);
 
-            // スクリプトだけが使うキーは、スクリプトの値の型（long・double・bool・string）のスロットにする
+            // ポートで型の決まらないキーは、スクリプトの値の型（long・double・bool・string）のスロットにする. 推論でも決まらなければ型は null
             foreach (var variable in variables)
             {
-                if (!keys.ContainsKey(variable.Name)) keys.Add(variable.Name, new IrKey(GetSlotType(variable.Type), variable.Location));
+                if (!keys.TryGetValue(variable.Name, out var key) || key.Type == null) keys[variable.Name] = new IrKey(GetSlotType(variable.Type), false, key.Written, variable.Location);
             }
-            foreach (var pair in environment)
+            foreach (var pair in context.ScriptVariables)
             {
-                if (pair.Value.Type == ScriptType.Unknown || keys.ContainsKey(pair.Key)) continue;
-                keys.Add(pair.Key, new IrKey(GetSlotType(pair.Value.Type), context.ScriptVariables[pair.Key]));
+                var known = keys.TryGetValue(pair.Key, out var key);
+                if (key.Type != null) continue;
+                var type = environment.TryGetValue(pair.Key, out var variable) && variable.Type != ScriptType.Unknown ? GetSlotType(variable.Type) : null;
+                keys[pair.Key] = new IrKey(type, false, key.Written, known ? key.Location : pair.Value);
+            }
+            foreach (var name in context.WrittenByScripts)
+            {
+                var key = keys[name];
+                keys[name] = new IrKey(key.Type, key.Exact, true, key.Location);
             }
 
             return new IrTree(root, variables.ToArray(), keys);

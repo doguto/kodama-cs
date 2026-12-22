@@ -53,8 +53,7 @@ namespace Kodama
 
                 var description = $"port '{attribute.Name}' of <{element.Name}>";
                 if (port.IsOutput) throw Error(element, $"{description} is an output and needs a {{key}}");
-                if (!port.CanReadLiteral) throw Error(element, $"{description} is {port.Type.ValueType}, which cannot be written as a literal");
-                if (port.CreateLiteralSlot(text) == null) throw Error(element, $"{description}: cannot read '{text}' as {port.Type.ValueType}");
+                CheckLiteral(element.Location, description, port, text);
             }
 
             if (schema == null) return ports;

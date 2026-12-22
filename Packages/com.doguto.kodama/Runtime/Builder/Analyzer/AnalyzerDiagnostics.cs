@@ -23,5 +23,12 @@ namespace Kodama
         }
 
         public static bool TryParseInteger(string text, out int value) => int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
+
+        // description は "port 'x' of Name" の形
+        public static void CheckLiteral(Location location, string description, PortSchema port, string text)
+        {
+            if (!port.CanReadLiteral) throw new KodamaBuildException(location, $"{description} is {port.Type.ValueType}, which cannot be written as a literal");
+            if (port.CreateLiteralSlot(text) == null) throw new KodamaBuildException(location, $"{description}: cannot read '{text}' as {port.Type.ValueType}");
+        }
     }
 }

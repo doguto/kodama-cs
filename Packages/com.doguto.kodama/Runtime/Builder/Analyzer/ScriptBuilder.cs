@@ -105,9 +105,7 @@ namespace Kodama
                 if (port == null) throw new KodamaBuildException(argument.Location, $"{call.Name} has no port '{argument.Port}'");
                 if (argument.IsKey) continue;
 
-                var description = $"port '{argument.Port}' of {call.Name}";
-                if (!port.CanReadLiteral) throw new KodamaBuildException(argument.Location, $"{description} is {port.Type.ValueType}, which cannot be written as a literal");
-                if (port.CreateLiteralSlot(argument.Text) == null) throw new KodamaBuildException(argument.Location, $"{description}: cannot read '{argument.Text}' as {port.Type.ValueType}");
+                CheckLiteral(argument.Location, $"port '{argument.Port}' of {call.Name}", port, argument.Text);
             }
             if (schema == null) return;
 

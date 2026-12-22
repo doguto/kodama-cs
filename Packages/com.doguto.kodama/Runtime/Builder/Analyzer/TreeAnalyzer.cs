@@ -7,10 +7,10 @@ namespace Kodama
     internal static class TreeAnalyzer
     {
         // 解析済みならそれを返す
-        public static IrTree Analyze(string id, XmlElement tree, GlobalAnalyzerContext global)
+        public static IrTree Analyze(string id, XmlElement tree, GlobalAnalyzerContext globalContext)
         {
-            if (global.Trees.TryGetValue(id, out var analyzed)) return analyzed;
-            global.CallStack.Add(id);
+            if (globalContext.Trees.TryGetValue(id, out var analyzed)) return analyzed;
+            globalContext.CallStack.Add(id);
 
             var variables = new List<IrVariable>();
             XmlElement body = null;
@@ -33,7 +33,7 @@ namespace Kodama
             }
             if (body == null) throw Error(tree, $"<Tree id=\"{id}\"> must have exactly one child node");
 
-            var context = new AnalyzerContext(global);
+            var context = new AnalyzerContext(globalContext);
             var root = NodeAnalyzer.Analyze(body, context);
 
             // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
@@ -85,8 +85,8 @@ namespace Kodama
             variables.AddRange(context.InlinedVariables);
 
             analyzed = new IrTree(root, variables.ToArray(), keys, allKeys);
-            global.CallStack.RemoveAt(global.CallStack.Count - 1);
-            global.Trees.Add(id, analyzed);
+            globalContext.CallStack.RemoveAt(globalContext.CallStack.Count - 1);
+            globalContext.Trees.Add(id, analyzed);
             return analyzed;
         }
 

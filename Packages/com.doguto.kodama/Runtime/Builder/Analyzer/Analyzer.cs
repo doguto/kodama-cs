@@ -28,8 +28,8 @@ namespace Kodama
 
         Dictionary<string, IrTree> AnalyzeTrees(IReadOnlyList<XmlElement> documents)
         {
-            var global = new GlobalAnalyzerContext(strict);
-            var definitions = global.Definitions;
+            var globalContext = new GlobalAnalyzerContext(strict);
+            var definitions = globalContext.Definitions;
             foreach (var document in documents)
             {
                 if (document.Name != "Kodama") throw new KodamaBuildException(document.Location, "root element must be <Kodama>");
@@ -62,10 +62,10 @@ namespace Kodama
             {
                 foreach (var element in document.Children)
                 {
-                    TreeAnalyzer.Analyze(element.GetAttributeValue("id"), element, global);
+                    TreeAnalyzer.Analyze(element.GetAttributeValue("id"), element, globalContext);
                 }
             }
-            return global.Trees;
+            return globalContext.Trees;
         }
     }
 }

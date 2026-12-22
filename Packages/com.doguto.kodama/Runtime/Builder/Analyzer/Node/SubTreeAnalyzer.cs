@@ -11,10 +11,10 @@ namespace Kodama
             CheckAttributes(element, "id");
             if (element.Children.Count != 0) throw Error(element, "<SubTree> must not have children");
 
-            var global = context.Global;
-            if (global.CallStack.Contains(id)) throw Error(element, $"recursive SubTree '{id}'");
-            if (!global.Definitions.TryGetValue(id, out var definition)) throw Error(element, $"unknown tree '{id}'");
-            var callee = TreeAnalyzer.Analyze(id, definition, global);
+            var globalContext = context.GlobalContext;
+            if (globalContext.CallStack.Contains(id)) throw Error(element, $"recursive SubTree '{id}'");
+            if (!globalContext.Definitions.TryGetValue(id, out var definition)) throw Error(element, $"unknown tree '{id}'");
+            var callee = TreeAnalyzer.Analyze(id, definition, globalContext);
 
             // 非公開キーの接頭辞は、id と id ごとの呼び出し回数で作る
             context.Calls.TryGetValue(id, out var calls);

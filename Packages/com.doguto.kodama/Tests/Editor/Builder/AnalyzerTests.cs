@@ -295,5 +295,29 @@ namespace Kodama.Tests
         {
             Assert.That(ErrorOfBody(body), Is.EqualTo(expected));
         }
+
+        // 初期値はスクリプトの型（long・double・bool・string）で読む
+        [TestCase("int", "-9223372036854775808")]
+        [TestCase("float", "1e-3")]
+        [TestCase("bool", "false")]
+        [TestCase("string", "anything")]
+        public void AcceptsInitialValues(string type, string value)
+        {
+            var tree = Analyze($"<Kodama><Tree id='A'><Variable name='v' type='{type}' initial_value='{value}'/><Test.Work/></Tree></Kodama>");
+            Assert.That(tree.Variables[0].InitialValue, Is.EqualTo(value));
+        }
+
+        [TestCase("int", "1.5")]
+        [TestCase("int", "9223372036854775808")]
+        [TestCase("int", " 1")]
+        [TestCase("float", "fast")]
+        [TestCase("bool", "1")]
+        [TestCase("bool", "True")]
+        public void ReportsInitialValuesOfAnotherType(string type, string value)
+        {
+            Assert.That(
+                ErrorOfBody($"<Variable name='v' type='{type}' initial_value='{value}'/><Test.Work/>"),
+                Is.EqualTo($"t.xml:1:22: <Variable v> initial_value: cannot read '{value}' as {type}"));
+        }
     }
 }

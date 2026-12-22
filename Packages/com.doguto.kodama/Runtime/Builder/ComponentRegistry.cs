@@ -16,6 +16,14 @@ namespace Kodama
             if (name == null) throw new ArgumentNullException(nameof(name));
             if (ports == null) throw new ArgumentNullException(nameof(ports));
             if (factory == null) throw new ArgumentNullException(nameof(factory));
+            if (category == ComponentCategory.ScriptFunction)
+            {
+                // 式は値を返すだけで、副作用を持たない
+                foreach (var port in ports)
+                {
+                    if (port.IsOutput) throw new ArgumentException($"script function '{name}' cannot have the output port '{port.Name}'");
+                }
+            }
             if (Schemas.TryGetValue(name, out var current))
             {
                 if (current.Ports == ports) return;

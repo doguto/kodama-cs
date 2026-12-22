@@ -50,5 +50,15 @@ namespace Kodama.Tests
 
             Assert.Throws<ArgumentException>(() => ComponentRegistry.Add("ComponentRegistryTests.Taken", ComponentCategory.Action, Sleep.Ports, () => new Sleep()));
         }
+
+        // 式は副作用を持たないので、ScriptFunction は出力のポートを持てない
+        [Test]
+        public void ScriptFunctionWithAnOutputPortIsAnError()
+        {
+            var ports = new[] { PortSchema.In<int>("x"), PortSchema.Out<bool>("seen") };
+
+            var exception = Assert.Throws<ArgumentException>(() => ComponentRegistry.Add("ComponentRegistryTests.Seen", ComponentCategory.ScriptFunction, ports, () => null));
+            Assert.That(exception.Message, Is.EqualTo("script function 'ComponentRegistryTests.Seen' cannot have the output port 'seen'"));
+        }
     }
 }

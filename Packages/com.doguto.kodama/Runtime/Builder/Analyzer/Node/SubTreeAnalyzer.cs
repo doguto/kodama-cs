@@ -43,7 +43,7 @@ namespace Kodama
                 {
                     var target = KeyNotation.GetKeyName(value);
                     if (KeyNotation.IsRootKey(target)) throw Error(element, "root keys in SubTree arguments are not supported yet");
-                    AddUse(context, target, key, element.Location);
+                    context.AddKey(target, new IrKey(key.Type, key.Exact, key.Written, element.Location));
                     continue;
                 }
 
@@ -58,7 +58,7 @@ namespace Kodama
                 foreach (var pair in signature)
                 {
                     if (arguments.ContainsKey(pair.Key) || pair.Key[0] == '_') continue;
-                    AddUse(context, pair.Key, pair.Value, element.Location);
+                    context.AddKey(pair.Key, new IrKey(pair.Value.Type, pair.Value.Exact, pair.Value.Written, element.Location));
                 }
             }
 
@@ -83,13 +83,6 @@ namespace Kodama
                 if (Resolve(variable.Name) == "{" + name + "}") context.InlinedVariables.Add(new IrVariable(name, variable.Type, variable.InitialValue, variable.Location));
             }
             return new NodeRemapper(Resolve, signature, id + "/").Remap(callee.Root);
-        }
-
-        // 呼び出し側のキー name を、呼び出し先のキー key につないだものとして記録する
-        static void AddUse(AnalyzerContext context, string name, IrKey key, Location location)
-        {
-            if (key.Exact || key.Type == null) context.AddKey(name, key.Type, key.Written, location);
-            else context.ScriptUses.Add(new ScriptUse(name, TreeAnalyzer.GetScriptType(key.Type), key.Written, location));
         }
     }
 }

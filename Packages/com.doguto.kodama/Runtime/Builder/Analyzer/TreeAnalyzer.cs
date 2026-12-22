@@ -39,7 +39,6 @@ namespace Kodama
             // ポートで型の決まったキー・<Variable>・SubTree の引数をもとに、スクリプトだけが使うキーの型を推論して表に加える
             var keys = context.Keys;
             var environment = new Dictionary<string, ScriptVariableType>();
-            var declared = new Dictionary<string, Location>();
             foreach (var pair in keys)
             {
                 if (pair.Value.Type == null || !context.ScriptVariables.TryGetValue(pair.Key, out var location)) continue;
@@ -53,24 +52,9 @@ namespace Kodama
                 {
                     throw new KodamaBuildException(
                         variable.Location,
-                        $"<Variable {variable.Name}> is declared {ScriptTypeChecker.GetName(variable.Type)}, but it is {key.Type.ValueType} in {key.Location}");
+                        $"<Variable {variable.Name}> is declared {ScriptTypeChecker.GetName(variable.Type)}, but it is {key.TypeName} in {key.Location}");
                 }
                 environment[variable.Name] = new ScriptVariableType(variable.Type, true);
-                declared[variable.Name] = variable.Location;
-            }
-            foreach (var use in context.ScriptUses)
-            {
-                var head = $"'{use.Name}' is {ScriptTypeChecker.GetName(use.Type)} here";
-                if (keys.TryGetValue(use.Name, out var key) && key.Type != null && GetScriptType(key.Type) != use.Type)
-                {
-                    throw new KodamaBuildException(use.Location, $"{head}, but it is {key.Type.ValueType} in {key.Location}");
-                }
-                if (environment.TryGetValue(use.Name, out var previous) && previous.Type != use.Type)
-                {
-                    throw new KodamaBuildException(use.Location, $"{head}, but it is {ScriptTypeChecker.GetName(previous.Type)} in {declared[use.Name]}");
-                }
-                environment[use.Name] = new ScriptVariableType(use.Type, true);
-                declared[use.Name] = use.Location;
             }
 
             ScriptTypeChecker.Infer(context.Conditions, context.Scripts, environment, context.Strict);
@@ -78,13 +62,8 @@ namespace Kodama
             // ポートで型の決まらないキーは、スクリプトの値の型（long・double・bool・string）のスロットにする. 推論でも決まらなければ型は null
             foreach (var variable in variables)
             {
-                if (!keys.TryGetValue(variable.Name, out var key) || key.Type == null) keys[variable.Name] = new IrKey(GetSlotType(variable.Type), false, key.Written, variable.Location);
-            }
-            foreach (var use in context.ScriptUses)
-            {
-                var known = keys.TryGetValue(use.Name, out var key);
-                if (key.Type == null) keys[use.Name] = new IrKey(GetSlotType(use.Type), false, key.Written || use.Written, known ? key.Location : use.Location);
-                else if (use.Written) keys[use.Name] = new IrKey(key.Type, key.Exact, true, key.Location);
+                keys.TryGetValue(variable.Name, out var key);
+                if (!key.Exact) keys[variable.Name] = new IrKey(GetSlotType(variable.Type), false, key.Written, variable.Location);
             }
             foreach (var pair in context.ScriptVariables)
             {

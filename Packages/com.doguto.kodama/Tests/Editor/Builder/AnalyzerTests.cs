@@ -569,6 +569,18 @@ namespace Kodama.Tests
                 Is.EqualTo(new[] { "hp:System.Int64 script written@t.xml:2:16", "P#1/o:System.String written@t.xml:3:98", "s:System.String@t.xml:2:48" }));
         }
 
+        // 呼び出し先でスクリプトの型だけが決まったキーは、スクリプトの型の合うポートにもつなげる. 型はポートで決まる
+        [TestCase("<SubTree id='P' v='{k}'/><If if='TestIsPositive(x: k)'><Test.Work/></If>")]
+        [TestCase("<If if='TestIsPositive(x: k)'><Test.Work/></If><SubTree id='P' v='{k}'/>")]
+        public void PortsDecideTypesOfKeysConnectedToScripts(string nodes)
+        {
+            var tree = Analyze("<Kodama><Tree id='M'><Sequence>" + nodes + "</Sequence></Tree><Tree id='P'><Variable name='v' type='int'/><Script code='v += 1'/></Tree></Kodama>", "M");
+            var key = tree.Keys["k"];
+            Assert.That(key.Type.ValueType, Is.EqualTo(typeof(int)));
+            Assert.That(key.Exact, Is.True);
+            Assert.That(key.Written, Is.True);
+        }
+
         // _autoremap は、引数に書かなかったキーを同じ名前のキーにつなぐ. _ で始まるキーはつながない
         [Test]
         public void AutoremapsKeysExceptPrivateOnes()
@@ -598,10 +610,10 @@ namespace Kodama.Tests
         [TestCase(
             "<Tree id='M'><Sequence><SubTree id='P' v='{k}'/><If if='TestIsPositive(x: k)'><Test.Work/></If></Sequence></Tree>"
             + "<Tree id='P'><Variable name='v' type='float'/><Script code='v += 1'/></Tree>",
-            "t.xml:1:32: 'k' is float here, but it is System.Int32 in")]
+            "'k' is System.Int32 here, but float in t.xml:1:32")]
         [TestCase(
             "<Tree id='M'><Variable name='k' type='int'/><SubTree id='P' v='{k}'/></Tree><Tree id='P'><Variable name='v' type='float'/><Script code='v += 1'/></Tree>",
-            "t.xml:1:53: 'k' is float here, but it is int in t.xml:1:22")]
+            "t.xml:1:22: <Variable k> is declared int, but it is float in t.xml:1:53")]
         public void ReportsErrorsOfSubTreeArguments(string trees, string expected)
         {
             StringAssert.Contains(expected, ErrorOf("<Kodama>" + trees + "</Kodama>"));

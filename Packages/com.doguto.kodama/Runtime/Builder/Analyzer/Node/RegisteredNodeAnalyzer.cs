@@ -47,7 +47,7 @@ namespace Kodama
                 ports[i] = new IrPort(attribute.Name, isKey, text);
                 if (schema == null)
                 {
-                    if (isKey) context.AddKey(text, null, false, element.Location);
+                    if (isKey) context.AddKey(text, new IrKey(null, false, false, element.Location));
                     continue;
                 }
 
@@ -55,7 +55,7 @@ namespace Kodama
                 if (port == null) throw Error(element, $"<{element.Name}> has no port '{attribute.Name}'");
                 if (isKey)
                 {
-                    context.AddKey(text, port.Type, port.IsOutput, element.Location);
+                    context.AddKey(text, new IrKey(port.Type, true, port.IsOutput, element.Location));
                     continue;
                 }
 

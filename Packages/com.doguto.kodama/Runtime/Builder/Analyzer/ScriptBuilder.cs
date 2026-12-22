@@ -12,6 +12,7 @@ namespace Kodama
         {
             var condition = ScriptParser.ParseCondition(GetRequiredAttribute(element, "if"), element.Location.File, element.GetValuePositions("if"));
             CheckExpression(condition, context);
+            context.Conditions.Add(condition);
             return condition;
         }
 
@@ -22,19 +23,24 @@ namespace Kodama
             foreach (var statement in statements)
             {
                 if (KeyNotation.IsRootKey(statement.Variable)) throw new KodamaBuildException(statement.Location, RootKeyMessage);
+                context.ScriptVariables.TryAdd(statement.Variable, statement.Location);
                 CheckExpression(statement.Value, context);
             }
+            context.Scripts.Add(statements);
             return statements;
         }
 
         // Switch の case 1 つの条件 `variable == case`
-        public static ScriptExpression BuildCaseCondition(XmlElement element, string variable, string caseValue)
+        public static ScriptExpression BuildCaseCondition(XmlElement element, string variable, string caseValue, AnalyzerContext context)
         {
             var left = GetOperand(element, variable);
 
             // BT.CPP と同じく "1" を string とも int とも比べられるよう、case のリテラルは比べる相手の型で読む
             var right = KeyNotation.IsKey(caseValue) ? GetOperand(element, caseValue) : new ScriptCaseLiteralExpression(element.Location, caseValue);
-            return new ScriptBinaryExpression(element.Location, ScriptBinaryOperator.Equal, left, right);
+            var condition = new ScriptBinaryExpression(element.Location, ScriptBinaryOperator.Equal, left, right);
+            CheckExpression(condition, context);
+            context.Conditions.Add(condition);
+            return condition;
         }
 
         // "{key}" なら変数、それ以外は書き方から型を決めたリテラル
@@ -61,6 +67,7 @@ namespace Kodama
             {
                 case ScriptVariableExpression variable:
                     if (KeyNotation.IsRootKey(variable.Name)) throw new KodamaBuildException(variable.Location, RootKeyMessage);
+                    context.ScriptVariables.TryAdd(variable.Name, variable.Location);
                     break;
                 case ScriptCallExpression call:
                     CheckCall(call, context);

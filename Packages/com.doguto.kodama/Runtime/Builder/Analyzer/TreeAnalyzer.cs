@@ -31,13 +31,8 @@ namespace Kodama
 
             var context = new AnalyzerContext(strict);
             var root = NodeAnalyzer.Analyze(body, context);
-            InferKeyTypes(variables, context);
-            return new IrTree(root, variables.ToArray(), context.Keys);
-        }
 
-        // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
-        static void InferKeyTypes(List<IrVariable> variables, AnalyzerContext context)
-        {
+            // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
             var keys = context.Keys;
             var environment = new Dictionary<string, ScriptVariableType>();
             foreach (var pair in keys)
@@ -70,6 +65,8 @@ namespace Kodama
                 if (pair.Value.Type == ScriptType.Unknown || keys.ContainsKey(pair.Key)) continue;
                 keys.Add(pair.Key, new IrKey(GetSlotType(pair.Value.Type), context.ScriptVariables[pair.Key]));
             }
+
+            return new IrTree(root, variables.ToArray(), keys);
         }
 
         static ScriptType GetScriptType(SlotType slotType)

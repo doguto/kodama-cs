@@ -36,7 +36,7 @@ namespace Kodama
             var context = new AnalyzerContext(globalContext);
             var root = NodeAnalyzer.Analyze(body, context);
 
-            // ポートで型の決まったキー・<Variable>・SubTree の引数から、スクリプトだけが使うキーの型を推論して表に足す
+            // ポートで型の決まったキー・<Variable>・SubTree の引数をもとに、スクリプトだけが使うキーの型を推論して表に加える
             var keys = context.Keys;
             var environment = new Dictionary<string, ScriptVariableType>();
             var declared = new Dictionary<string, Location>();

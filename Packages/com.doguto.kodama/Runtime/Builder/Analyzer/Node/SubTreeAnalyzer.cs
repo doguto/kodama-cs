@@ -3,7 +3,7 @@ using static Kodama.AnalyzerDiagnostics;
 
 namespace Kodama
 {
-    // <SubTree id 引数...>. 呼び出し先の展開済みの木を複製し、キーを引数か呼び出しごとの非公開キーに付け替えて埋め込む
+    // <SubTree id 引数...>. 呼び出し先の展開済みの木を複製して埋め込む. キーは、引数に書いたキーかリテラル、または呼び出しごとの非公開キーに付け替える
     internal static class SubTreeAnalyzer
     {
         public static IrNode Analyze(XmlElement element, AnalyzerContext context)
@@ -21,7 +21,7 @@ namespace Kodama
             context.Calls[id] = ++calls;
             var prefix = id + "#" + calls + "/";
 
-            // 引数を呼び出し先のシグネチャと照らし合わせ、呼び出し側のキーの使われ方に加える
+            // 引数を呼び出し先のシグネチャで検査し、つないだキーを呼び出し側に記録する
             var signature = callee.Signature;
             var arguments = new Dictionary<string, string>();
             var autoremap = false;
@@ -75,7 +75,7 @@ namespace Kodama
                 if (KeyNotation.IsKey(resolved)) AnalyzerContext.MergeKey(context.InlinedKeys, KeyNotation.GetKeyName(resolved), pair.Value);
             }
 
-            // 呼び出し側につながった変数の初期値は、呼び出し側が決める
+            // 引数につながった <Variable> は引き継がない. 初期値は呼び出し側が決める
             foreach (var variable in callee.Variables)
             {
                 var name = prefix + variable.Name;
@@ -84,7 +84,7 @@ namespace Kodama
             return new NodeRemapper(Resolve, signature, id + "/").Remap(callee.Root);
         }
 
-        // 呼び出し側のキー name を、呼び出し先のキー key につなぐ
+        // 呼び出し側のキー name を、呼び出し先のキー key につないだものとして記録する
         static void AddUse(AnalyzerContext context, string name, IrKey key, Location location)
         {
             if (key.Exact || key.Type == null) context.AddKey(name, key.Type, key.Written, location);

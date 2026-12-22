@@ -33,7 +33,7 @@ namespace Kodama
         // スクリプトが代入するキー
         public readonly HashSet<string> WrittenByScripts = new HashSet<string>();
 
-        // SubTree の引数が、スクリプトの型だけが決まった呼び出し先のキーにつなぐキー
+        // SubTree の引数でつないだキーのうち、呼び出し先でスクリプトの型だけが決まっているもの
         public readonly List<(string Name, ScriptType Type, bool Written, Location Location)> ScriptUses = new List<(string, ScriptType, bool, Location)>();
 
         // ポートが使うキー. type が null なら未登録の種別のポート. 同じキーを別の型のポートが使えばエラー
@@ -50,7 +50,7 @@ namespace Kodama
             else if (written) Keys[name] = new IrKey(key.Type, true, true, key.Location);
         }
 
-        // 型が決まっていれば残す. ただしスクリプトの型だけのものは、C# の型まで決まったもので置き換える
+        // 同じ名前のキーがあれば、型の決まっているほうを残す. どちらも決まっていれば、C# の型まで決まったほうを残す
         public static void MergeKey(Dictionary<string, IrKey> keys, string name, IrKey key)
         {
             if (keys.TryGetValue(name, out var existing) && existing.Type != null && !(key.Exact && !existing.Exact)) return;

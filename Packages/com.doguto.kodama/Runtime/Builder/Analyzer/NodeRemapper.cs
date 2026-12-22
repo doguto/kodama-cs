@@ -4,13 +4,13 @@ using System.Globalization;
 
 namespace Kodama
 {
-    // SubTree の呼び出し先の展開済みの木を複製し、キーを付け替えて埋め込む. ノード名には namePrefix を付ける
+    // SubTree の呼び出し先の展開済みの木を複製し、キーを付け替える. ノード名には namePrefix を付ける
     internal sealed class NodeRemapper
     {
-        // 呼び出し先のキーを "{呼び出し側のキー}" か、引数のリテラルにする
+        // 呼び出し先のキー名から、"{呼び出し側のキー}" か引数のリテラルを返す
         readonly Func<string, string> resolve;
 
-        // 呼び出し先のシグネチャ. 式の中でリテラルに置き換えるキーの型を引く
+        // 呼び出し先のシグネチャ. 式の変数をリテラルに置き換えるとき、型をここから引く
         readonly Dictionary<string, IrKey> signature;
 
         readonly string namePrefix;
@@ -108,7 +108,7 @@ namespace Kodama
                     var resolved = resolve(variable.Name);
                     if (KeyNotation.IsKey(resolved)) return new ScriptVariableExpression(location, KeyNotation.GetKeyName(resolved));
 
-                    // 引数のリテラルは、呼び出し先のキーの型で読む. 型が決まっていなければ書き方から決める
+                    // 引数のリテラルは呼び出し先のキーの型で読む. 型が決まっていなければ、書き方から型を決める
                     var culture = CultureInfo.InvariantCulture;
                     var type = signature.TryGetValue(variable.Name, out var key) && key.Type != null ? TreeAnalyzer.GetScriptType(key.Type) : ScriptType.Unknown;
                     if (type == ScriptType.Unknown)

@@ -513,7 +513,7 @@ namespace Kodama.Tests
             Assert.That(dump.Replace("P#1/", ""), Is.EqualTo(Dump(Analyze(xml, "P").Root)));
         }
 
-        // 引数は呼び出し先のキーを呼び出し側のキーかリテラルに付け替える. 番号は呼び出し側の <Tree> ごとに振り、引数は呼び出しごとに渡る
+        // 引数に書いたキーは、呼び出し側のキーかリテラルに付け替える. 番号は呼び出し側の <Tree> ごとに振り、引数は呼び出しごとに別々に渡る
         [Test]
         public void PassesArgumentsToSubTrees()
         {
@@ -554,7 +554,7 @@ namespace Kodama.Tests
             Assert.That(tree.Variables, Is.Empty);
         }
 
-        // {key} の引数は、呼び出し先のキーの型と書き込みを呼び出し側のキーに伝える
+        // {key} の引数では、呼び出し先のキーの型と書き込みが呼び出し側のキーに伝わる
         [Test]
         public void ConnectsKeysOfSubTrees()
         {

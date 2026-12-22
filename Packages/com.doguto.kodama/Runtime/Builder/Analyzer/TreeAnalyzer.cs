@@ -36,7 +36,7 @@ namespace Kodama
             var context = new AnalyzerContext(globalContext);
             var root = NodeAnalyzer.Analyze(body, context);
 
-            // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
+            // ポートで型の決まったキー・<Variable>・SubTree の引数をもとに、スクリプトだけが使うキーの型を推論して表に加える
             var keys = context.Keys;
             var environment = new Dictionary<string, ScriptVariableType>();
             foreach (var pair in keys)
@@ -52,7 +52,7 @@ namespace Kodama
                 {
                     throw new KodamaBuildException(
                         variable.Location,
-                        $"<Variable {variable.Name}> is declared {ScriptTypeChecker.GetName(variable.Type)}, but it is {key.Type.ValueType} in {key.Location}");
+                        $"<Variable {variable.Name}> is declared {ScriptTypeChecker.GetName(variable.Type)}, but it is {key.TypeName} in {key.Location}");
                 }
                 environment[variable.Name] = new ScriptVariableType(variable.Type, true);
             }
@@ -62,7 +62,8 @@ namespace Kodama
             // ポートで型の決まらないキーは、スクリプトの値の型（long・double・bool・string）のスロットにする. 推論でも決まらなければ型は null
             foreach (var variable in variables)
             {
-                if (!keys.TryGetValue(variable.Name, out var key) || key.Type == null) keys[variable.Name] = new IrKey(GetSlotType(variable.Type), false, key.Written, variable.Location);
+                keys.TryGetValue(variable.Name, out var key);
+                if (!key.Exact) keys[variable.Name] = new IrKey(GetSlotType(variable.Type), false, key.Written, variable.Location);
             }
             foreach (var pair in context.ScriptVariables)
             {
@@ -80,7 +81,7 @@ namespace Kodama
             var allKeys = new Dictionary<string, IrKey>(keys);
             foreach (var pair in context.InlinedKeys)
             {
-                allKeys.Add(pair.Key, pair.Value);
+                AnalyzerContext.MergeKey(allKeys, pair.Key, pair.Value);
             }
             variables.AddRange(context.InlinedVariables);
 
@@ -90,7 +91,7 @@ namespace Kodama
             return analyzed;
         }
 
-        static ScriptType GetScriptType(SlotType slotType)
+        internal static ScriptType GetScriptType(SlotType slotType)
         {
             var type = slotType.ValueType;
             if (type == typeof(int) || type == typeof(long)) return ScriptType.Integer;

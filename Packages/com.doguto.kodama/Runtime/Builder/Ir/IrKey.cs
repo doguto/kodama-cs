@@ -22,5 +22,8 @@ namespace Kodama
             Written = written;
             Location = location;
         }
+
+        // エラーに書く型の名前. スクリプトの型だけなら int・float・bool・string
+        public string TypeName => Exact ? Type.ValueType.ToString() : ScriptTypeChecker.GetName(TreeAnalyzer.GetScriptType(Type));
     }
 }

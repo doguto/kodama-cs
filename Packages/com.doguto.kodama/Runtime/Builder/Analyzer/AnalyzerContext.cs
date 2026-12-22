@@ -33,18 +33,32 @@ namespace Kodama
         // スクリプトが代入するキー
         public readonly HashSet<string> WrittenByScripts = new HashSet<string>();
 
-        // ポートが使うキー. type が null なら未登録の種別のポート. 同じキーを別の型のポートが使えばエラー
-        public void AddKey(string name, SlotType type, bool written, Location location)
+        // ポートか SubTree の引数が使うキー. 同じキーを別の型で使えばエラー. どちらかがスクリプトの型だけなら、スクリプトの型で比べる
+        public void AddKey(string name, IrKey key)
         {
-            if (!Keys.TryGetValue(name, out var key))
+            if (Keys.TryGetValue(name, out var existing) && existing.Type != null && key.Type != null)
             {
-                Keys.Add(name, new IrKey(type, type != null, written, location));
+                var compatible = existing.Exact && key.Exact ? existing.Type == key.Type : TreeAnalyzer.GetScriptType(existing.Type) == TreeAnalyzer.GetScriptType(key.Type);
+                if (!compatible) throw new KodamaBuildException(key.Location, $"'{name}' is {key.TypeName} here, but {existing.TypeName} in {existing.Location}");
+            }
+
+            MergeKey(Keys, name, key);
+            var merged = Keys[name];
+            Keys[name] = new IrKey(merged.Type, merged.Exact, existing.Written || key.Written, merged.Location);
+        }
+
+        // 同じ名前のキーがあれば、型の詳しく決まっているほうを残す. 同じなら先にあったほうを残す
+        public static void MergeKey(Dictionary<string, IrKey> keys, string name, IrKey key)
+        {
+            if (!keys.TryGetValue(name, out var existing))
+            {
+                keys.Add(name, key);
                 return;
             }
-            if (type != null && key.Type != null && key.Type != type) throw new KodamaBuildException(location, $"'{name}' is {type.ValueType} here, but {key.Type.ValueType} in {key.Location}");
-
-            if (key.Type == null) Keys[name] = new IrKey(type, type != null, key.Written || written, type != null ? location : key.Location);
-            else if (written) Keys[name] = new IrKey(key.Type, true, true, key.Location);
+            if (key.Type == null) return;
+            if (existing.Exact) return;
+            if (existing.Type != null && !key.Exact) return;
+            keys[name] = key;
         }
     }
 }

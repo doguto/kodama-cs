@@ -1,14 +1,14 @@
+using System.Collections.Generic;
 using static Kodama.AnalyzerDiagnostics;
 
 namespace Kodama
 {
-    // <SubTree id>. 呼び出し先の展開済みの木を複製し、キーを呼び出しごとの非公開キーに付け替えて埋め込む
+    // <SubTree id 引数...>. 呼び出し先の展開済みの木を複製して埋め込む. キーは、引数に書いたキーかリテラル、または呼び出しごとの非公開キーに付け替える
     internal static class SubTreeAnalyzer
     {
         public static IrNode Analyze(XmlElement element, AnalyzerContext context)
         {
             var id = GetRequiredAttribute(element, "id");
-            CheckAttributes(element, "id");
             if (element.Children.Count != 0) throw Error(element, "<SubTree> must not have children");
 
             var globalContext = context.GlobalContext;
@@ -21,15 +21,68 @@ namespace Kodama
             context.Calls[id] = ++calls;
             var prefix = id + "#" + calls + "/";
 
+            // 引数を呼び出し先のシグネチャで検査し、つないだキーを呼び出し側に記録する
+            var signature = callee.Signature;
+            var arguments = new Dictionary<string, string>();
+            var autoremap = false;
+            foreach (var attribute in element.Attributes)
+            {
+                var name = attribute.Name;
+                var value = attribute.Value;
+                if (name == "id") continue;
+                if (name == "_autoremap")
+                {
+                    if (value != "true" && value != "false") throw Error(element, "_autoremap must be true or false");
+                    autoremap = value == "true";
+                    continue;
+                }
+
+                if (!signature.TryGetValue(name, out var key)) throw Error(element, $"tree '{id}' has no key '{name}'");
+                arguments.Add(name, value);
+                if (KeyNotation.IsKey(value))
+                {
+                    var target = KeyNotation.GetKeyName(value);
+                    if (KeyNotation.IsRootKey(target)) throw Error(element, "root keys in SubTree arguments are not supported yet");
+                    context.AddKey(target, new IrKey(key.Type, key.Exact, key.Written, element.Location));
+                    continue;
+                }
+
+                var description = $"key '{name}' of tree '{id}'";
+                if (key.Written) throw Error(element, $"cannot pass the literal '{value}' to {description}, which the tree writes");
+                if (key.Type != null) CheckLiteral(element.Location, description, key.Type, value);
+            }
+
+            // BT.CPP と同じく、_ で始まるキーは _autoremap でもつながない
+            if (autoremap)
+            {
+                foreach (var pair in signature)
+                {
+                    if (arguments.ContainsKey(pair.Key) || pair.Key[0] == '_') continue;
+                    context.AddKey(pair.Key, new IrKey(pair.Value.Type, pair.Value.Exact, pair.Value.Written, element.Location));
+                }
+            }
+
+            string Resolve(string key)
+            {
+                if (!signature.ContainsKey(key)) return "{" + prefix + key + "}";
+                if (arguments.TryGetValue(key, out var argument)) return argument;
+                if (autoremap && key[0] != '_') return "{" + key + "}";
+                return "{" + prefix + key + "}";
+            }
+
             foreach (var pair in callee.Keys)
             {
-                context.InlinedKeys.Add(prefix + pair.Key, pair.Value);
+                var resolved = Resolve(pair.Key);
+                if (KeyNotation.IsKey(resolved)) AnalyzerContext.MergeKey(context.InlinedKeys, KeyNotation.GetKeyName(resolved), pair.Value);
             }
+
+            // 引数につながった <Variable> は引き継がない. 初期値は呼び出し側が決める
             foreach (var variable in callee.Variables)
             {
-                context.InlinedVariables.Add(new IrVariable(prefix + variable.Name, variable.Type, variable.InitialValue, variable.Location));
+                var name = prefix + variable.Name;
+                if (Resolve(variable.Name) == "{" + name + "}") context.InlinedVariables.Add(new IrVariable(name, variable.Type, variable.InitialValue, variable.Location));
             }
-            return NodeRemapper.Remap(callee.Root, key => prefix + key, id + "/");
+            return new NodeRemapper(Resolve, signature, id + "/").Remap(callee.Root);
         }
     }
 }

@@ -1,0 +1,299 @@
+using System.Linq;
+using NUnit.Framework;
+
+namespace Kodama.Tests
+{
+    public class AnalyzerTests
+    {
+        static readonly PortSchema[] noPorts = new PortSchema[0];
+        static readonly PortSchema[] copyPorts = { PortSchema.In<string>("in"), PortSchema.Out<string>("out") };
+        static readonly PortSchema[] isPositivePorts = { PortSchema.In<int>("x") };
+
+        [OneTimeSetUp]
+        public void AddComponents()
+        {
+            ComponentRegistry.Add("Test.Work", ComponentCategory.Action, noPorts, () => null);
+            ComponentRegistry.Add("Test.Copy", ComponentCategory.SyncAction, copyPorts, () => null);
+            ComponentRegistry.Add("TestIsPositive", ComponentCategory.ScriptFunction, isPositivePorts, () => null);
+            ComponentRegistry.Add("Test.Guard", ComponentCategory.Decorator, noPorts, () => null);
+            ComponentRegistry.Add("Test.Pair", ComponentCategory.Control, noPorts, () => null);
+        }
+
+        // 木を S 式で書く
+        static string Dump(IrNode node)
+        {
+            switch (node)
+            {
+                case IrAction action: return action.Type + Dump(action.Ports);
+                case IrScript script: return "(Script " + string.Join(" ", script.Statements.Select(statement => statement.Variable)) + ")";
+                case IrDecorator decorator: return "(" + decorator.Kind + " " + Dump(decorator.Child) + ")";
+                case IrRepeat repeat: return "(Repeat " + repeat.Limit + " " + Dump(repeat.Child) + ")";
+                case IrRetry retry: return "(Retry " + retry.Limit + " " + Dump(retry.Child) + ")";
+                case IrTimeout timeout: return "(Timeout " + timeout.Milliseconds + " " + Dump(timeout.Child) + ")";
+                case IrDelay delay: return "(Delay " + delay.Milliseconds + " " + Dump(delay.Child) + ")";
+                case IrIf @if: return "(If " + ScriptParserTests.Dump(@if.Condition) + " else=" + @if.Otherwise + " " + Dump(@if.Child) + ")";
+                case IrWhile @while:
+                    return "(While " + ScriptParserTests.Dump(@while.Condition) + " else=" + @while.Otherwise + " loop=" + @while.LoopCount + " " + Dump(@while.Child) + ")";
+                case IrCustomDecorator decorator: return "(" + decorator.Type + Dump(decorator.Ports) + " " + Dump(decorator.Child) + ")";
+                case IrControl control: return "(" + control.Kind + " " + Dump(control.Children) + ")";
+                case IrParallel parallel: return "(Parallel " + parallel.SuccessThreshold + "/" + parallel.FailureThreshold + " " + Dump(parallel.Children) + ")";
+                case IrParallelAll parallel: return "(ParallelAll " + parallel.FailureThreshold + " " + Dump(parallel.Children) + ")";
+                case IrIfElse ifElse: return "(IfElse " + ScriptParserTests.Dump(ifElse.Condition) + " " + Dump(ifElse.WhenTrue) + " " + Dump(ifElse.WhenFalse) + ")";
+                case IrSwitch @switch:
+                    return "(Switch [" + string.Join(", ", @switch.Cases.Select(ScriptParserTests.Dump)) + "] " + Dump(@switch.Children) + ")";
+                case IrCustomControl control: return "(" + control.Type + Dump(control.Ports) + " " + Dump(control.Children) + ")";
+                default: throw new System.ArgumentException(node.GetType().Name);
+            }
+        }
+
+        static string Dump(IrNode[] nodes) => string.Join(" ", nodes.Select(Dump));
+
+        static string Dump(IrPort[] ports) =>
+            ports.Length == 0 ? "" : "(" + string.Join(", ", ports.Select(port => port.Name + ": " + (port.IsKey ? "{" + port.Text + "}" : "'" + port.Text + "'"))) + ")";
+
+        static IrTree Analyze(string xml, string entry = "A", bool strict = true) =>
+            new Analyzer(strict).Analyze(new[] { XmlParser.Parse(xml, "t.xml") }, entry);
+
+        static string DumpTree(string body, bool strict = true) => Dump(Analyze("<Kodama><Tree id='A'>" + body + "</Tree></Kodama>", "A", strict).Root);
+
+        static string ErrorOf(string xml) =>
+            Assert.Throws<KodamaBuildException>(() => new Analyzer(true).Check(new[] { XmlParser.Parse(xml, "t.xml") })).Message;
+
+        static string ErrorOfBody(string body) => ErrorOf("<Kodama><Tree id='A'>" + body + "</Tree></Kodama>");
+
+        [Test]
+        public void BuildsBuiltinNodes()
+        {
+            var tree = Analyze(@"<Kodama><Tree id='A'>
+  <While if='TestIsPositive(x: v) &amp;&amp; v &lt; 3' else='Success'>
+    <Sequence>
+      <Timeout milliseconds='3000'><Repeat cycles='-1'><Test.Work/></Repeat></Timeout>
+      <Fallback><Retry attempts='2'><Test.Work/></Retry><Delay milliseconds='10'><Test.Work/></Delay></Fallback>
+      <SequenceWithMemory><Inverter><Test.Work/></Inverter><ForceSuccess><Test.Work/></ForceSuccess></SequenceWithMemory>
+      <If if='done' else='Failure'><ForceFailure><KeepRunningUntilFailure><Test.Work/></KeepRunningUntilFailure></ForceFailure></If>
+      <IfElse if='!done'><Script code='n := 1; done := true'/><Test.Copy in='a' out='{o}'/></IfElse>
+    </Sequence>
+  </While></Tree></Kodama>");
+
+            Assert.That(Dump(tree.Root), Is.EqualTo(
+                "(While (&& TestIsPositive(x: v) (< v int:3)) else=Success loop=-1 (Sequence " +
+                "(Timeout 3000 (Repeat -1 Test.Work)) " +
+                "(Fallback (Retry 2 Test.Work) (Delay 10 Test.Work)) " +
+                "(SequenceWithMemory (Inverter Test.Work) (ForceSuccess Test.Work)) " +
+                "(If done else=Failure (ForceFailure (KeepRunningUntilFailure Test.Work))) " +
+                "(IfElse (! done) (Script n done) Test.Copy(in: 'a', out: {o}))))"));
+
+            var @while = (IrWhile)tree.Root;
+            Assert.That(@while.Location.ToString(), Is.EqualTo("t.xml:2:3"));
+            Assert.That(((ScriptBinaryExpression)@while.Condition).Left.Location.ToString(), Is.EqualTo("t.xml:2:14"));
+        }
+
+        [TestCase("<If if='true'><Test.Work/></If>", "(If true else=Success Test.Work)")]
+        [TestCase("<If if='true' else='FAILURE'><Test.Work/></If>", "(If true else=Failure Test.Work)")]
+        [TestCase("<While if='true'><Test.Work/></While>", "(While true else=Failure loop=-1 Test.Work)")]
+        [TestCase("<While if='true' else='SUCCESS' loop_count='3'><Test.Work/></While>", "(While true else=Success loop=3 Test.Work)")]
+        [TestCase("<Repeat num_cycles='2'><Test.Work/></Repeat>", "(Repeat 2 Test.Work)")]
+        [TestCase("<RetryUntilSuccessful num_attempts='4'><Test.Work/></RetryUntilSuccessful>", "(Retry 4 Test.Work)")]
+        [TestCase("<Timeout msec='5'><Test.Work/></Timeout>", "(Timeout 5 Test.Work)")]
+        [TestCase("<Delay delay_msec='6'><Test.Work/></Delay>", "(Delay 6 Test.Work)")]
+        public void ReadsDefaultsAndAlternativeAttributes(string body, string expected)
+        {
+            Assert.That(DumpTree(body), Is.EqualTo(expected));
+        }
+
+        // 成功・失敗のしきい値は子の数から確定する
+        [TestCase("<Parallel><Test.Work/><Test.Work/><Test.Work/></Parallel>", "(Parallel 3/1 Test.Work Test.Work Test.Work)")]
+        [TestCase("<Parallel success_count='-1' failure_count='1'><Test.Work/><Test.Work/><Test.Work/></Parallel>", "(Parallel 3/1 Test.Work Test.Work Test.Work)")]
+        [TestCase("<Parallel success_count='2' failure_count='-1'><Test.Work/><Test.Work/><Test.Work/></Parallel>", "(Parallel 2/2 Test.Work Test.Work Test.Work)")]
+        [TestCase("<Parallel success_count='-2'><Test.Work/><Test.Work/><Test.Work/></Parallel>", "(Parallel 2/1 Test.Work Test.Work Test.Work)")]
+        [TestCase("<ParallelAll><Test.Work/><Test.Work/><Test.Work/></ParallelAll>", "(ParallelAll 1 Test.Work Test.Work Test.Work)")]
+        [TestCase("<ParallelAll max_failures='-1'><Test.Work/><Test.Work/><Test.Work/></ParallelAll>", "(ParallelAll 3 Test.Work Test.Work Test.Work)")]
+        public void ResolvesParallelThresholds(string body, string expected)
+        {
+            Assert.That(DumpTree(body), Is.EqualTo(expected));
+        }
+
+        [TestCase("<Parallel success_count='4'><Test.Work/><Test.Work/><Test.Work/></Parallel>", "<Parallel> thresholds must be between 1 and the number of children (3)")]
+        [TestCase("<Parallel failure_count='-4'><Test.Work/><Test.Work/><Test.Work/></Parallel>", "<Parallel> thresholds must be between 1 and the number of children (3)")]
+        [TestCase("<ParallelAll max_failures='4'><Test.Work/><Test.Work/><Test.Work/></ParallelAll>", "<ParallelAll> thresholds must be between 1 and the number of children (3)")]
+        public void ReportsThresholdsOutOfRange(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo("t.xml:1:22: " + expected));
+        }
+
+        // case は比べる相手の型で読む. {key} は変数
+        [Test]
+        public void BuildsSwitchCases()
+        {
+            Assert.That(
+                DumpTree("<Switch2 variable='{state}' case_1='idle' case_2='{next}'><Test.Work/><Test.Work/><Test.Work/></Switch2>"),
+                Is.EqualTo("(Switch [(== state case:'idle'), (== state next)] Test.Work Test.Work Test.Work)"));
+            Assert.That(
+                DumpTree("<Switch variable='3' case_1='3'><Test.Work/><Test.Work/></Switch>"),
+                Is.EqualTo("(Switch [(== int:3 case:'3')] Test.Work Test.Work)"));
+        }
+
+        [TestCase("<Switch case_1='a'><Test.Work/><Test.Work/></Switch>", "<Switch> requires 'variable'")]
+        [TestCase("<Switch variable='{v}'><Test.Work/></Switch>", "<Switch> requires case_1")]
+        [TestCase("<Switch variable='{v}' case_2='a'><Test.Work/></Switch>", "<Switch> has no attribute 'case_2'")]
+        [TestCase("<Switch2 variable='{v}' case_1='a'><Test.Work/><Test.Work/></Switch2>", "<Switch2> requires case_1 .. case_2")]
+        [TestCase("<Switch variable='{v}' case_1='a'><Test.Work/></Switch>", "<Switch> needs 2 children (one per case and a default)")]
+        [TestCase("<Switch0 variable='{v}' case_1='a'><Test.Work/><Test.Work/></Switch0>", "unknown element <Switch0>")]
+        [TestCase("<Switch variable='{@v}' case_1='a'><Test.Work/><Test.Work/></Switch>", "'@' can only be used in SubTree arguments")]
+        public void ReportsSwitchErrors(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo("t.xml:1:22: " + expected));
+        }
+
+        [Test]
+        public void KeepsPortsOfRegisteredNodesAsWritten()
+        {
+            Assert.That(
+                DumpTree("<Test.Pair><Test.Guard><Test.Copy in='a&lt;b' out='{o}'/></Test.Guard><Test.Work/></Test.Pair>"),
+                Is.EqualTo("(Test.Pair (Test.Guard Test.Copy(in: 'a<b', out: {o})) Test.Work)"));
+        }
+
+        // 登録内容を知らない検査ツールは、未登録の種別を子の数で決める
+        [Test]
+        public void DecidesUnknownNodesByTheNumberOfChildrenWhenNotStrict()
+        {
+            Assert.That(
+                DumpTree("<Nope a='{k}'><Deco><Test.Work/></Deco><Leaf b='1'/></Nope>", false),
+                Is.EqualTo("(Nope(a: {k}) (Deco Test.Work) Leaf(b: '1'))"));
+            Assert.That(ErrorOfBody("<Sequence><Nope/></Sequence>"), Is.EqualTo("t.xml:1:32: unknown node type 'Nope'"));
+        }
+
+        [Test]
+        public void ReadsVariables()
+        {
+            var tree = Analyze(@"<Kodama><Tree id='A'>
+  <Variable name='hp' type='int' initial_value='10'/>
+  <Variable name='speed' type='float'/>
+  <Variable name='alive' type='bool' initial_value='true'/>
+  <Variable name='name' type='string' initial_value=''/>
+  <Test.Work/></Tree></Kodama>");
+
+            Assert.That(
+                tree.Variables.Select(variable => variable.Name + ":" + variable.Type + "=" + (variable.InitialValue ?? "null") + "@" + variable.Location),
+                Is.EqualTo(new[] { "hp:Integer=10@t.xml:2:3", "speed:Float=null@t.xml:3:3", "alive:Boolean=true@t.xml:4:3", "name:String=@t.xml:5:3" }));
+        }
+
+        [TestCase("<Variable type='int'/><Test.Work/>", "t.xml:1:22: <Variable> requires 'name'")]
+        [TestCase("<Variable name='v'/><Test.Work/>", "t.xml:1:22: <Variable> requires 'type'")]
+        [TestCase("<Variable name='v' type='double'/><Test.Work/>", "t.xml:1:22: <Variable> type must be int, float, bool or string")]
+        [TestCase("<Variable name='v' type='int' value='1'/><Test.Work/>", "t.xml:1:22: <Variable> has no attribute 'value'")]
+        [TestCase("<Variable name='@v' type='int'/><Test.Work/>", "t.xml:1:22: '@' can only be used in SubTree arguments")]
+        [TestCase("<Variable name='v' type='int'><Test.Work/></Variable><Test.Work/>", "t.xml:1:22: <Variable> must not have children")]
+        [TestCase("<Variable name='v' type='int'/><Variable name='v' type='bool'/><Test.Work/>", "t.xml:1:53: duplicate <Variable v>")]
+        [TestCase("<Test.Work/><Variable name='v' type='int'/>", "t.xml:1:34: <Variable> must come before the node of <Tree id=\"A\">")]
+        public void ReportsVariableErrors(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void SelectsTheEntryTree()
+        {
+            const string xml = "<Kodama><Tree id='A'><Test.Work/></Tree><Tree id='B'><Test.Copy in='1' out='{o}'/></Tree></Kodama>";
+            Assert.That(Dump(Analyze(xml, "B").Root), Is.EqualTo("Test.Copy(in: '1', out: {o})"));
+            Assert.That(Assert.Throws<KodamaBuildException>(() => Analyze(xml, "Z")).Message, Is.EqualTo("unknown tree 'Z'"));
+            Assert.That(Assert.Throws<KodamaBuildException>(() => Analyze(xml, "")).Message, Is.EqualTo("the id of the entry tree is required"));
+        }
+
+        // 入口から呼ばれないツリーも検査する
+        [Test]
+        public void ChecksTreesOtherThanTheEntry()
+        {
+            Assert.That(
+                Assert.Throws<KodamaBuildException>(() => Analyze("<Kodama><Tree id='A'><Test.Work/></Tree><Tree id='B'><Nope/></Tree></Kodama>")).Message,
+                Is.EqualTo("t.xml:1:54: unknown node type 'Nope'"));
+        }
+
+        // ツリーの id はファイルをまたいで一意. エラーは要素のあるファイルを指す
+        [Test]
+        public void AnalyzesSeveralFiles()
+        {
+            var main = XmlParser.Parse("<Kodama><Tree id='Main'><Test.Work/></Tree></Kodama>", "main.xml");
+            var move = XmlParser.Parse("<Kodama><Tree id='Move'><Test.Copy in='a' out='{o}'/></Tree></Kodama>", "move.xml");
+            Assert.That(Dump(new Analyzer(true).Analyze(new[] { main, move }, "Move").Root), Is.EqualTo("Test.Copy(in: 'a', out: {o})"));
+
+            var broken = XmlParser.Parse("<Kodama><Tree id='Move'><Nope/></Tree></Kodama>", "move.xml");
+            Assert.That(
+                Assert.Throws<KodamaBuildException>(() => new Analyzer(true).Analyze(new[] { main, broken }, "Main")).Message,
+                Is.EqualTo("move.xml:1:25: unknown node type 'Nope'"));
+
+            var duplicate = XmlParser.Parse("<Kodama><Tree id='Main'><Test.Work/></Tree></Kodama>", "move.xml");
+            Assert.That(
+                Assert.Throws<KodamaBuildException>(() => new Analyzer(true).Check(new[] { main, duplicate })).Message,
+                Is.EqualTo("move.xml:1:9: duplicate tree 'Main', already defined in main.xml:1:9"));
+        }
+
+        [TestCase("<root/>", "t.xml:1:1: root element must be <Kodama>")]
+        [TestCase("<Kodama main='A'><Tree id='A'><Test.Work/></Tree></Kodama>", "t.xml:1:1: <Kodama> has no attribute 'main'")]
+        [TestCase("<Kodama></Kodama>", "t.xml:1:1: no <Tree> defined")]
+        [TestCase("<Kodama><Variable name='v' type='int'/><Tree id='A'><Test.Work/></Tree></Kodama>", "t.xml:1:9: <Variable> must be inside <Tree>")]
+        [TestCase("<Kodama><Test.Work/></Kodama>", "t.xml:1:9: expected <Tree>, got <Test.Work>")]
+        [TestCase("<Kodama><Tree><Test.Work/></Tree></Kodama>", "t.xml:1:9: <Tree> requires 'id'")]
+        [TestCase("<Kodama><Tree id='A' name='x'><Test.Work/></Tree></Kodama>", "t.xml:1:9: <Tree> has no attribute 'name'")]
+        [TestCase("<Kodama><Tree id='A'><Test.Work/></Tree><Tree id='A'><Test.Work/></Tree></Kodama>", "t.xml:1:41: duplicate tree 'A', already defined in t.xml:1:9")]
+        [TestCase("<Kodama><Tree id='A'><Test.Work/><Test.Work/></Tree></Kodama>", "t.xml:1:9: <Tree id=\"A\"> must have exactly one child node")]
+        [TestCase("<Kodama><Tree id='A'></Tree></Kodama>", "t.xml:1:9: <Tree id=\"A\"> must have exactly one child node")]
+        public void ReportsDocumentErrors(string xml, string expected)
+        {
+            Assert.That(ErrorOf(xml), Is.EqualTo(expected));
+        }
+
+        [TestCase("<Inverter/>", "<Inverter> must have exactly one child")]
+        [TestCase("<Inverter><Test.Work/><Test.Work/></Inverter>", "<Inverter> must have exactly one child")]
+        [TestCase("<Sequence/>", "<Sequence> must have at least one child")]
+        [TestCase("<Sequence foo='1'><Test.Work/></Sequence>", "<Sequence> has no attribute 'foo'")]
+        [TestCase("<Sequence name='x'><Test.Work/></Sequence>", "<Sequence> has no attribute 'name'")]
+        [TestCase("<Inverter name='x'><Test.Work/></Inverter>", "<Inverter> has no attribute 'name'")]
+        [TestCase("<Timeout><Test.Work/></Timeout>", "<Timeout> requires 'milliseconds'")]
+        [TestCase("<Timeout milliseconds='1s'><Test.Work/></Timeout>", "<Timeout> milliseconds=\"1s\" is not an integer")]
+        [TestCase("<Repeat cycles='1' foo='2'><Test.Work/></Repeat>", "<Repeat> has no attribute 'foo'")]
+        [TestCase("<Parallel success_count='x'><Test.Work/></Parallel>", "<Parallel> success_count=\"x\" is not an integer")]
+        [TestCase("<If if='true'><Test.Work/><Test.Work/></If>", "<If> must have exactly one child")]
+        [TestCase("<While if='true'/>", "<While> must have exactly one child")]
+        [TestCase("<While><Test.Work/></While>", "<While> requires 'if'")]
+        [TestCase("<If if='true' else='Running'><Test.Work/></If>", "<If> else must be Success or Failure")]
+        [TestCase("<If if='true' loop_count='2'><Test.Work/></If>", "<If> has no attribute 'loop_count'")]
+        [TestCase("<While if='true' then='x'><Test.Work/></While>", "<While> has no attribute 'then'")]
+        [TestCase("<While if='true' loop_count='0'><Test.Work/></While>", "<While> loop_count must be -1 (endless) or a positive integer")]
+        [TestCase("<While if='true' loop_count='-2'><Test.Work/></While>", "<While> loop_count must be -1 (endless) or a positive integer")]
+        [TestCase("<IfElse><Test.Work/><Test.Work/></IfElse>", "<IfElse> requires 'if'")]
+        [TestCase("<IfElse if='true'><Test.Work/></IfElse>", "<IfElse> must have exactly two children (then and else)")]
+        [TestCase("<IfElse if='true' else='Success'><Test.Work/><Test.Work/></IfElse>", "<IfElse> has no attribute 'else'")]
+        [TestCase("<Script/>", "<Script> requires 'code'")]
+        [TestCase("<Script code='a := 1' name='x'/>", "<Script> has no attribute 'name'")]
+        [TestCase("<Script code='a := 1'><Test.Work/></Script>", "<Script> must not have children")]
+        [TestCase("<Tree id='B'><Test.Work/></Tree>", "<Tree> is not allowed here")]
+        [TestCase("<Test.Work><Test.Work/></Test.Work>", "'Test.Work' is an action and cannot have a child")]
+        [TestCase("<Test.Copy in='a' out='{o}'><Test.Work/></Test.Copy>", "'Test.Copy' is an action and cannot have a child")]
+        [TestCase("<Test.Guard/>", "'Test.Guard' is a decorator and needs exactly one child")]
+        [TestCase("<Test.Guard><Test.Work/><Test.Work/></Test.Guard>", "<Test.Guard> (a custom decorator) must have exactly one child")]
+        [TestCase("<Test.Pair/>", "'Test.Pair' is a control node and needs at least one child")]
+        [TestCase("<TestIsPositive x='1'/>", "'TestIsPositive' is a script function: call it inside <If if=\"...\"> or <While if=\"...\">, e.g. if=\"TestIsPositive(...)\"")]
+        [TestCase("<ReactiveSequence><Test.Work/></ReactiveSequence>", "<ReactiveSequence> was removed: guard the work with <While if=\"...\"> (script functions are called inside the expression)")]
+        [TestCase("<ReactiveFallback><Test.Work/></ReactiveFallback>", "<ReactiveFallback> was removed: guard the work with <While if=\"...\"> (script functions are called inside the expression)")]
+        [TestCase("<Condition if='true'/>", "<Condition> was removed: use <If if=\"...\" else=\"Failure\"> around the work instead")]
+        [TestCase("<Precondition if='true'><Test.Work/></Precondition>", "<Precondition> was removed: use <If if=\"...\" else=\"Failure\">")]
+        [TestCase("<Test.Copy in='{@x}' out='{o}'/>", "'@' can only be used in SubTree arguments")]
+        public void ReportsNodeErrors(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo("t.xml:1:22: " + expected));
+        }
+
+        // スクリプトの誤りは属性の中の位置で報告する
+        [TestCase("<Script code='@x := 1'/>", "t.xml:1:36: '@' can only be used in SubTree arguments")]
+        [TestCase("<Script code='x := @y + 1'/>", "t.xml:1:41: '@' can only be used in SubTree arguments")]
+        [TestCase("<If if='@x &gt; 1'><Test.Work/></If>", "t.xml:1:30: '@' can only be used in SubTree arguments")]
+        [TestCase("<If if='TestIsPositive(x: @x)'><Test.Work/></If>", "t.xml:1:45: '@' can only be used in SubTree arguments")]
+        [TestCase("<If if='a == '><Test.Work/></If>", "t.xml:1:35: unexpected end of expression")]
+        [TestCase("<Script code='x := 1 y := 2'/>", "t.xml:1:43: expected ';'")]
+        public void ReportsScriptErrorsAtTheirPositions(string body, string expected)
+        {
+            Assert.That(ErrorOfBody(body), Is.EqualTo(expected));
+        }
+    }
+}

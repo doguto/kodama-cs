@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+
+namespace Kodama
+{
+    // <Kodama> を解析し、ツリーを意味的に正しい IR にする. 定義ファイルの誤りはここで出し切る
+    internal sealed class Analyzer
+    {
+        // 登録されていない種別をエラーにする. false は登録内容を知らない検査ツール用で、未登録の種別は子の数で決める
+        readonly bool strict;
+
+        public Analyzer(bool strict)
+        {
+            this.strict = strict;
+        }
+
+        // documents は定義ファイルごとの <Kodama>. ツリーの id はファイルをまたいで一意. 入口以外のツリーも検査する
+        public IrTree Analyze(IReadOnlyList<XmlElement> documents, string entryTreeId)
+        {
+            if (string.IsNullOrEmpty(entryTreeId)) throw new KodamaBuildException("the id of the entry tree is required");
+
+            var trees = AnalyzeTrees(documents);
+            if (!trees.TryGetValue(entryTreeId, out var tree)) throw new KodamaBuildException($"unknown tree '{entryTreeId}'");
+            return tree;
+        }
+
+        // 入口を決めず、すべてのツリーを検査だけする
+        public void Check(IReadOnlyList<XmlElement> documents) => AnalyzeTrees(documents);
+
+        Dictionary<string, IrTree> AnalyzeTrees(IReadOnlyList<XmlElement> documents)
+        {
+            var definitions = new Dictionary<string, XmlElement>();
+            foreach (var document in documents)
+            {
+                if (document.Name != "Kodama") throw new KodamaBuildException(document.Location, "root element must be <Kodama>");
+                foreach (var attribute in document.Attributes)
+                {
+                    throw new KodamaBuildException(document.Location, $"<Kodama> has no attribute '{attribute.Name}'");
+                }
+
+                foreach (var element in document.Children)
+                {
+                    if (element.Name == "Variable") throw new KodamaBuildException(element.Location, "<Variable> must be inside <Tree>");
+                    if (element.Name != "Tree") throw new KodamaBuildException(element.Location, $"expected <Tree>, got <{element.Name}>");
+
+                    var id = element.GetAttributeValue("id");
+                    if (string.IsNullOrEmpty(id)) throw new KodamaBuildException(element.Location, "<Tree> requires 'id'");
+                    foreach (var attribute in element.Attributes)
+                    {
+                        if (attribute.Name != "id") throw new KodamaBuildException(element.Location, $"<Tree> has no attribute '{attribute.Name}'");
+                    }
+
+                    if (definitions.TryGetValue(id, out var defined)) throw new KodamaBuildException(element.Location, $"duplicate tree '{id}', already defined in {defined.Location}");
+                    definitions.Add(id, element);
+                }
+
+                if (document.Children.Count == 0) throw new KodamaBuildException(document.Location, "no <Tree> defined");
+            }
+
+            // 入口から呼ばれないツリーの誤りも出すため、すべて解析する
+            var trees = new Dictionary<string, IrTree>();
+            foreach (var document in documents)
+            {
+                foreach (var element in document.Children)
+                {
+                    var id = element.GetAttributeValue("id");
+                    trees.Add(id, TreeAnalyzer.Analyze(id, element, strict));
+                }
+            }
+            return trees;
+        }
+    }
+}

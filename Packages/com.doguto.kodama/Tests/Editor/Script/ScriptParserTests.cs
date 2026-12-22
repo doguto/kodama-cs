@@ -18,7 +18,7 @@ namespace Kodama.Tests
         };
 
         // 木を S 式で書く. リテラルは int:1 のように型を付ける
-        static string Dump(ScriptExpression expression)
+        internal static string Dump(ScriptExpression expression)
         {
             switch (expression)
             {
@@ -26,6 +26,7 @@ namespace Kodama.Tests
                 case ScriptFloatLiteralExpression literal: return "float:" + literal.Value.ToString("R", CultureInfo.InvariantCulture);
                 case ScriptBooleanLiteralExpression literal: return literal.Value ? "true" : "false";
                 case ScriptStringLiteralExpression literal: return "'" + literal.Value + "'";
+                case ScriptCaseLiteralExpression literal: return "case:'" + literal.Text + "'";
                 case ScriptVariableExpression variable: return variable.Name;
                 case ScriptCallExpression call:
                     return call.Name + "(" + string.Join(", ", call.Arguments.Select(argument => argument.Port + ": " + (argument.IsKey ? argument.Text : "'" + argument.Text + "'"))) + ")";

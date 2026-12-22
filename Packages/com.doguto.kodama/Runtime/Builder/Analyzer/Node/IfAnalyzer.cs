@@ -18,7 +18,7 @@ namespace Kodama
             else if (elseValue == "Success" || elseValue == "SUCCESS") otherwise = Status.Success;
             else if (elseValue != null) throw Error(element, $"<{element.Name}> else must be Success or Failure");
 
-            var condition = ScriptBuilder.BuildCondition(element);
+            var condition = ScriptBuilder.BuildCondition(element, context);
             if (!isWhile) return new IrIf(element.Name, element.Location, condition, otherwise, NodeAnalyzer.Analyze(element.Children[0], context));
 
             var loopCount = -1;

@@ -8,21 +8,21 @@ namespace Kodama
     internal static class ScriptBuilder
     {
         // <If> / <While> / <IfElse> の属性 if
-        public static ScriptExpression BuildCondition(XmlElement element)
+        public static ScriptExpression BuildCondition(XmlElement element, AnalyzerContext context)
         {
             var condition = ScriptParser.ParseCondition(GetRequiredAttribute(element, "if"), element.Location.File, element.GetValuePositions("if"));
-            CheckRootKeys(condition);
+            CheckExpression(condition, context);
             return condition;
         }
 
         // <Script> の属性 code
-        public static List<ScriptStatement> BuildStatements(XmlElement element)
+        public static List<ScriptStatement> BuildStatements(XmlElement element, AnalyzerContext context)
         {
             var statements = ScriptParser.ParseStatements(GetRequiredAttribute(element, "code"), element.Location.File, element.GetValuePositions("code"));
             foreach (var statement in statements)
             {
                 if (KeyNotation.IsRootKey(statement.Variable)) throw new KodamaBuildException(statement.Location, RootKeyMessage);
-                CheckRootKeys(statement.Value);
+                CheckExpression(statement.Value, context);
             }
             return statements;
         }
@@ -54,8 +54,8 @@ namespace Kodama
             return new ScriptStringLiteralExpression(location, text);
         }
 
-        // ツリーの中身では '@' を使えない
-        static void CheckRootKeys(ScriptExpression expression)
+        // ツリーの中身では '@' を使えない. ScriptFunction の呼び出しは、引数をポートとして検査する
+        static void CheckExpression(ScriptExpression expression, AnalyzerContext context)
         {
             switch (expression)
             {
@@ -63,23 +63,64 @@ namespace Kodama
                     if (KeyNotation.IsRootKey(variable.Name)) throw new KodamaBuildException(variable.Location, RootKeyMessage);
                     break;
                 case ScriptCallExpression call:
-                    foreach (var argument in call.Arguments)
-                    {
-                        if (argument.IsKey && KeyNotation.IsRootKey(argument.Text)) throw new KodamaBuildException(argument.Location, RootKeyMessage);
-                    }
+                    CheckCall(call, context);
                     break;
                 case ScriptUnaryExpression unary:
-                    CheckRootKeys(unary.Operand);
+                    CheckExpression(unary.Operand, context);
                     break;
                 case ScriptBinaryExpression binary:
-                    CheckRootKeys(binary.Left);
-                    CheckRootKeys(binary.Right);
+                    CheckExpression(binary.Left, context);
+                    CheckExpression(binary.Right, context);
                     break;
                 case ScriptTernaryExpression ternary:
-                    CheckRootKeys(ternary.Condition);
-                    CheckRootKeys(ternary.WhenTrue);
-                    CheckRootKeys(ternary.WhenFalse);
+                    CheckExpression(ternary.Condition, context);
+                    CheckExpression(ternary.WhenTrue, context);
+                    CheckExpression(ternary.WhenFalse, context);
                     break;
+            }
+        }
+
+        // 未登録の名前は、strict でなければ検査しない
+        static void CheckCall(ScriptCallExpression call, AnalyzerContext context)
+        {
+            var schema = ComponentRegistry.GetSchema(call.Name);
+            if (schema == null && context.Strict) throw new KodamaBuildException(call.Location, $"unknown script function '{call.Name}'");
+            if (schema != null && schema.Category != ComponentCategory.ScriptFunction)
+            {
+                throw new KodamaBuildException(call.Location, $"'{call.Name}' is not a script function (derive it from ScriptFunction)");
+            }
+
+            var arguments = call.Arguments;
+            for (var i = 0; i < arguments.Length; i++)
+            {
+                var argument = arguments[i];
+                for (var other = 0; other < i; other++)
+                {
+                    if (arguments[other].Port == argument.Port) throw new KodamaBuildException(argument.Location, $"argument '{argument.Port}' is given twice");
+                }
+                if (argument.IsKey && KeyNotation.IsRootKey(argument.Text)) throw new KodamaBuildException(argument.Location, RootKeyMessage);
+                if (schema == null) continue;
+
+                var port = schema.GetPort(argument.Port);
+                if (port == null) throw new KodamaBuildException(argument.Location, $"{call.Name} has no port '{argument.Port}'");
+                if (argument.IsKey) continue;
+
+                var description = $"port '{argument.Port}' of {call.Name}";
+                if (!port.CanReadLiteral) throw new KodamaBuildException(argument.Location, $"{description} is {port.Type.ValueType}, which cannot be written as a literal");
+                if (port.CreateLiteralSlot(argument.Text) == null) throw new KodamaBuildException(argument.Location, $"{description}: cannot read '{argument.Text}' as {port.Type.ValueType}");
+            }
+            if (schema == null) return;
+
+            foreach (var port in schema.Ports)
+            {
+                if (port.HasDefault) continue;
+
+                var given = false;
+                foreach (var argument in arguments)
+                {
+                    given |= argument.Port == port.Name;
+                }
+                if (!given) throw new KodamaBuildException(call.Location, $"{call.Name} requires argument '{port.Name}'");
             }
         }
     }

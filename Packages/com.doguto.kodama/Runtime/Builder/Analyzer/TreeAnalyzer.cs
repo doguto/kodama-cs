@@ -29,7 +29,9 @@ namespace Kodama
             }
             if (body == null) throw Error(tree, $"<Tree id=\"{id}\"> must have exactly one child node");
 
-            return new IrTree(NodeAnalyzer.Analyze(body, new AnalyzerContext(strict)), variables.ToArray());
+            var context = new AnalyzerContext(strict);
+            var root = NodeAnalyzer.Analyze(body, context);
+            return new IrTree(root, variables.ToArray(), context.Keys);
         }
     }
 }

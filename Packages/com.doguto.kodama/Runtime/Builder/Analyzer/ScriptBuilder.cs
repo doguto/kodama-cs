@@ -103,7 +103,11 @@ namespace Kodama
 
                 var port = schema.GetPort(argument.Port);
                 if (port == null) throw new KodamaBuildException(argument.Location, $"{call.Name} has no port '{argument.Port}'");
-                if (argument.IsKey) continue;
+                if (argument.IsKey)
+                {
+                    context.AddKey(argument.Text, port.Type, argument.Location);
+                    continue;
+                }
 
                 CheckLiteral(argument.Location, $"port '{argument.Port}' of {call.Name}", port, argument.Text);
             }

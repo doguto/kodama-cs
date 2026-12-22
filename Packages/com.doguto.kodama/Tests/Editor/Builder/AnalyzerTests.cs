@@ -363,6 +363,24 @@ namespace Kodama.Tests
                 Is.EqualTo("(While (&& (> k int:0) Unknown(a: k, b: '1')) else=Failure loop=-1 Test.Work)"));
         }
 
+        // ポートの型でキーの型が決まる. 位置は型を決めた最初のポート
+        [Test]
+        public void CollectsTypesOfKeysFromPorts()
+        {
+            var tree = Analyze("<Kodama><Tree id='A'><Sequence><Test.Move speed='{v}' arrived='{done}'/><If if='TestIsPositive(x: n) &amp;&amp; TestNear(range: v)'><Test.Move speed='{v}' arrived='{done}'/></If></Sequence></Tree></Kodama>");
+            Assert.That(
+                tree.Keys.OrderBy(pair => pair.Key).Select(pair => pair.Key + ":" + pair.Value.Type.ValueType + "@" + pair.Value.Location),
+                Is.EqualTo(new[] { "done:System.Boolean@t.xml:1:32", "n:System.Int32@t.xml:1:96", "v:System.Single@t.xml:1:32" }));
+        }
+
+        [TestCase("<Test.Move speed='{k}' arrived='{a}'/><Test.Copy in='{k}' out='{o}'/>", "t.xml:1:70: 'k' is System.String here, but System.Single in t.xml:1:32")]
+        [TestCase("<Test.Move arrived='{k}'/><If if='TestIsPositive(x: k)'><Test.Work/></If>", "t.xml:1:81: 'k' is System.Int32 here, but System.Boolean in t.xml:1:32")]
+        [TestCase("<If if='TestNear(range: k) || TestIsPositive(x: k)'><Test.Work/></If>", "t.xml:1:77: 'k' is System.Int32 here, but System.Single in t.xml:1:49")]
+        public void ReportsKeysUsedAsDifferentTypes(string nodes, string expected)
+        {
+            Assert.That(ErrorOfBody("<Sequence>" + nodes + "</Sequence>"), Is.EqualTo(expected));
+        }
+
         // 初期値はスクリプトの型（long・double・bool・string）で読む
         [TestCase("int", "-9223372036854775808")]
         [TestCase("float", "1e-3")]

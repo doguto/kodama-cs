@@ -36,9 +36,10 @@ namespace Kodama
             var context = new AnalyzerContext(globalContext);
             var root = NodeAnalyzer.Analyze(body, context);
 
-            // ポートで型の決まったキーと <Variable> から、スクリプトだけが使うキーの型を推論して表に足す
+            // ポートで型の決まったキー・<Variable>・SubTree の引数から、スクリプトだけが使うキーの型を推論して表に足す
             var keys = context.Keys;
             var environment = new Dictionary<string, ScriptVariableType>();
+            var declared = new Dictionary<string, Location>();
             foreach (var pair in keys)
             {
                 if (pair.Value.Type == null || !context.ScriptVariables.TryGetValue(pair.Key, out var location)) continue;
@@ -55,6 +56,21 @@ namespace Kodama
                         $"<Variable {variable.Name}> is declared {ScriptTypeChecker.GetName(variable.Type)}, but it is {key.Type.ValueType} in {key.Location}");
                 }
                 environment[variable.Name] = new ScriptVariableType(variable.Type, true);
+                declared[variable.Name] = variable.Location;
+            }
+            foreach (var use in context.ScriptUses)
+            {
+                var head = $"'{use.Name}' is {ScriptTypeChecker.GetName(use.Type)} here";
+                if (keys.TryGetValue(use.Name, out var key) && key.Type != null && GetScriptType(key.Type) != use.Type)
+                {
+                    throw new KodamaBuildException(use.Location, $"{head}, but it is {key.Type.ValueType} in {key.Location}");
+                }
+                if (environment.TryGetValue(use.Name, out var previous) && previous.Type != use.Type)
+                {
+                    throw new KodamaBuildException(use.Location, $"{head}, but it is {ScriptTypeChecker.GetName(previous.Type)} in {declared[use.Name]}");
+                }
+                environment[use.Name] = new ScriptVariableType(use.Type, true);
+                declared[use.Name] = use.Location;
             }
 
             ScriptTypeChecker.Infer(context.Conditions, context.Scripts, environment, context.Strict);
@@ -63,6 +79,12 @@ namespace Kodama
             foreach (var variable in variables)
             {
                 if (!keys.TryGetValue(variable.Name, out var key) || key.Type == null) keys[variable.Name] = new IrKey(GetSlotType(variable.Type), false, key.Written, variable.Location);
+            }
+            foreach (var use in context.ScriptUses)
+            {
+                var known = keys.TryGetValue(use.Name, out var key);
+                if (key.Type == null) keys[use.Name] = new IrKey(GetSlotType(use.Type), false, key.Written || use.Written, known ? key.Location : use.Location);
+                else if (use.Written) keys[use.Name] = new IrKey(key.Type, key.Exact, true, key.Location);
             }
             foreach (var pair in context.ScriptVariables)
             {
@@ -80,7 +102,7 @@ namespace Kodama
             var allKeys = new Dictionary<string, IrKey>(keys);
             foreach (var pair in context.InlinedKeys)
             {
-                allKeys.Add(pair.Key, pair.Value);
+                AnalyzerContext.MergeKey(allKeys, pair.Key, pair.Value);
             }
             variables.AddRange(context.InlinedVariables);
 
@@ -90,7 +112,7 @@ namespace Kodama
             return analyzed;
         }
 
-        static ScriptType GetScriptType(SlotType slotType)
+        internal static ScriptType GetScriptType(SlotType slotType)
         {
             var type = slotType.ValueType;
             if (type == typeof(int) || type == typeof(long)) return ScriptType.Integer;

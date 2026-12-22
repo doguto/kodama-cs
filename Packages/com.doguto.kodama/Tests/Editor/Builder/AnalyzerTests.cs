@@ -513,6 +513,100 @@ namespace Kodama.Tests
             Assert.That(dump.Replace("P#1/", ""), Is.EqualTo(Dump(Analyze(xml, "P").Root)));
         }
 
+        // 引数は呼び出し先のキーを呼び出し側のキーかリテラルに付け替える. 番号は呼び出し側の <Tree> ごとに振り、引数は呼び出しごとに渡る
+        [Test]
+        public void PassesArgumentsToSubTrees()
+        {
+            const string xml = @"<Kodama>
+  <Tree id='M'><Sequence><SubTree id='A' x='5'/><SubTree id='A' x='{n}'/></Sequence></Tree>
+  <Tree id='A'><SubTree id='B' r='{x}'/></Tree>
+  <Tree id='B'><Sequence><Test.Copy in='{r}' out='{o}'/><Script code='w := o'/></Sequence></Tree>
+</Kodama>";
+            var tree = Analyze(xml, "M");
+            Assert.That(
+                Dump(tree.Root),
+                Is.EqualTo(
+                    "(Sequence (Sequence Test.Copy(in: '5', out: {A#1/B#1/o}) (Script A#1/B#1/w))"
+                    + " (Sequence Test.Copy(in: {n}, out: {A#2/B#1/o}) (Script A#2/B#1/w)))"));
+            Assert.That(
+                DumpKeys(tree),
+                Is.EqualTo(new[]
+                {
+                    "A#1/B#1/o:System.String written@t.xml:4:26", "A#1/B#1/w:System.String script written@t.xml:4:71",
+                    "A#2/B#1/o:System.String written@t.xml:4:26", "A#2/B#1/w:System.String script written@t.xml:4:71",
+                    "n:System.String@t.xml:2:49",
+                }));
+            Assert.That(tree.Signature.Keys, Is.EqualTo(new[] { "n" }));
+            Assert.That(Analyze(xml, "A").Signature.Keys, Is.EqualTo(new[] { "x" }));
+        }
+
+        // リテラルの引数は、入れ子の SubTree の先のスクリプトでも呼び出し先のキーの型で読む. 引数につながった <Variable> は引き継がない
+        [Test]
+        public void ReadsLiteralArgumentsAsTypesOfKeys()
+        {
+            var tree = Analyze(@"<Kodama>
+  <Tree id='M'><SubTree id='A' x='2'/></Tree>
+  <Tree id='A'><SubTree id='B' v='{x}'/></Tree>
+  <Tree id='B'><Variable name='v' type='float' initial_value='1'/><If if='v &gt; 1'><Script code='w := v / 4'/></If></Tree>
+</Kodama>", "M");
+            Assert.That(Dump(tree.Root), Is.EqualTo("(If (> float:2 int:1) else=Success (Script A#1/B#1/w))"));
+            Assert.That(DumpKeys(tree), Is.EqualTo(new[] { "A#1/B#1/w:System.Double script written@t.xml:4:99" }));
+            Assert.That(tree.Variables, Is.Empty);
+        }
+
+        // {key} の引数は、呼び出し先のキーの型と書き込みを呼び出し側のキーに伝える
+        [Test]
+        public void ConnectsKeysOfSubTrees()
+        {
+            var tree = Analyze(@"<Kodama>
+  <Tree id='M'><Variable name='hp' type='int'/><SubTree id='P' a='{hp}' b='{s}'/></Tree>
+  <Tree id='P'><Variable name='a' type='int' initial_value='1'/><Sequence><Script code='a += 1'/><Test.Copy in='{b}' out='{o}'/></Sequence></Tree>
+</Kodama>", "M");
+            Assert.That(Dump(tree.Root), Is.EqualTo("(Sequence (Script hp) Test.Copy(in: {s}, out: {P#1/o}))"));
+            Assert.That(tree.Variables.Select(variable => variable.Name), Is.EqualTo(new[] { "hp" }));
+            Assert.That(
+                DumpKeys(tree),
+                Is.EqualTo(new[] { "hp:System.Int64 script written@t.xml:2:16", "P#1/o:System.String written@t.xml:3:98", "s:System.String@t.xml:2:48" }));
+        }
+
+        // _autoremap は、引数に書かなかったキーを同じ名前のキーにつなぐ. _ で始まるキーはつながない
+        [Test]
+        public void AutoremapsKeysExceptPrivateOnes()
+        {
+            var tree = Analyze(@"<Kodama>
+  <Tree id='M'><SubTree id='P' _autoremap='true' i='{j}'/></Tree>
+  <Tree id='P'><Sequence><Test.Copy in='{i}' out='{o}'/><Test.Copy in='a' out='{_t}'/></Sequence></Tree>
+</Kodama>", "M");
+            Assert.That(Dump(tree.Root), Is.EqualTo("(Sequence Test.Copy(in: {j}, out: {o}) Test.Copy(in: 'a', out: {P#1/_t}))"));
+            Assert.That(tree.Signature.Keys.OrderBy(key => key), Is.EqualTo(new[] { "j", "o" }));
+        }
+
+        [TestCase("<Tree id='M'><SubTree id='P' nope='{x}'/></Tree><Tree id='P'><Test.Copy in='a' out='{o}'/></Tree>", "t.xml:1:22: tree 'P' has no key 'nope'")]
+        [TestCase("<Tree id='M'><SubTree id='P' _autoremap='yes'/></Tree><Tree id='P'><Test.Work/></Tree>", "t.xml:1:22: _autoremap must be true or false")]
+        [TestCase(
+            "<Tree id='W'><SubTree id='M' shared='1'/></Tree><Tree id='M'><SubTree id='P' a='{shared}'/></Tree><Tree id='P'><Script code='a := 1'/></Tree>",
+            "t.xml:1:22: cannot pass the literal '1' to key 'shared' of tree 'M', which the tree writes")]
+        [TestCase(
+            "<Tree id='M'><SubTree id='P' k='a'/></Tree><Tree id='P'><If if='TestIsPositive(x: k)'><Test.Work/></If></Tree>",
+            "t.xml:1:22: key 'k' of tree 'P': cannot read 'a' as System.Int32")]
+        [TestCase(
+            "<Tree id='M'><SubTree id='P' o='a'/></Tree><Tree id='P'><If if='TestNear(owner: o)'><Test.Work/></If></Tree>",
+            "t.xml:1:22: key 'o' of tree 'P' is Kodama.Tests.AnalyzerTests, which cannot be written as a literal")]
+        [TestCase(
+            "<Tree id='M'><Sequence><SubTree id='P' x='{k}'/><If if='TestIsPositive(x: k)'><Test.Work/></If></Sequence></Tree><Tree id='P'><Test.Copy in='{x}' out='{o}'/></Tree>",
+            "'k' is System.Int32 here, but System.String in t.xml:1:32")]
+        [TestCase(
+            "<Tree id='M'><Sequence><SubTree id='P' v='{k}'/><If if='TestIsPositive(x: k)'><Test.Work/></If></Sequence></Tree>"
+            + "<Tree id='P'><Variable name='v' type='float'/><Script code='v += 1'/></Tree>",
+            "t.xml:1:32: 'k' is float here, but it is System.Int32 in")]
+        [TestCase(
+            "<Tree id='M'><Variable name='k' type='int'/><SubTree id='P' v='{k}'/></Tree><Tree id='P'><Variable name='v' type='float'/><Script code='v += 1'/></Tree>",
+            "t.xml:1:53: 'k' is float here, but it is int in t.xml:1:22")]
+        public void ReportsErrorsOfSubTreeArguments(string trees, string expected)
+        {
+            StringAssert.Contains(expected, ErrorOf("<Kodama>" + trees + "</Kodama>"));
+        }
+
         [TestCase("<Tree id='A'><SubTree id='B'/></Tree>", "t.xml:1:22: unknown tree 'B'")]
         [TestCase("<Tree id='A'><SubTree id='B'/></Tree><Tree id='B'><SubTree id='A'/></Tree>", "t.xml:1:59: recursive SubTree 'A'")]
         [TestCase("<Tree id='A'><SubTree id='A'/></Tree>", "t.xml:1:22: recursive SubTree 'A'")]

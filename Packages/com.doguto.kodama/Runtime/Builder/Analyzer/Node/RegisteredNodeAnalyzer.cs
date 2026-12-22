@@ -16,7 +16,7 @@ namespace Kodama
                 throw Error(element, $"'{element.Name}' is a script function: call it inside <If if=\"...\"> or <While if=\"...\">, e.g. if=\"{element.Name}(...)\"");
             }
 
-            var ports = GetPorts(element, schema);
+            var ports = GetPorts(element, schema, context);
             if (element.Children.Count == 0)
             {
                 if (category == ComponentCategory.Decorator) throw Error(element, $"'{element.Name}' is a decorator and needs exactly one child");
@@ -35,7 +35,7 @@ namespace Kodama
         }
 
         // 未登録の種別は検査しない
-        static IrPort[] GetPorts(XmlElement element, ComponentSchema schema)
+        static IrPort[] GetPorts(XmlElement element, ComponentSchema schema, AnalyzerContext context)
         {
             var ports = new IrPort[element.Attributes.Count];
             for (var i = 0; i < ports.Length; i++)
@@ -49,7 +49,11 @@ namespace Kodama
 
                 var port = schema.GetPort(attribute.Name);
                 if (port == null) throw Error(element, $"<{element.Name}> has no port '{attribute.Name}'");
-                if (isKey) continue;
+                if (isKey)
+                {
+                    context.AddKey(text, port.Type, element.Location);
+                    continue;
+                }
 
                 var description = $"port '{attribute.Name}' of <{element.Name}>";
                 if (port.IsOutput) throw Error(element, $"{description} is an output and needs a {{key}}");

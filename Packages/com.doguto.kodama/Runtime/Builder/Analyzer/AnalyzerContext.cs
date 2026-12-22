@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Kodama
 {
     // ツリー 1 本を解析するあいだ、各 Analyzer が共有するもの
@@ -9,6 +11,19 @@ namespace Kodama
         public AnalyzerContext(bool strict)
         {
             Strict = strict;
+        }
+
+        public readonly Dictionary<string, IrKey> Keys = new Dictionary<string, IrKey>();
+
+        // 同じキーを別の型のポートが使えばエラー
+        public void AddKey(string name, SlotType type, Location location)
+        {
+            if (!Keys.TryGetValue(name, out var key))
+            {
+                Keys.Add(name, new IrKey(type, location));
+                return;
+            }
+            if (key.Type != type) throw new KodamaBuildException(location, $"'{name}' is {type.ValueType} here, but {key.Type.ValueType} in {key.Location}");
         }
     }
 }

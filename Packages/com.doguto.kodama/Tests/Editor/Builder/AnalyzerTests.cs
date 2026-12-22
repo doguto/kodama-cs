@@ -61,6 +61,12 @@ namespace Kodama.Tests
 
         static string DumpTree(string body, bool strict = true) => Dump(Analyze("<Kodama><Tree id='A'>" + body + "</Tree></Kodama>", "A", strict).Root);
 
+        // 型（ポートで決まらなければ script）と書き込みの有無
+        static string[] DumpKeys(IrTree tree) =>
+            tree.Keys.OrderBy(pair => pair.Key)
+                .Select(pair => pair.Key + ":" + (pair.Value.Type?.ValueType.ToString() ?? "?") + (pair.Value.Exact || pair.Value.Type == null ? "" : " script") + (pair.Value.Written ? " written" : "") + "@" + pair.Value.Location)
+                .ToArray();
+
         static string ErrorOf(string xml) =>
             Assert.Throws<KodamaBuildException>(() => new Analyzer(true).Check(new[] { XmlParser.Parse(xml, "t.xml") })).Message;
 
@@ -369,8 +375,8 @@ namespace Kodama.Tests
         {
             var tree = Analyze("<Kodama><Tree id='A'><Sequence><Test.Move speed='{v}' arrived='{done}'/><If if='TestIsPositive(x: n) &amp;&amp; TestNear(range: v)'><Test.Move speed='{v}' arrived='{done}'/></If></Sequence></Tree></Kodama>");
             Assert.That(
-                tree.Keys.OrderBy(pair => pair.Key).Select(pair => pair.Key + ":" + pair.Value.Type.ValueType + "@" + pair.Value.Location),
-                Is.EqualTo(new[] { "done:System.Boolean@t.xml:1:32", "n:System.Int32@t.xml:1:96", "v:System.Single@t.xml:1:32" }));
+                DumpKeys(tree),
+                Is.EqualTo(new[] { "done:System.Boolean written@t.xml:1:32", "n:System.Int32@t.xml:1:96", "v:System.Single@t.xml:1:32" }));
         }
 
         [TestCase("<Test.Move speed='{k}' arrived='{a}'/><Test.Copy in='{k}' out='{o}'/>", "t.xml:1:70: 'k' is System.String here, but System.Single in t.xml:1:32")]
@@ -394,11 +400,11 @@ namespace Kodama.Tests
   </Sequence></Tree></Kodama>");
 
             Assert.That(
-                tree.Keys.OrderBy(pair => pair.Key).Select(pair => pair.Key + ":" + pair.Value.Type.ValueType + "@" + pair.Value.Location),
+                DumpKeys(tree),
                 Is.EqualTo(new[]
                 {
-                    "count:System.Int64@t.xml:5:19", "done:System.Boolean@t.xml:6:61", "hp:System.Int64@t.xml:2:3",
-                    "range:System.Single@t.xml:6:22", "ratio:System.Double@t.xml:5:36",
+                    "count:System.Int64 script written@t.xml:5:19", "done:System.Boolean written@t.xml:6:61", "hp:System.Int64 script@t.xml:2:3",
+                    "range:System.Single@t.xml:6:22", "ratio:System.Double script written@t.xml:5:36",
                 }));
         }
 
@@ -417,7 +423,15 @@ namespace Kodama.Tests
         public void KeepsKeysWithoutTypesWhenNotStrict()
         {
             var tree = Analyze("<Kodama><Tree id='A'><If if='Unknown(a: k) &amp;&amp; k &gt; 0'><Unknown speed='{k}'/></If></Tree></Kodama>", "A", false);
-            Assert.That(tree.Keys, Is.Empty);
+            Assert.That(DumpKeys(tree), Is.EqualTo(new[] { "k:?@t.xml:1:38" }));
+        }
+
+        // 後のポートで型が決まれば、その型と位置にする. 書き込みはどこか 1 か所で書けば true
+        [Test]
+        public void LaterPortsDecideTypesOfKeys()
+        {
+            var tree = Analyze("<Kodama><Tree id='A'><Sequence><Unknown a='{k}'/><Test.Copy in='{k}' out='{o}'/><Script code='k := o'/></Sequence></Tree></Kodama>", "A", false);
+            Assert.That(DumpKeys(tree), Is.EqualTo(new[] { "k:System.String written@t.xml:1:50", "o:System.String written@t.xml:1:50" }));
         }
 
         // 初期値はスクリプトの型（long・double・bool・string）で読む

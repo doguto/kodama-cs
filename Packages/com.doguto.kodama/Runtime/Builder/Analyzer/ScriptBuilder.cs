@@ -24,6 +24,7 @@ namespace Kodama
             {
                 if (KeyNotation.IsRootKey(statement.Variable)) throw new KodamaBuildException(statement.Location, RootKeyMessage);
                 context.ScriptVariables.TryAdd(statement.Variable, statement.Location);
+                context.WrittenByScripts.Add(statement.Variable);
                 CheckExpression(statement.Value, context);
             }
             context.Scripts.Add(statements);
@@ -106,13 +107,17 @@ namespace Kodama
                     if (arguments[other].Port == argument.Port) throw new KodamaBuildException(argument.Location, $"argument '{argument.Port}' is given twice");
                 }
                 if (argument.IsKey && KeyNotation.IsRootKey(argument.Text)) throw new KodamaBuildException(argument.Location, RootKeyMessage);
-                if (schema == null) continue;
+                if (schema == null)
+                {
+                    if (argument.IsKey) context.AddKey(argument.Text, null, false, argument.Location);
+                    continue;
+                }
 
                 var port = schema.GetPort(argument.Port);
                 if (port == null) throw new KodamaBuildException(argument.Location, $"{call.Name} has no port '{argument.Port}'");
                 if (argument.IsKey)
                 {
-                    context.AddKey(argument.Text, port.Type, argument.Location);
+                    context.AddKey(argument.Text, port.Type, false, argument.Location);
                     continue;
                 }
 

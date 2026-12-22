@@ -20,15 +20,21 @@ namespace Kodama
         public readonly List<List<ScriptStatement>> Scripts = new List<List<ScriptStatement>>();
         public readonly Dictionary<string, Location> ScriptVariables = new Dictionary<string, Location>();
 
-        // 同じキーを別の型のポートが使えばエラー
-        public void AddKey(string name, SlotType type, Location location)
+        // スクリプトが代入するキー
+        public readonly HashSet<string> WrittenByScripts = new HashSet<string>();
+
+        // ポートが使うキー. type が null なら未登録の種別のポート. 同じキーを別の型のポートが使えばエラー
+        public void AddKey(string name, SlotType type, bool written, Location location)
         {
             if (!Keys.TryGetValue(name, out var key))
             {
-                Keys.Add(name, new IrKey(type, location));
+                Keys.Add(name, new IrKey(type, type != null, written, location));
                 return;
             }
-            if (key.Type != type) throw new KodamaBuildException(location, $"'{name}' is {type.ValueType} here, but {key.Type.ValueType} in {key.Location}");
+            if (type != null && key.Type != null && key.Type != type) throw new KodamaBuildException(location, $"'{name}' is {type.ValueType} here, but {key.Type.ValueType} in {key.Location}");
+
+            if (key.Type == null) Keys[name] = new IrKey(type, type != null, key.Written || written, type != null ? location : key.Location);
+            else if (written) Keys[name] = new IrKey(key.Type, true, true, key.Location);
         }
     }
 }

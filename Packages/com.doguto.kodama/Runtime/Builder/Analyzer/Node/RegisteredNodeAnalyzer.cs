@@ -45,13 +45,17 @@ namespace Kodama
                 var text = isKey ? KeyNotation.GetKeyName(attribute.Value) : attribute.Value;
                 if (isKey && KeyNotation.IsRootKey(text)) throw Error(element, RootKeyMessage);
                 ports[i] = new IrPort(attribute.Name, isKey, text);
-                if (schema == null) continue;
+                if (schema == null)
+                {
+                    if (isKey) context.AddKey(text, null, false, element.Location);
+                    continue;
+                }
 
                 var port = schema.GetPort(attribute.Name);
                 if (port == null) throw Error(element, $"<{element.Name}> has no port '{attribute.Name}'");
                 if (isKey)
                 {
-                    context.AddKey(text, port.Type, element.Location);
+                    context.AddKey(text, port.Type, port.IsOutput, element.Location);
                     continue;
                 }
 

@@ -61,7 +61,7 @@ namespace Kodama
 
                 var description = $"port '{attribute.Name}' of <{element.Name}>";
                 if (port.IsOutput) throw Error(element, $"{description} is an output and needs a {{key}}");
-                CheckLiteral(element.Location, description, port, text);
+                CheckLiteral(element.Location, description, port.Type, text);
             }
 
             if (schema == null) return ports;

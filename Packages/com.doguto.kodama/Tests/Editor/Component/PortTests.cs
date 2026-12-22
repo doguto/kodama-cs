@@ -99,10 +99,10 @@ namespace Kodama.Tests
         {
             var speed = PortSchema.In<float>("speed");
 
-            var port = new PortBinder(new[] { speed.CreateLiteralSlot("2.5") }).In<float>(0);
+            var port = new PortBinder(new[] { speed.Type.CreateLiteralSlot("2.5") }).In<float>(0);
 
             Assert.That(port.Value, Is.EqualTo(2.5f));
-            Assert.That(speed.CreateLiteralSlot("fast"), Is.Null);
+            Assert.That(speed.Type.CreateLiteralSlot("fast"), Is.Null);
         }
     }
 }

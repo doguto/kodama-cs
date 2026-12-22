@@ -119,6 +119,37 @@ namespace Kodama.Tests
             Assert.That(ErrorOf(new[] { "i := 1; f := 1.5; b := true; s := 'a'" }, new[] { condition }), Is.EqualTo(expected));
         }
 
+        static ScriptExpression CaseCondition(string variable, string caseValue)
+        {
+            var location = new Location("t.xml", 1, 1);
+            return new ScriptBinaryExpression(location, ScriptBinaryOperator.Equal, new ScriptVariableExpression(location, variable), new ScriptCaseLiteralExpression(location, caseValue));
+        }
+
+        // Switch の case の値は、比べる相手の型で読む
+        [TestCase("i", "-3")]
+        [TestCase("f", "1.5")]
+        [TestCase("f", "2")]
+        [TestCase("b", "true")]
+        [TestCase("s", "1")]
+        [TestCase("s", "true")]
+        public void ReadsCaseValuesAsTheTypeOfTheVariable(string variable, string caseValue)
+        {
+            var environment = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'" });
+            Assert.DoesNotThrow(() => ScriptTypeChecker.Infer(new List<ScriptExpression> { CaseCondition(variable, caseValue) }, new List<List<ScriptStatement>>(), environment, true));
+        }
+
+        [TestCase("i", "1.5", "t.xml:1:1: cannot read case '1.5' as int")]
+        [TestCase("i", "a", "t.xml:1:1: cannot read case 'a' as int")]
+        [TestCase("f", "a", "t.xml:1:1: cannot read case 'a' as float")]
+        [TestCase("b", "1", "t.xml:1:1: cannot read case '1' as bool")]
+        public void ReportsCaseValuesThatCannotBeRead(string variable, string caseValue, string expected)
+        {
+            var environment = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'" });
+            var exception = Assert.Throws<KodamaBuildException>(() =>
+                ScriptTypeChecker.Infer(new List<ScriptExpression> { CaseCondition(variable, caseValue) }, new List<List<ScriptStatement>>(), environment, true));
+            Assert.That(exception.Message, Is.EqualTo(expected));
+        }
+
         [TestCase("n := 1; n := 'a'", "t.xml:1:14: cannot assign string to 'n' (int)")]
         [TestCase("b := true; b := 1.5", "t.xml:1:17: cannot assign float to 'b' (bool)")]
         [TestCase("b := true; b += 1", "t.xml:1:12: 'b' is bool, not a number")]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Kodama
 {
@@ -57,6 +58,11 @@ namespace Kodama
                 case ScriptBooleanLiteralExpression literal:
                 {
                     var constant = new Constant<bool>(literal.Value);
+                    return (slots, injectTable, context) => constant;
+                }
+                case ScriptCaseLiteralExpression literal:
+                {
+                    var constant = new Constant<bool>(literal.Text == "true");
                     return (slots, injectTable, context) => constant;
                 }
                 case ScriptVariableExpression variable:
@@ -166,6 +172,11 @@ namespace Kodama
                     var constant = new Constant<long>(literal.Value);
                     return (slots, injectTable, context) => constant;
                 }
+                case ScriptCaseLiteralExpression literal:
+                {
+                    var constant = new Constant<long>(long.Parse(literal.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
+                    return (slots, injectTable, context) => constant;
+                }
                 case ScriptVariableExpression variable:
                 {
                     var index = GetSlotIndex(variable.Name, typeof(int), typeof(long));
@@ -222,6 +233,11 @@ namespace Kodama
                     var constant = new Constant<double>(literal.Value);
                     return (slots, injectTable, context) => constant;
                 }
+                case ScriptCaseLiteralExpression literal:
+                {
+                    var constant = new Constant<double>(double.Parse(literal.Text, NumberStyles.Float, CultureInfo.InvariantCulture));
+                    return (slots, injectTable, context) => constant;
+                }
                 case ScriptVariableExpression variable:
                 {
                     var index = GetSlotIndex(variable.Name, typeof(float), typeof(double));
@@ -268,6 +284,11 @@ namespace Kodama
                 case ScriptStringLiteralExpression literal:
                 {
                     var constant = new Constant<string>(literal.Value);
+                    return (slots, injectTable, context) => constant;
+                }
+                case ScriptCaseLiteralExpression literal:
+                {
+                    var constant = new Constant<string>(literal.Text);
                     return (slots, injectTable, context) => constant;
                 }
                 case ScriptVariableExpression variable:

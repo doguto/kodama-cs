@@ -89,7 +89,7 @@ namespace Kodama
         static void AddUse(AnalyzerContext context, string name, IrKey key, Location location)
         {
             if (key.Exact || key.Type == null) context.AddKey(name, key.Type, key.Written, location);
-            else context.ScriptUses.Add((name, TreeAnalyzer.GetScriptType(key.Type), key.Written, location));
+            else context.ScriptUses.Add(new ScriptUse(name, TreeAnalyzer.GetScriptType(key.Type), key.Written, location));
         }
     }
 }

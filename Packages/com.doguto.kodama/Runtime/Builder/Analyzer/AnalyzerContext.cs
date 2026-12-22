@@ -34,7 +34,7 @@ namespace Kodama
         public readonly HashSet<string> WrittenByScripts = new HashSet<string>();
 
         // SubTree の引数でつないだキーのうち、呼び出し先でスクリプトの型だけが決まっているもの
-        public readonly List<(string Name, ScriptType Type, bool Written, Location Location)> ScriptUses = new List<(string, ScriptType, bool, Location)>();
+        public readonly List<ScriptUse> ScriptUses = new List<ScriptUse>();
 
         // ポートが使うキー. type が null なら未登録の種別のポート. 同じキーを別の型のポートが使えばエラー
         public void AddKey(string name, SlotType type, bool written, Location location)

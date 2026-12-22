@@ -66,7 +66,8 @@ namespace Kodama
             {
                 if (!signature.ContainsKey(key)) return "{" + prefix + key + "}";
                 if (arguments.TryGetValue(key, out var argument)) return argument;
-                return autoremap && key[0] != '_' ? "{" + key + "}" : "{" + prefix + key + "}";
+                if (autoremap && key[0] != '_') return "{" + key + "}";
+                return "{" + prefix + key + "}";
             }
 
             foreach (var pair in callee.Keys)

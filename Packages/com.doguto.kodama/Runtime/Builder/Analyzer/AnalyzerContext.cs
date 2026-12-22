@@ -53,7 +53,13 @@ namespace Kodama
         // 同じ名前のキーがあれば、型の決まっているほうを残す. どちらも決まっていれば、C# の型まで決まったほうを残す
         public static void MergeKey(Dictionary<string, IrKey> keys, string name, IrKey key)
         {
-            if (keys.TryGetValue(name, out var existing) && existing.Type != null && !(key.Exact && !existing.Exact)) return;
+            if (!keys.TryGetValue(name, out var existing) || existing.Type == null)
+            {
+                keys[name] = key;
+                return;
+            }
+            if (existing.Exact) return;
+            if (!key.Exact) return;
             keys[name] = key;
         }
     }

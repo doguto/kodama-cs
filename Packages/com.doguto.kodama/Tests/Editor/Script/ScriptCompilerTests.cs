@@ -64,11 +64,11 @@ namespace Kodama.Tests
 
             public Fixture(List<ScriptExpression> conditionAsts, List<List<ScriptStatement>> scriptAsts, params BlackboardKey[] declared)
             {
-                var environment = declared.ToDictionary(key => key.Name, key => new ScriptVariableType(scriptTypes[key.Type.ValueType], true));
-                ScriptTypeChecker.Infer(conditionAsts, scriptAsts, environment, true);
+                var variableTypes = declared.ToDictionary(key => key.Name, key => new ScriptVariableType(scriptTypes[key.Type.ValueType], true));
+                ScriptTypeChecker.Infer(conditionAsts, scriptAsts, variableTypes, true);
 
                 var keys = declared.ToList();
-                foreach (var pair in environment)
+                foreach (var pair in variableTypes)
                 {
                     if (!pair.Value.Fixed) keys.Add(new BlackboardKey(pair.Key, inferredSlotTypes[pair.Value.Type]));
                 }
@@ -76,11 +76,11 @@ namespace Kodama.Tests
 
                 foreach (var condition in conditionAsts)
                 {
-                    conditions.Add(ScriptCompiler.CompileCondition(condition, environment, layout, CompileCall));
+                    conditions.Add(ScriptCompiler.CompileCondition(condition, variableTypes, layout, CompileCall));
                 }
                 foreach (var statements in scriptAsts)
                 {
-                    scripts.Add(ScriptCompiler.CompileStatements(statements, environment, layout, CompileCall));
+                    scripts.Add(ScriptCompiler.CompileStatements(statements, variableTypes, layout, CompileCall));
                 }
             }
 

@@ -59,6 +59,28 @@ namespace Kodama.Tests
             }
         }
 
+        sealed class IsNear : ScriptFunction
+        {
+            internal static readonly PortSchema[] KodamaPorts = { PortSchema.In<int>("x"), PortSchema.In<int>("limit", 10) };
+
+            In<int> x;
+            In<int> limit;
+            Squad squad;
+
+            protected override void Bind(in PortBinder portBinder, InjectTable injectTable)
+            {
+                x = portBinder.In<int>(0);
+                limit = portBinder.In<int>(1);
+                squad = injectTable.Require<Squad>("IsNear", "squad");
+            }
+
+            public override bool Evaluate()
+            {
+                squad.Orders++;
+                return Context.Now >= 0 && x.Value < limit.Value;
+            }
+        }
+
         sealed class Squad
         {
             public int Orders;
@@ -92,6 +114,7 @@ namespace Kodama.Tests
             ComponentRegistry.Add("Generator.Copy", ComponentCategory.SyncAction, Copy.KodamaPorts, () => new Copy());
             ComponentRegistry.Add("Generator.Count", ComponentCategory.Decorator, Count.KodamaPorts, () => new Count());
             ComponentRegistry.Add("Generator.Order", ComponentCategory.SyncAction, Order.KodamaPorts, () => new Order());
+            ComponentRegistry.Add("GeneratorIsNear", ComponentCategory.ScriptFunction, IsNear.KodamaPorts, () => new IsNear());
             ComponentRegistry.Add("Generator.Action", ComponentCategory.Action, actionPorts, () =>
             {
                 var action = new ScriptedAction { Behavior = () => Status.Running };
@@ -135,6 +158,15 @@ namespace Kodama.Tests
         [TestCase("<Sleep milliseconds='60000'/>", Status.Running)]
         [TestCase("<Wait milliseconds='0'/>", Status.Success)]
         [TestCase("<Wait milliseconds='60000'/>", Status.Running)]
+        [TestCase("<If if='false'><F/></If>", Status.Success)]
+        [TestCase("<If if='false' else='Failure'><S/></If>", Status.Failure)]
+        [TestCase("<If if='true' else='Failure'><S/></If>", Status.Success)]
+        [TestCase("<While if='false'><S/></While>", Status.Failure)]
+        [TestCase("<While if='false' else='Success'><F/></While>", Status.Success)]
+        [TestCase("<While if='true' loop_count='2'><S/></While>", Status.Success)]
+        [TestCase("<IfElse if='true'><S/><F/></IfElse>", Status.Success)]
+        [TestCase("<IfElse if='false'><S/><F/></IfElse>", Status.Failure)]
+        [TestCase("<Script code='x := 1'/>", Status.Success)]
         public void GeneratesEveryKindOfNode(string body, Status expected)
         {
             Assert.That(GenerateBody(body).Instantiate(new Blackboard(), new InjectTable()).Tick(), Is.EqualTo(expected));
@@ -305,6 +337,101 @@ namespace Kodama.Tests
             Assert.That(first.Orders, Is.EqualTo(1));
             Assert.That(second.Orders, Is.EqualTo(0));
             Assert.Throws<KodamaBuildException>(() => template.Instantiate(new Blackboard(), new InjectTable()));
+        }
+
+        // 前の Script の代入を、あとの条件と Script が見る
+        [Test]
+        public void RunsScriptsAndConditions()
+        {
+            var template = GenerateBody(
+                "<Sequence><Script code='n := 2; x := n / 4.0'/>"
+                + "<IfElse if='n == 1'><Script code='r := 10'/><Script code='r := 20'/></IfElse>"
+                + "<If if='r == 20 &amp;&amp; x &lt; 1'><Script code='s := \"done\"'/></If>"
+                + "<If if='r == 10'><Script code='s := \"wrong\"'/></If></Sequence>");
+            var blackboard = new Blackboard();
+
+            Assert.That(template.Instantiate(blackboard, new InjectTable()).Tick(), Is.EqualTo(Status.Success));
+
+            Assert.That(blackboard.Get<double>("x"), Is.EqualTo(0.5));
+            Assert.That(blackboard.Get<long>("r"), Is.EqualTo(20));
+            Assert.That(blackboard.Get<string>("s"), Is.EqualTo("done"));
+        }
+
+        [TestCase("idle", 1)]
+        [TestCase("attack", 2)]
+        [TestCase("other", 3)]
+        public void SwitchEntersTheMatchingCase(string mode, long expected)
+        {
+            var template = GenerateBody(
+                "<Variable name='mode' type='string'/><Switch2 variable='{mode}' case_1='idle' case_2='attack'>"
+                + "<Script code='r := 1'/><Script code='r := 2'/><Script code='r := 3'/></Switch2>");
+            var blackboard = new Blackboard();
+            blackboard.Set("mode", mode);
+
+            template.Instantiate(blackboard, new InjectTable()).Tick();
+
+            Assert.That(blackboard.Get<long>("r"), Is.EqualTo(expected));
+        }
+
+        // 別の分岐の Script の代入を、次の tick の While が見る
+        [Test]
+        public void WhileHaltsTheChildWhenAnotherBranchChangesTheKey()
+        {
+            var tree = GenerateBody(
+                "<Variable name='stop' type='bool' initial_value='false'/>"
+                + "<Parallel><While if='!stop'><A/></While><Sequence><A/><Script code='stop := true'/></Sequence></Parallel>").Instantiate(new Blackboard(), new InjectTable());
+            Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
+
+            actions[1].Behavior = () => Status.Success;
+            Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
+            Assert.That(tree.Tick(), Is.EqualTo(Status.Failure));
+            Assert.That(actions[0].Halts, Is.EqualTo(1));
+        }
+
+        // ポートとスクリプトが同じキーを使うと、ポートの型のスロットを読み書きする
+        [Test]
+        public void ScriptsUseTheSlotTypeOfThePort()
+        {
+            var template = GenerateBody("<Sequence><Script code='a := 3'/><Generator.Copy in='{a}' add='1' out='{b}'/><Script code='b *= 2'/></Sequence>");
+            var blackboard = new Blackboard();
+
+            template.Instantiate(blackboard, new InjectTable()).Tick();
+
+            Assert.That(blackboard.Get<int>("a"), Is.EqualTo(3));
+            Assert.That(blackboard.Get<int>("b"), Is.EqualTo(8));
+        }
+
+        // 引数のキーは付け替え、リテラルは定数になる
+        [Test]
+        public void ScriptsUseSubTreeArguments()
+        {
+            var template = Generate(
+                "<Tree id='M'><Variable name='count' type='int' initial_value='0'/>"
+                + "<Sequence><SubTree id='P' c='{count}' step='2'/><SubTree id='P' c='{count}' step='3'/></Sequence></Tree>"
+                + "<Tree id='P'><Variable name='c' type='int'/><Variable name='step' type='int'/>"
+                + "<If if='c &gt;= 0' else='Failure'><Script code='tmp := c; c += step'/></If></Tree>");
+            var blackboard = new Blackboard();
+
+            Assert.That(template.Instantiate(blackboard, new InjectTable()).Tick(), Is.EqualTo(Status.Success));
+
+            Assert.That(blackboard.Get<long>("count"), Is.EqualTo(5));
+            Assert.That(blackboard.Get<long>("P#2/tmp"), Is.EqualTo(2));
+        }
+
+        // 引数・既定値・[Inject]・Context
+        [TestCase("GeneratorIsNear(x: a)", 9, Status.Success)]
+        [TestCase("GeneratorIsNear(x: a)", 10, Status.Failure)]
+        [TestCase("GeneratorIsNear(x: a, limit: 5)", 9, Status.Failure)]
+        [TestCase("!GeneratorIsNear(x: a) || a == 9", 9, Status.Success)]
+        public void CallsScriptFunctions(string condition, int a, Status expected)
+        {
+            var template = GenerateBody("<If if='" + condition + "' else='Failure'><S/></If>");
+            var blackboard = new Blackboard();
+            blackboard.Set("a", a);
+            var squad = new Squad();
+
+            Assert.That(template.Instantiate(blackboard, new InjectTable().Add(squad)).Tick(), Is.EqualTo(expected));
+            Assert.That(squad.Orders, Is.EqualTo(1));
         }
     }
 }

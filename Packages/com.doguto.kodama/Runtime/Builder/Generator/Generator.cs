@@ -8,17 +8,24 @@ namespace Kodama
     {
         readonly List<NodeFactory> factories = new List<NodeFactory>();
         readonly SlotLayout layout;
+        readonly Dictionary<string, ScriptVariableType> variableTypes;
         int maxDepth;
 
-        Generator(SlotLayout layout) => this.layout = layout;
+        Generator(SlotLayout layout, Dictionary<string, ScriptVariableType> variableTypes)
+        {
+            this.layout = layout;
+            this.variableTypes = variableTypes;
+        }
 
         // tree は strict な Analyzer で検査済みのもの
         public static TreeTemplate Generate(IrTree tree)
         {
             var keys = new List<BlackboardKey>();
+            var variableTypes = new Dictionary<string, ScriptVariableType>();
             foreach (var pair in tree.Keys)
             {
                 keys.Add(new BlackboardKey(pair.Key, pair.Value.Type));
+                variableTypes.Add(pair.Key, new ScriptVariableType(TreeAnalyzer.GetScriptType(pair.Value.Type), true));
             }
             var layout = new SlotLayout(keys.ToArray());
 
@@ -35,7 +42,7 @@ namespace Kodama
                     $"<Variable {variable.Name}> initial_value: cannot read '{variable.InitialValue}' as {type.ValueType}");
             }
 
-            var generator = new Generator(layout);
+            var generator = new Generator(layout, variableTypes);
             generator.Add(tree.Root, 1);
             return new TreeTemplate(generator.factories.ToArray(), generator.maxDepth, layout, initialValues);
         }
@@ -54,6 +61,12 @@ namespace Kodama
                 {
                     var createComponent = GetComponentFactory(action.Type, action.Ports);
                     factory = context => (Node)createComponent(context);
+                    break;
+                }
+                case IrScript script:
+                {
+                    var createAssigners = ScriptCompiler.CompileStatements(script.Statements, variableTypes, layout, CompileCall);
+                    factory = context => new ScriptNode(createAssigners(context));
                     break;
                 }
                 case IrDecorator decorator:
@@ -96,6 +109,23 @@ namespace Kodama
                     factory = context => new DelayNode(milliseconds) { Child = child };
                     break;
                 }
+                case IrIf ifNode:
+                {
+                    var createCondition = CompileCondition(ifNode.Condition);
+                    var otherwise = ifNode.Otherwise;
+                    var child = Add(ifNode.Child, depth + 1);
+                    factory = context => new IfNode(createCondition(context), otherwise) { Child = child };
+                    break;
+                }
+                case IrWhile whileNode:
+                {
+                    var createCondition = CompileCondition(whileNode.Condition);
+                    var otherwise = whileNode.Otherwise;
+                    var loopCount = whileNode.LoopCount;
+                    var child = Add(whileNode.Child, depth + 1);
+                    factory = context => new WhileNode(createCondition(context), otherwise, loopCount) { Child = child };
+                    break;
+                }
                 case IrCustomDecorator decorator:
                 {
                     var createComponent = GetComponentFactory(decorator.Type, decorator.Ports);
@@ -117,6 +147,28 @@ namespace Kodama
                         case IrControlKind.SequenceWithMemory: factory = context => new SequenceWithMemoryNode { Children = children }; break;
                         case IrControlKind.Fallback: factory = context => new FallbackNode { Children = children }; break;
                     }
+                    break;
+                }
+                case IrIfElse ifElse:
+                {
+                    var createCondition = CompileCondition(ifElse.Condition);
+                    var children = AddChildren(new[] { ifElse.WhenTrue, ifElse.WhenFalse }, depth);
+                    factory = context => new IfElseNode(createCondition(context)) { Children = children };
+                    break;
+                }
+                case IrSwitch switchNode:
+                {
+                    var createCases = Array.ConvertAll(switchNode.Cases, CompileCondition);
+                    var children = AddChildren(switchNode.Children, depth);
+                    factory = context =>
+                    {
+                        var cases = new ScriptEvaluator<bool>[createCases.Length];
+                        for (var i = 0; i < cases.Length; i++)
+                        {
+                            cases[i] = createCases[i](context);
+                        }
+                        return new SwitchNode(cases) { Children = children };
+                    };
                     break;
                 }
                 case IrParallel parallel:
@@ -146,7 +198,7 @@ namespace Kodama
                     };
                     break;
                 }
-                default: throw new KodamaBuildException(node.Location, $"<{node.Name}> is not supported yet");
+                default: throw new InvalidOperationException($"unexpected node {node.GetType()}");
             }
             factories[index] = factory;
             return index;
@@ -162,7 +214,18 @@ namespace Kodama
             return indices;
         }
 
-        // 登録したノードを作り、ポートと [Inject] を結ぶ関数
+        ScriptFactory<ScriptEvaluator<bool>> CompileCondition(ScriptExpression condition) =>
+            ScriptCompiler.CompileCondition(condition, variableTypes, layout, CompileCall);
+
+        // 式の中の ScriptFunction の呼び出し. 引数はノードのポートと同じように結ぶ
+        ScriptFactory<ScriptEvaluator<bool>> CompileCall(ScriptCallExpression call)
+        {
+            var ports = Array.ConvertAll(call.Arguments, argument => new IrPort(argument.Port, argument.IsKey, argument.Text));
+            var createComponent = GetComponentFactory(call.Name, ports);
+            return context => new ScriptFunctionCall((ScriptFunction)createComponent(context));
+        }
+
+        // 登録したノードか ScriptFunction を作り、ポートと [Inject] を結ぶ関数
         Func<InstantiateContext, KodamaComponent> GetComponentFactory(string type, IrPort[] ports)
         {
             var schema = ComponentRegistry.GetSchema(type);
@@ -190,6 +253,7 @@ namespace Kodama
                     slots[i] = literals[i] ?? context.Slots[keyIndices[i]];
                 }
                 var component = create();
+                component.context = context.Context;
                 component.Bind(slots, context.InjectTable);
                 return component;
             };

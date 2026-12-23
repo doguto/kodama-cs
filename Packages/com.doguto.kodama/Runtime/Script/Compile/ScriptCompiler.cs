@@ -5,16 +5,16 @@ using System.Globalization;
 namespace Kodama
 {
     // 型の検査を済ませた式を、評価の木を作る関数（ScriptFactory）にする. Template の構築のときに 1 回.
-    // 変数の型はスロットの型で決める. environment は ScriptTypeChecker.Infer(final = true) 済み、変数はすべて layout にあること
+    // 変数の型はスロットの型で決める. variableTypes は ScriptTypeChecker.Infer(final = true) 済み、変数はすべて layout にあること
     internal sealed class ScriptCompiler
     {
-        readonly Dictionary<string, ScriptVariableType> environment;
+        readonly Dictionary<string, ScriptVariableType> variableTypes;
         readonly SlotLayout layout;
         readonly Func<ScriptCallExpression, ScriptFactory<ScriptEvaluator<bool>>> compileCall;
 
-        ScriptCompiler(Dictionary<string, ScriptVariableType> environment, SlotLayout layout, Func<ScriptCallExpression, ScriptFactory<ScriptEvaluator<bool>>> compileCall)
+        ScriptCompiler(Dictionary<string, ScriptVariableType> variableTypes, SlotLayout layout, Func<ScriptCallExpression, ScriptFactory<ScriptEvaluator<bool>>> compileCall)
         {
-            this.environment = environment;
+            this.variableTypes = variableTypes;
             this.layout = layout;
             this.compileCall = compileCall;
         }
@@ -22,18 +22,18 @@ namespace Kodama
         // compileCall は ScriptFunction の呼び出しを作る（引数のポートを結ぶのは Generator）
         public static ScriptFactory<ScriptEvaluator<bool>> CompileCondition(
             ScriptExpression condition,
-            Dictionary<string, ScriptVariableType> environment,
+            Dictionary<string, ScriptVariableType> variableTypes,
             SlotLayout layout,
             Func<ScriptCallExpression, ScriptFactory<ScriptEvaluator<bool>>> compileCall) =>
-            new ScriptCompiler(environment, layout, compileCall).CompileBoolean(condition);
+            new ScriptCompiler(variableTypes, layout, compileCall).CompileBoolean(condition);
 
         public static ScriptFactory<ScriptAssigner[]> CompileStatements(
             List<ScriptStatement> statements,
-            Dictionary<string, ScriptVariableType> environment,
+            Dictionary<string, ScriptVariableType> variableTypes,
             SlotLayout layout,
             Func<ScriptCallExpression, ScriptFactory<ScriptEvaluator<bool>>> compileCall)
         {
-            var compiler = new ScriptCompiler(environment, layout, compileCall);
+            var compiler = new ScriptCompiler(variableTypes, layout, compileCall);
             var factories = new ScriptFactory<ScriptAssigner>[statements.Count];
             for (var i = 0; i < factories.Length; i++)
             {
@@ -369,7 +369,7 @@ namespace Kodama
             return context => new DoubleUpdate<TOperator>((Slot<double>)context.Slots[index], value(context));
         }
 
-        ScriptType GetExpressionType(ScriptExpression expression) => ScriptTypeChecker.GetExpressionType(expression, environment);
+        ScriptType GetExpressionType(ScriptExpression expression) => ScriptTypeChecker.GetExpressionType(expression, variableTypes);
 
         int GetSlotIndex(string name, Type type, Type otherType = null)
         {

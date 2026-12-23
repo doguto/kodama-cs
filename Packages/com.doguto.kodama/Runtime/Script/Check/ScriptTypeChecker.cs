@@ -5,7 +5,7 @@ namespace Kodama
 {
     internal sealed class ScriptTypeChecker
     {
-        readonly Dictionary<string, ScriptVariableType> environment;
+        readonly Dictionary<string, ScriptVariableType> variableTypes;
 
         // 型の誤りで例外を投げる
         readonly bool strict;
@@ -13,9 +13,9 @@ namespace Kodama
         // 型の決まらない変数で例外を投げる
         readonly bool final;
 
-        ScriptTypeChecker(Dictionary<string, ScriptVariableType> environment, bool strict, bool final)
+        ScriptTypeChecker(Dictionary<string, ScriptVariableType> variableTypes, bool strict, bool final)
         {
-            this.environment = environment;
+            this.variableTypes = variableTypes;
             this.strict = strict;
             this.final = final;
         }
@@ -24,9 +24,9 @@ namespace Kodama
         //   final = false: 型の決まらない変数は、登録内容を知らない検査ツールでは未登録の葉のポート由来かもしれないので保留
         //   final = true: 型の決まらない変数はエラー
         // 推論では int の変数に float を代入すると float に広げる. それ以外の食い違いはエラー
-        public static void Infer(List<ScriptExpression> conditions, List<List<ScriptStatement>> scripts, Dictionary<string, ScriptVariableType> environment, bool final)
+        public static void Infer(List<ScriptExpression> conditions, List<List<ScriptStatement>> scripts, Dictionary<string, ScriptVariableType> variableTypes, bool final)
         {
-            var inference = new ScriptTypeChecker(environment, false, false);
+            var inference = new ScriptTypeChecker(variableTypes, false, false);
             for (var changed = true; changed;)
             {
                 changed = false;
@@ -37,21 +37,21 @@ namespace Kodama
                         var valueType = inference.GetExpressionType(statement.Value);
                         if (valueType == ScriptType.Unknown) continue;
 
-                        environment.TryGetValue(statement.Variable, out var variable);
+                        variableTypes.TryGetValue(statement.Variable, out var variable);
                         if (variable.Fixed) continue;
 
                         // x += 0.5 も int の x を float に広げる. 型の決まらない変数は += では決めない
                         var widens = variable.Type == ScriptType.Integer && valueType == ScriptType.Float;
                         if (statement.Assignment == ScriptAssignment.Set ? variable.Type == ScriptType.Unknown || widens : widens)
                         {
-                            environment[statement.Variable] = new ScriptVariableType(valueType, false);
+                            variableTypes[statement.Variable] = new ScriptVariableType(valueType, false);
                             changed = true;
                         }
                     }
                 }
             }
 
-            var checker = new ScriptTypeChecker(environment, true, final);
+            var checker = new ScriptTypeChecker(variableTypes, true, final);
             foreach (var condition in conditions)
             {
                 var type = checker.GetExpressionType(condition);
@@ -67,8 +67,8 @@ namespace Kodama
         }
 
         // Infer で検査済みであること
-        public static ScriptType GetExpressionType(ScriptExpression expression, Dictionary<string, ScriptVariableType> environment) =>
-            new ScriptTypeChecker(environment, false, false).GetExpressionType(expression);
+        public static ScriptType GetExpressionType(ScriptExpression expression, Dictionary<string, ScriptVariableType> variableTypes) =>
+            new ScriptTypeChecker(variableTypes, false, false).GetExpressionType(expression);
 
         internal static string GetName(ScriptType type)
         {
@@ -92,7 +92,7 @@ namespace Kodama
 
         ScriptType GetVariableType(string name, Location location)
         {
-            if (environment.TryGetValue(name, out var variable) && variable.Type != ScriptType.Unknown) return variable.Type;
+            if (variableTypes.TryGetValue(name, out var variable) && variable.Type != ScriptType.Unknown) return variable.Type;
             if (final) throw new KodamaBuildException(location, $"nothing defines '{name}' (declare it with <Variable> if it is set from outside the tree)");
             return ScriptType.Unknown;
         }
@@ -194,7 +194,7 @@ namespace Kodama
         void Check(ScriptStatement statement)
         {
             var valueType = GetExpressionType(statement.Value);
-            environment.TryGetValue(statement.Variable, out var variable);
+            variableTypes.TryGetValue(statement.Variable, out var variable);
             var variableType = variable.Type;
 
             if (variableType == ScriptType.Unknown)

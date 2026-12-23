@@ -8,27 +8,24 @@ namespace Kodama
     {
         readonly List<NodeFactory> factories = new List<NodeFactory>();
         readonly SlotLayout layout;
-
-        // 式から見た変数の型
-        readonly Dictionary<string, ScriptVariableType> environment;
-
+        readonly Dictionary<string, ScriptVariableType> variableTypes;
         int maxDepth;
 
-        Generator(SlotLayout layout, Dictionary<string, ScriptVariableType> environment)
+        Generator(SlotLayout layout, Dictionary<string, ScriptVariableType> variableTypes)
         {
             this.layout = layout;
-            this.environment = environment;
+            this.variableTypes = variableTypes;
         }
 
         // tree は strict な Analyzer で検査済みのもの
         public static TreeTemplate Generate(IrTree tree)
         {
             var keys = new List<BlackboardKey>();
-            var environment = new Dictionary<string, ScriptVariableType>();
+            var variableTypes = new Dictionary<string, ScriptVariableType>();
             foreach (var pair in tree.Keys)
             {
                 keys.Add(new BlackboardKey(pair.Key, pair.Value.Type));
-                environment.Add(pair.Key, new ScriptVariableType(TreeAnalyzer.GetScriptType(pair.Value.Type), true));
+                variableTypes.Add(pair.Key, new ScriptVariableType(TreeAnalyzer.GetScriptType(pair.Value.Type), true));
             }
             var layout = new SlotLayout(keys.ToArray());
 
@@ -45,7 +42,7 @@ namespace Kodama
                     $"<Variable {variable.Name}> initial_value: cannot read '{variable.InitialValue}' as {type.ValueType}");
             }
 
-            var generator = new Generator(layout, environment);
+            var generator = new Generator(layout, variableTypes);
             generator.Add(tree.Root, 1);
             return new TreeTemplate(generator.factories.ToArray(), generator.maxDepth, layout, initialValues);
         }
@@ -68,7 +65,7 @@ namespace Kodama
                 }
                 case IrScript script:
                 {
-                    var createAssigners = ScriptCompiler.CompileStatements(script.Statements, environment, layout, CompileCall);
+                    var createAssigners = ScriptCompiler.CompileStatements(script.Statements, variableTypes, layout, CompileCall);
                     factory = context => new ScriptNode(createAssigners(context));
                     break;
                 }
@@ -218,7 +215,7 @@ namespace Kodama
         }
 
         ScriptFactory<ScriptEvaluator<bool>> CompileCondition(ScriptExpression condition) =>
-            ScriptCompiler.CompileCondition(condition, environment, layout, CompileCall);
+            ScriptCompiler.CompileCondition(condition, variableTypes, layout, CompileCall);
 
         // 式の中の ScriptFunction の呼び出し. 引数はノードのポートと同じように結ぶ
         ScriptFactory<ScriptEvaluator<bool>> CompileCall(ScriptCallExpression call)

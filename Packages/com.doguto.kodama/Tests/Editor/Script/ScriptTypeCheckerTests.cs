@@ -8,46 +8,46 @@ namespace Kodama.Tests
     {
         static Dictionary<string, ScriptVariableType> Infer(string[] scripts, string[] conditions = null, Dictionary<string, ScriptType> declared = null, bool final = true)
         {
-            var environment = new Dictionary<string, ScriptVariableType>();
+            var variableTypes = new Dictionary<string, ScriptVariableType>();
             if (declared != null)
             {
                 foreach (var pair in declared)
                 {
-                    environment.Add(pair.Key, new ScriptVariableType(pair.Value, true));
+                    variableTypes.Add(pair.Key, new ScriptVariableType(pair.Value, true));
                 }
             }
             ScriptTypeChecker.Infer(
                 (conditions ?? new string[0]).Select(text => ScriptParser.ParseCondition(text, "t.xml", null)).ToList(),
                 scripts.Select(text => ScriptParser.ParseStatements(text, "t.xml", null)).ToList(),
-                environment,
+                variableTypes,
                 final);
-            return environment;
+            return variableTypes;
         }
 
         static string ErrorOf(string[] scripts, string[] conditions = null, Dictionary<string, ScriptType> declared = null, bool final = true) =>
             Assert.Throws<KodamaBuildException>(() => Infer(scripts, conditions, declared, final)).Message;
 
-        static ScriptType TypeOf(Dictionary<string, ScriptVariableType> environment, string name) => environment[name].Type;
+        static ScriptType TypeOf(Dictionary<string, ScriptVariableType> variableTypes, string name) => variableTypes[name].Type;
 
         [Test]
         public void InfersTypesFromAssignedValues()
         {
-            var environment = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'; c := IsReady(); n := -i * 2 % 3; t := i < f" });
-            Assert.That(TypeOf(environment, "i"), Is.EqualTo(ScriptType.Integer));
-            Assert.That(TypeOf(environment, "f"), Is.EqualTo(ScriptType.Float));
-            Assert.That(TypeOf(environment, "b"), Is.EqualTo(ScriptType.Boolean));
-            Assert.That(TypeOf(environment, "s"), Is.EqualTo(ScriptType.String));
-            Assert.That(TypeOf(environment, "c"), Is.EqualTo(ScriptType.Boolean));
-            Assert.That(TypeOf(environment, "n"), Is.EqualTo(ScriptType.Integer));
-            Assert.That(TypeOf(environment, "t"), Is.EqualTo(ScriptType.Boolean));
+            var variableTypes = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'; c := IsReady(); n := -i * 2 % 3; t := i < f" });
+            Assert.That(TypeOf(variableTypes, "i"), Is.EqualTo(ScriptType.Integer));
+            Assert.That(TypeOf(variableTypes, "f"), Is.EqualTo(ScriptType.Float));
+            Assert.That(TypeOf(variableTypes, "b"), Is.EqualTo(ScriptType.Boolean));
+            Assert.That(TypeOf(variableTypes, "s"), Is.EqualTo(ScriptType.String));
+            Assert.That(TypeOf(variableTypes, "c"), Is.EqualTo(ScriptType.Boolean));
+            Assert.That(TypeOf(variableTypes, "n"), Is.EqualTo(ScriptType.Integer));
+            Assert.That(TypeOf(variableTypes, "t"), Is.EqualTo(ScriptType.Boolean));
         }
 
         [Test]
         public void InfersRegardlessOfTheOrderOfScripts()
         {
-            var environment = Infer(new[] { "a := b + 1", "b := c", "c := 2" });
-            Assert.That(TypeOf(environment, "a"), Is.EqualTo(ScriptType.Integer));
-            Assert.That(TypeOf(environment, "b"), Is.EqualTo(ScriptType.Integer));
+            var variableTypes = Infer(new[] { "a := b + 1", "b := c", "c := 2" });
+            Assert.That(TypeOf(variableTypes, "a"), Is.EqualTo(ScriptType.Integer));
+            Assert.That(TypeOf(variableTypes, "b"), Is.EqualTo(ScriptType.Integer));
         }
 
         [TestCase("x := 1; x := 0.5")]
@@ -64,17 +64,17 @@ namespace Kodama.Tests
         [Test]
         public void WideningPropagatesToReaders()
         {
-            var environment = Infer(new[] { "y := x * 2", "x := 1", "x := 0.5" });
-            Assert.That(TypeOf(environment, "y"), Is.EqualTo(ScriptType.Float));
+            var variableTypes = Infer(new[] { "y := x * 2", "x := 1", "x := 0.5" });
+            Assert.That(TypeOf(variableTypes, "y"), Is.EqualTo(ScriptType.Float));
         }
 
         [Test]
         public void KeepsDeclaredTypes()
         {
             var declared = new Dictionary<string, ScriptType> { { "x", ScriptType.Float }, { "n", ScriptType.Integer } };
-            var environment = Infer(new[] { "x := 1; x += 2; y := n" }, null, declared);
-            Assert.That(TypeOf(environment, "x"), Is.EqualTo(ScriptType.Float));
-            Assert.That(TypeOf(environment, "y"), Is.EqualTo(ScriptType.Integer));
+            var variableTypes = Infer(new[] { "x := 1; x += 2; y := n" }, null, declared);
+            Assert.That(TypeOf(variableTypes, "x"), Is.EqualTo(ScriptType.Float));
+            Assert.That(TypeOf(variableTypes, "y"), Is.EqualTo(ScriptType.Integer));
 
             Assert.That(
                 ErrorOf(new[] { "n := 2.5" }, null, declared),
@@ -134,8 +134,8 @@ namespace Kodama.Tests
         [TestCase("s", "true")]
         public void ReadsCaseValuesAsTheTypeOfTheVariable(string variable, string caseValue)
         {
-            var environment = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'" });
-            Assert.DoesNotThrow(() => ScriptTypeChecker.Infer(new List<ScriptExpression> { CaseCondition(variable, caseValue) }, new List<List<ScriptStatement>>(), environment, true));
+            var variableTypes = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'" });
+            Assert.DoesNotThrow(() => ScriptTypeChecker.Infer(new List<ScriptExpression> { CaseCondition(variable, caseValue) }, new List<List<ScriptStatement>>(), variableTypes, true));
         }
 
         [TestCase("i", "1.5", "t.xml:1:1: cannot read case '1.5' as int")]
@@ -144,9 +144,9 @@ namespace Kodama.Tests
         [TestCase("b", "1", "t.xml:1:1: cannot read case '1' as bool")]
         public void ReportsCaseValuesThatCannotBeRead(string variable, string caseValue, string expected)
         {
-            var environment = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'" });
+            var variableTypes = Infer(new[] { "i := 1; f := 1.5; b := true; s := 'a'" });
             var exception = Assert.Throws<KodamaBuildException>(() =>
-                ScriptTypeChecker.Infer(new List<ScriptExpression> { CaseCondition(variable, caseValue) }, new List<List<ScriptStatement>>(), environment, true));
+                ScriptTypeChecker.Infer(new List<ScriptExpression> { CaseCondition(variable, caseValue) }, new List<List<ScriptStatement>>(), variableTypes, true));
             Assert.That(exception.Message, Is.EqualTo(expected));
         }
 
@@ -175,10 +175,10 @@ namespace Kodama.Tests
         [Test]
         public void LeavesUndefinedVariablesWhenNotFinal()
         {
-            var environment = Infer(new[] { "y := u + 1; n += 1; b := !w" }, new[] { "u > 0 && w || v == 'a'" }, null, false);
-            Assert.That(environment.ContainsKey("y"), Is.False);
-            Assert.That(environment.ContainsKey("n"), Is.False);
-            Assert.That(TypeOf(environment, "b"), Is.EqualTo(ScriptType.Boolean));
+            var variableTypes = Infer(new[] { "y := u + 1; n += 1; b := !w" }, new[] { "u > 0 && w || v == 'a'" }, null, false);
+            Assert.That(variableTypes.ContainsKey("y"), Is.False);
+            Assert.That(variableTypes.ContainsKey("n"), Is.False);
+            Assert.That(TypeOf(variableTypes, "b"), Is.EqualTo(ScriptType.Boolean));
 
             Assert.That(
                 ErrorOf(new[] { "s := 'a'" }, new[] { "u > s" }, null, false),

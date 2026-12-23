@@ -4,7 +4,7 @@ namespace Kodama
     internal sealed class IrRepeat : IrNode
     {
         public readonly int Limit;
-        public readonly IrNode Child;
+        public IrNode Child;
 
         public IrRepeat(string name, Location location, int limit, IrNode child) : base(name, location)
         {

@@ -25,7 +25,7 @@ namespace Kodama.Tests
         }
 
         // 木を S 式で書く
-        static string Dump(IrNode node)
+        internal static string Dump(IrNode node)
         {
             switch (node)
             {

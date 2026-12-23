@@ -5,7 +5,7 @@ namespace Kodama
     {
         public readonly string Type;
         public readonly IrPort[] Ports;
-        public readonly IrNode Child;
+        public IrNode Child;
 
         public IrCustomDecorator(string name, Location location, string type, IrPort[] ports, IrNode child) : base(name, location)
         {

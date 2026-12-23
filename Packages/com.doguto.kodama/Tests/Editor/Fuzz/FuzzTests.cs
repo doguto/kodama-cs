@@ -21,7 +21,7 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void MatchesTheReference()
+        public void MatchesTheReference([Values] bool optimized)
         {
             var variables = string.Concat(Enumerable.Range(0, FuzzTreeGenerator.KeyCount).Select(key => $"<Variable name='k{key}' type='int'/>"));
             for (var seed = 0; seed < SeedCount; seed++)
@@ -29,10 +29,11 @@ namespace Kodama.Tests
                 var root = new FuzzTreeGenerator(seed).Generate(Depth);
                 var xml = $"<Kodama><Tree id='M'>{variables}{root.ToXml()}</Tree></Kodama>";
                 var irTree = new Analyzer(true).Analyze(new[] { XmlParser.Parse(xml, "t.xml") }, "M");
+                if (optimized) Optimizer.Optimize(irTree);
 
                 var values = new int[FuzzTreeGenerator.KeyCount];
                 var expected = new FuzzRecorder();
-                var reference = new ReferenceNode(root, values, expected);
+                var reference = new ReferenceNode(root, values, expected, optimized);
 
                 var blackboard = new Blackboard();
                 var actual = new FuzzRecorder();

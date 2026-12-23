@@ -4,8 +4,8 @@ namespace Kodama
     internal sealed class IrIfElse : IrNode
     {
         public readonly ScriptExpression Condition;
-        public readonly IrNode WhenTrue;
-        public readonly IrNode WhenFalse;
+        public IrNode WhenTrue;
+        public IrNode WhenFalse;
 
         public IrIfElse(string name, Location location, ScriptExpression condition, IrNode whenTrue, IrNode whenFalse) : base(name, location)
         {

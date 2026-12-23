@@ -13,6 +13,9 @@ namespace Kodama.Tests
         readonly FuzzRecorder recorder;
         readonly ReferenceNode[] children;
 
+        // 最適化で外れる Parallel. Action の枠を使わずに子をそのまま tick する
+        readonly bool isRemoved;
+
         // 入っていて、まだ終わっていない
         bool active;
 
@@ -32,12 +35,13 @@ namespace Kodama.Tests
         readonly Status[] results;
 
         // values は Blackboard の代わり
-        public ReferenceNode(FuzzNode node, int[] values, FuzzRecorder recorder)
+        public ReferenceNode(FuzzNode node, int[] values, FuzzRecorder recorder, bool optimized)
         {
             this.node = node;
             this.values = values;
             this.recorder = recorder;
-            children = node.Children.Select(child => new ReferenceNode(child, values, recorder)).ToArray();
+            children = node.Children.Select(child => new ReferenceNode(child, values, recorder, optimized)).ToArray();
+            isRemoved = optimized && children.Length == 1 && (node.Kind == FuzzKind.Parallel || node.Kind == FuzzKind.ParallelAll);
             results = new Status[children.Length];
         }
 
@@ -66,7 +70,11 @@ namespace Kodama.Tests
             active = true;
 
             Status result;
-            if (node.Kind == FuzzKind.FuzzAction || node.Kind == FuzzKind.FuzzWriter || node.Kind == FuzzKind.Parallel || node.Kind == FuzzKind.ParallelAll)
+            if (isRemoved)
+            {
+                result = children[0].Tick(ref actionUsed);
+            }
+            else if (node.Kind == FuzzKind.FuzzAction || node.Kind == FuzzKind.FuzzWriter || node.Kind == FuzzKind.Parallel || node.Kind == FuzzKind.ParallelAll)
             {
                 if (actionUsed && !started) return Status.Running;
                 if (!started && node.Kind == FuzzKind.FuzzAction) recorder.Log.Append($"s{node.Id} ");

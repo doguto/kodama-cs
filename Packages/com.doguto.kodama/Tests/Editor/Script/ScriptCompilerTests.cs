@@ -90,11 +90,11 @@ namespace Kodama.Tests
                 var argument = call.Arguments[0];
                 var index = argument.IsKey ? layout.GetIndex(argument.Text) : -1;
                 var literal = argument.IsKey ? 0 : long.Parse(argument.Text);
-                return (slots, injectTable, context) =>
+                return context =>
                 {
                     var function = new IsPositive();
-                    function.Bind(new[] { index < 0 ? new Slot<long> { Value = literal } : slots[index] }, injectTable);
-                    function.context = context;
+                    function.Bind(new[] { index < 0 ? new Slot<long> { Value = literal } : context.Slots[index] }, context.InjectTable);
+                    function.context = context.Context;
                     Functions.Add(function);
                     return new ScriptFunctionCall(function);
                 };
@@ -102,13 +102,11 @@ namespace Kodama.Tests
 
             public Instance Instantiate(Blackboard blackboard)
             {
-                var slots = blackboard.Allocate(layout);
-                var injectTable = new InjectTable();
-                var context = new Context();
+                var context = new InstantiateContext(new Node[0], 0, blackboard.Allocate(layout), new InjectTable(), new Context());
                 return new Instance(
-                    context,
-                    conditions.Select(factory => factory(slots, injectTable, context)).ToArray(),
-                    scripts.Select(factory => factory(slots, injectTable, context)).ToArray());
+                    context.Context,
+                    conditions.Select(factory => factory(context)).ToArray(),
+                    scripts.Select(factory => factory(context)).ToArray());
             }
         }
 

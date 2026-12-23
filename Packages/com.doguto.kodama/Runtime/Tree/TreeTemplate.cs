@@ -38,12 +38,12 @@ namespace Kodama
             }
 
             var nodes = new Node[factories.Length];
-            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable);
+            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context());
             for (var i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = factories[i](context);
             }
-            return new Tree(nodes, maxDepth);
+            return new Tree(nodes, maxDepth, context.Context);
         }
     }
 }

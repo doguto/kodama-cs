@@ -3,10 +3,16 @@ using System.Collections.Generic;
 
 namespace Kodama
 {
-    // 登録コードは Source Generator が [KodamaNode] から生成する
+    // 組み込みの葉は最初から入っている. ほかの登録コードは Source Generator が [KodamaNode] から生成する
     public static class ComponentRegistry
     {
-        static readonly Dictionary<string, ComponentSchema> Schemas = new Dictionary<string, ComponentSchema>();
+        static readonly Dictionary<string, ComponentSchema> Schemas = new Dictionary<string, ComponentSchema>
+        {
+            ["AlwaysSuccess"] = new ComponentSchema("AlwaysSuccess", ComponentCategory.SyncAction, new PortSchema[0], () => new AlwaysSuccessNode()),
+            ["AlwaysFailure"] = new ComponentSchema("AlwaysFailure", ComponentCategory.SyncAction, new PortSchema[0], () => new AlwaysFailureNode()),
+            ["Sleep"] = new ComponentSchema("Sleep", ComponentCategory.Action, SleepNode.KodamaPorts, () => new SleepNode()),
+            ["Wait"] = new ComponentSchema("Wait", ComponentCategory.Action, SleepNode.KodamaPorts, () => new SleepNode()),
+        };
 
         // 別の型が同じ名前を使うとエラー.
         // 同じ型の再登録は許す. Editor の Play 開始時や、ドメインのリロードなしで Play し直すと登録が再び走るため.

@@ -129,6 +129,12 @@ namespace Kodama.Tests
         [TestCase("<Delay milliseconds='60000'><S/></Delay>", Status.Running)]
         [TestCase("<Generator.Inverter><S/></Generator.Inverter>", Status.Failure)]
         [TestCase("<Generator.Fallback><F/><S/></Generator.Fallback>", Status.Success)]
+        [TestCase("<AlwaysSuccess/>", Status.Success)]
+        [TestCase("<AlwaysFailure/>", Status.Failure)]
+        [TestCase("<Sleep milliseconds='0'/>", Status.Success)]
+        [TestCase("<Sleep milliseconds='60000'/>", Status.Running)]
+        [TestCase("<Wait milliseconds='0'/>", Status.Success)]
+        [TestCase("<Wait milliseconds='60000'/>", Status.Running)]
         public void GeneratesEveryKindOfNode(string body, Status expected)
         {
             Assert.That(GenerateBody(body).Instantiate(new Blackboard(), new InjectTable()).Tick(), Is.EqualTo(expected));

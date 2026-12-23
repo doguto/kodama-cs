@@ -51,6 +51,15 @@ namespace Kodama.Tests
             Assert.Throws<ArgumentException>(() => ComponentRegistry.Add("ComponentRegistryTests.Taken", ComponentCategory.Action, Sleep.Ports, () => new Sleep()));
         }
 
+        [TestCase("AlwaysSuccess")]
+        [TestCase("AlwaysFailure")]
+        [TestCase("Sleep")]
+        [TestCase("Wait")]
+        public void BuiltinNamesAreTaken(string name)
+        {
+            Assert.Throws<ArgumentException>(() => ComponentRegistry.Add(name, ComponentCategory.Action, Wait.Ports, () => new Wait()));
+        }
+
         // 式は副作用を持たないので、ScriptFunction は出力のポートを持てない
         [Test]
         public void ScriptFunctionWithAnOutputPortIsAnError()

@@ -12,6 +12,73 @@ namespace Kodama.Tests
         static readonly PortSchema[] inverterPorts = new PortSchema[0];
         static readonly PortSchema[] fallbackPorts = new PortSchema[0];
 
+        // Source Generator が作るものと同じ形を手で書く
+        sealed class Copy : SyncActionNode
+        {
+            internal static readonly PortSchema[] KodamaPorts =
+            {
+                PortSchema.In<int>("in"),
+                PortSchema.In<int>("add", 100),
+                PortSchema.Out<int>("out"),
+            };
+
+            In<int> input;
+            In<int> add;
+            Out<int> output;
+
+            protected override void Bind(in PortBinder portBinder, InjectTable injectTable)
+            {
+                input = portBinder.In<int>(0);
+                add = portBinder.In<int>(1);
+                output = portBinder.Out<int>(2);
+            }
+
+            public override NodeResult Tick()
+            {
+                output.Set(input.Value + add.Value);
+                return Done(Status.Success);
+            }
+        }
+
+        // ポートを持つデコレータ. 子が終わったら count に書く
+        sealed class Count : DecoratorNode
+        {
+            internal static readonly PortSchema[] KodamaPorts = { PortSchema.Out<int>("count") };
+
+            Out<int> count;
+            int current;
+
+            protected override void Bind(in PortBinder portBinder, InjectTable injectTable) => count = portBinder.Out<int>(0);
+
+            public override NodeResult Tick() => EnterChild();
+
+            public override NodeResult Next(Status child)
+            {
+                count.Set(++current);
+                return Done(child);
+            }
+        }
+
+        sealed class Squad
+        {
+            public int Orders;
+        }
+
+        sealed class Order : SyncActionNode
+        {
+            internal static readonly PortSchema[] KodamaPorts = new PortSchema[0];
+
+            Squad squad;
+
+            protected override void Bind(in PortBinder portBinder, InjectTable injectTable) => squad = injectTable.Require<Squad>("Order", "squad");
+
+            public override NodeResult Tick()
+            {
+                squad.Orders++;
+                return Done(Status.Success);
+            }
+        }
+
         // Instantiate で作られた順
         static readonly List<ScriptedAction> actions = new List<ScriptedAction>();
 
@@ -22,6 +89,9 @@ namespace Kodama.Tests
             ComponentRegistry.Add("Generator.Failure", ComponentCategory.SyncAction, failurePorts, () => new Fail());
             ComponentRegistry.Add("Generator.Inverter", ComponentCategory.Decorator, inverterPorts, () => new TestInverter());
             ComponentRegistry.Add("Generator.Fallback", ComponentCategory.Control, fallbackPorts, () => new TestFallback());
+            ComponentRegistry.Add("Generator.Copy", ComponentCategory.SyncAction, Copy.KodamaPorts, () => new Copy());
+            ComponentRegistry.Add("Generator.Count", ComponentCategory.Decorator, Count.KodamaPorts, () => new Count());
+            ComponentRegistry.Add("Generator.Order", ComponentCategory.SyncAction, Order.KodamaPorts, () => new Order());
             ComponentRegistry.Add("Generator.Action", ComponentCategory.Action, actionPorts, () =>
             {
                 var action = new ScriptedAction { Behavior = () => Status.Running };
@@ -61,14 +131,14 @@ namespace Kodama.Tests
         [TestCase("<Generator.Fallback><F/><S/></Generator.Fallback>", Status.Success)]
         public void GeneratesEveryKindOfNode(string body, Status expected)
         {
-            Assert.That(GenerateBody(body).Instantiate().Tick(), Is.EqualTo(expected));
+            Assert.That(GenerateBody(body).Instantiate(new Blackboard(), new InjectTable()).Tick(), Is.EqualTo(expected));
         }
 
         // 子の番号は、間に孫が入っても正しい. ノードは前順に作る
         [Test]
         public void ConnectsNestedChildren()
         {
-            var tree = GenerateBody("<Sequence><Repeat cycles='1'><Inverter><A/></Inverter></Repeat><Fallback><F/><A/></Fallback><A/></Sequence>").Instantiate();
+            var tree = GenerateBody("<Sequence><Repeat cycles='1'><Inverter><A/></Inverter></Repeat><Fallback><F/><A/></Fallback><A/></Sequence>").Instantiate(new Blackboard(), new InjectTable());
 
             Assert.That(actions.Count, Is.EqualTo(3));
             tree.Tick();
@@ -89,7 +159,7 @@ namespace Kodama.Tests
         [Test]
         public void GeneratesSubTreesInPlace()
         {
-            var tree = Generate("<Tree id='M'><Sequence><SubTree id='P'/><SubTree id='P'/></Sequence></Tree><Tree id='P'><Inverter><Generator.Failure/></Inverter></Tree>").Instantiate();
+            var tree = Generate("<Tree id='M'><Sequence><SubTree id='P'/><SubTree id='P'/></Sequence></Tree><Tree id='P'><Inverter><Generator.Failure/></Inverter></Tree>").Instantiate(new Blackboard(), new InjectTable());
 
             Assert.That(tree.Tick(), Is.EqualTo(Status.Success));
         }
@@ -99,8 +169,8 @@ namespace Kodama.Tests
         public void InstancesAreIndependent()
         {
             var template = GenerateBody("<Parallel><A/><Sequence><S/><A/></Sequence></Parallel>");
-            var first = template.Instantiate();
-            var second = template.Instantiate();
+            var first = template.Instantiate(new Blackboard(), new InjectTable());
+            var second = template.Instantiate(new Blackboard(), new InjectTable());
 
             Assert.That(actions.Count, Is.EqualTo(4));
             first.Tick();
@@ -112,6 +182,123 @@ namespace Kodama.Tests
             Assert.That(first.IsRunning, Is.False);
             Assert.That(second.Tick(), Is.EqualTo(Status.Running));
             Assert.That(actions.Select(action => action.Ticks), Is.EqualTo(new[] { 1, 1, 2, 2 }));
+        }
+
+        // キー・リテラル・既定値
+        [Test]
+        public void BindsPorts()
+        {
+            var template = GenerateBody("<Sequence><Generator.Copy in='{a}' add='-3' out='{b}'/><Generator.Count count='{n}'><Generator.Copy in='{b}' out='{c}'/></Generator.Count></Sequence>");
+            var blackboard = new Blackboard();
+            blackboard.Set("a", 10);
+
+            Assert.That(template.Instantiate(blackboard, new InjectTable()).Tick(), Is.EqualTo(Status.Success));
+
+            Assert.That(blackboard.Get<int>("b"), Is.EqualTo(7));
+            Assert.That(blackboard.Get<int>("c"), Is.EqualTo(107));
+            Assert.That(blackboard.Get<int>("n"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void BlackboardsAreIndependent()
+        {
+            var template = GenerateBody("<Generator.Copy in='{a}' add='1' out='{a}'/>");
+            var first = new Blackboard();
+            var second = new Blackboard();
+            var tree = template.Instantiate(first, new InjectTable());
+            template.Instantiate(second, new InjectTable());
+
+            tree.Tick();
+
+            Assert.That(first.Get<int>("a"), Is.EqualTo(1));
+            Assert.That(second.Get<int>("a"), Is.EqualTo(0));
+        }
+
+        // SubTree の引数・非公開のキー・根のキー
+        [Test]
+        public void BindsSubTreeKeys()
+        {
+            var template = Generate(
+                "<Tree id='M'><SubTree id='P' x='5' y='{result}' z='{@root}'/></Tree>"
+                + "<Tree id='P'><Variable name='local' type='int' initial_value='20'/><Sequence>"
+                + "<Generator.Copy in='{x}' add='{local}' out='{y}'/><Generator.Copy in='{y}' add='0' out='{z}'/></Sequence></Tree>");
+            var blackboard = new Blackboard();
+
+            template.Instantiate(blackboard, new InjectTable()).Tick();
+
+            Assert.That(blackboard.Get<int>("result"), Is.EqualTo(25));
+            Assert.That(blackboard.Get<int>("root"), Is.EqualTo(25));
+        }
+
+        // ポートで型が決まればその型、決まらなければスクリプトの値の型
+        [Test]
+        public void SetsInitialValues()
+        {
+            var template = GenerateBody(
+                "<Variable name='a' type='int' initial_value='10'/><Variable name='i' type='int' initial_value='3000000000'/>"
+                + "<Variable name='f' type='float' initial_value='1.5'/><Variable name='t' type='bool' initial_value='true'/>"
+                + "<Variable name='s' type='string' initial_value='idle'/><Variable name='none' type='int'/>"
+                + "<Generator.Copy in='{a}' out='{b}'/>");
+            var blackboard = new Blackboard();
+
+            template.Instantiate(blackboard, new InjectTable());
+
+            Assert.That(blackboard.Get<int>("a"), Is.EqualTo(10));
+            Assert.That(blackboard.Get<long>("i"), Is.EqualTo(3000000000));
+            Assert.That(blackboard.Get<double>("f"), Is.EqualTo(1.5));
+            Assert.That(blackboard.Get<bool>("t"), Is.True);
+            Assert.That(blackboard.Get<string>("s"), Is.EqualTo("idle"));
+            Assert.That(blackboard.Get<long>("none"), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void KeepsValuesAlreadyOnTheBlackboard()
+        {
+            var template = GenerateBody("<Variable name='a' type='int' initial_value='10'/><Generator.Copy in='{a}' add='1' out='{a}'/>");
+            var blackboard = new Blackboard();
+            blackboard.Set("a", 0);
+
+            template.Instantiate(blackboard, new InjectTable()).Tick();
+            template.Instantiate(blackboard, new InjectTable());
+
+            Assert.That(blackboard.Get<int>("a"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ReportsInitialValuesOutOfRange()
+        {
+            var error = Assert.Throws<KodamaBuildException>(
+                () => GenerateBody("<Variable name='a' type='int' initial_value='3000000000'/><Generator.Copy in='{a}' out='{b}'/>"));
+
+            Assert.That(error.Message, Is.EqualTo("t.xml:1:22: <Variable a> initial_value: cannot read '3000000000' as System.Int32"));
+        }
+
+        [Test]
+        public void ReportsBlackboardKeysOfAnotherType()
+        {
+            var template = GenerateBody("<Generator.Copy in='{a}' out='{b}'/>");
+            var blackboard = new Blackboard();
+            blackboard.Set("a", 1f);
+
+            var error = Assert.Throws<KodamaBuildException>(() => template.Instantiate(blackboard, new InjectTable()));
+
+            Assert.That(error.Message, Is.EqualTo("blackboard key 'a' is System.Single but the tree uses it as System.Int32"));
+        }
+
+        [Test]
+        public void InjectsPerInstance()
+        {
+            var template = GenerateBody("<Generator.Order/>");
+            var first = new Squad();
+            var second = new Squad();
+            var tree = template.Instantiate(new Blackboard(), new InjectTable().Add(first));
+            template.Instantiate(new Blackboard(), new InjectTable().Add(second));
+
+            tree.Tick();
+
+            Assert.That(first.Orders, Is.EqualTo(1));
+            Assert.That(second.Orders, Is.EqualTo(0));
+            Assert.Throws<KodamaBuildException>(() => template.Instantiate(new Blackboard(), new InjectTable()));
         }
     }
 }

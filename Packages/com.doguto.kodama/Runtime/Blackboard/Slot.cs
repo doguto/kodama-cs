@@ -9,6 +9,9 @@ namespace Kodama
         public abstract SlotType Type { get; }
 
         public void Bump() => Version++;
+
+        // 同じ型のスロットから値だけを写す. 版は変えない
+        public abstract void CopyValue(Slot source);
     }
 
     internal sealed class Slot<T> : Slot
@@ -16,5 +19,7 @@ namespace Kodama
         public T Value;
 
         public override SlotType Type => SlotType<T>.Instance;
+
+        public override void CopyValue(Slot source) => Value = ((Slot<T>)source).Value;
     }
 }

@@ -7,12 +7,13 @@ namespace Kodama
     {
         static readonly Dictionary<Type, bool> overridesCheck = new Dictionary<Type, bool>();
 
-        readonly Context context = new Context();
+        readonly Context context;
         readonly Strand main;
 
         // nodes は前順. 先頭が根
-        internal Tree(Node[] nodes, int maxDepth)
+        internal Tree(Node[] nodes, int maxDepth, Context context)
         {
+            this.context = context;
             foreach (var node in nodes)
             {
                 node.NeedCheck = OverridesCheck(node.GetType());

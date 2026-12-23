@@ -40,12 +40,12 @@ namespace Kodama
                 factories[i] = compiler.CompileAssigner(statements[i]);
             }
 
-            return (slots, injectTable, context) =>
+            return context =>
             {
                 var assigners = new ScriptAssigner[factories.Length];
                 for (var i = 0; i < assigners.Length; i++)
                 {
-                    assigners[i] = factories[i](slots, injectTable, context);
+                    assigners[i] = factories[i](context);
                 }
                 return assigners;
             };
@@ -58,22 +58,22 @@ namespace Kodama
                 case ScriptBooleanLiteralExpression literal:
                 {
                     var constant = new Constant<bool>(literal.Value);
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptCaseLiteralExpression literal:
                 {
                     var constant = new Constant<bool>(literal.Text == "true");
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptVariableExpression variable:
                 {
                     var index = GetSlotIndex(variable.Name, typeof(bool));
-                    return (slots, injectTable, context) => new Read<bool>((Slot<bool>)slots[index]);
+                    return context => new Read<bool>((Slot<bool>)context.Slots[index]);
                 }
                 case ScriptUnaryExpression unary:
                 {
                     var operand = CompileBoolean(unary.Operand);
-                    return (slots, injectTable, context) => new BooleanNot(operand(slots, injectTable, context));
+                    return context => new BooleanNot(operand(context));
                 }
                 case ScriptBinaryExpression binary when binary.Operator == ScriptBinaryOperator.And || binary.Operator == ScriptBinaryOperator.Or:
                 {
@@ -81,12 +81,12 @@ namespace Kodama
                     CollectOperands(binary, binary.Operator, operands);
                     var factories = operands.ToArray();
                     var isAnd = binary.Operator == ScriptBinaryOperator.And;
-                    return (slots, injectTable, context) =>
+                    return context =>
                     {
                         var evaluators = new ScriptEvaluator<bool>[factories.Length];
                         for (var i = 0; i < evaluators.Length; i++)
                         {
-                            evaluators[i] = factories[i](slots, injectTable, context);
+                            evaluators[i] = factories[i](context);
                         }
                         return isAnd ? new BooleanAnd(evaluators) : (ScriptEvaluator<bool>)new BooleanOr(evaluators);
                     };
@@ -107,8 +107,8 @@ namespace Kodama
                     var condition = CompileBoolean(ternary.Condition);
                     var whenTrue = CompileBoolean(ternary.WhenTrue);
                     var whenFalse = CompileBoolean(ternary.WhenFalse);
-                    return (slots, injectTable, context) =>
-                        new Ternary<bool>(condition(slots, injectTable, context), whenTrue(slots, injectTable, context), whenFalse(slots, injectTable, context));
+                    return context =>
+                        new Ternary<bool>(condition(context), whenTrue(context), whenFalse(context));
                 }
                 case ScriptCallExpression call:
                     return compileCall(call);
@@ -134,12 +134,12 @@ namespace Kodama
             {
                 var floatLeft = CompileFloat(binary.Left);
                 var floatRight = CompileFloat(binary.Right);
-                return (slots, injectTable, context) => new FloatComparison<TOperator>(floatLeft(slots, injectTable, context), floatRight(slots, injectTable, context));
+                return context => new FloatComparison<TOperator>(floatLeft(context), floatRight(context));
             }
 
             var left = CompileInteger(binary.Left);
             var right = CompileInteger(binary.Right);
-            return (slots, injectTable, context) => new IntegerComparison<TOperator>(left(slots, injectTable, context), right(slots, injectTable, context));
+            return context => new IntegerComparison<TOperator>(left(context), right(context));
         }
 
         ScriptFactory<ScriptEvaluator<bool>> CompileEquality<TOperator>(ScriptBinaryExpression binary) where TOperator : struct, INumericComparisonOperator, IEqualityOperator
@@ -150,13 +150,13 @@ namespace Kodama
                 {
                     var left = CompileBoolean(binary.Left);
                     var right = CompileBoolean(binary.Right);
-                    return (slots, injectTable, context) => new BooleanEquality<TOperator>(left(slots, injectTable, context), right(slots, injectTable, context));
+                    return context => new BooleanEquality<TOperator>(left(context), right(context));
                 }
                 case ScriptType.String:
                 {
                     var left = CompileString(binary.Left);
                     var right = CompileString(binary.Right);
-                    return (slots, injectTable, context) => new StringEquality<TOperator>(left(slots, injectTable, context), right(slots, injectTable, context));
+                    return context => new StringEquality<TOperator>(left(context), right(context));
                 }
                 default:
                     return CompileOrder<TOperator>(binary);
@@ -170,23 +170,23 @@ namespace Kodama
                 case ScriptIntegerLiteralExpression literal:
                 {
                     var constant = new Constant<long>(literal.Value);
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptCaseLiteralExpression literal:
                 {
                     var constant = new Constant<long>(long.Parse(literal.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptVariableExpression variable:
                 {
                     var index = GetSlotIndex(variable.Name, typeof(int), typeof(long));
-                    if (layout.Keys[index].Type.ValueType == typeof(int)) return (slots, injectTable, context) => new Int32Read((Slot<int>)slots[index]);
-                    return (slots, injectTable, context) => new Read<long>((Slot<long>)slots[index]);
+                    if (layout.Keys[index].Type.ValueType == typeof(int)) return context => new Int32Read((Slot<int>)context.Slots[index]);
+                    return context => new Read<long>((Slot<long>)context.Slots[index]);
                 }
                 case ScriptUnaryExpression unary:
                 {
                     var operand = CompileInteger(unary.Operand);
-                    return (slots, injectTable, context) => new IntegerNegate(operand(slots, injectTable, context));
+                    return context => new IntegerNegate(operand(context));
                 }
                 case ScriptBinaryExpression binary:
                     switch (binary.Operator)
@@ -203,8 +203,8 @@ namespace Kodama
                     var condition = CompileBoolean(ternary.Condition);
                     var whenTrue = CompileInteger(ternary.WhenTrue);
                     var whenFalse = CompileInteger(ternary.WhenFalse);
-                    return (slots, injectTable, context) =>
-                        new Ternary<long>(condition(slots, injectTable, context), whenTrue(slots, injectTable, context), whenFalse(slots, injectTable, context));
+                    return context =>
+                        new Ternary<long>(condition(context), whenTrue(context), whenFalse(context));
                 }
             }
             throw new InvalidOperationException("not an int expression");
@@ -214,7 +214,7 @@ namespace Kodama
         {
             var left = CompileInteger(binary.Left);
             var right = CompileInteger(binary.Right);
-            return (slots, injectTable, context) => new IntegerArithmetic<TOperator>(left(slots, injectTable, context), right(slots, injectTable, context));
+            return context => new IntegerArithmetic<TOperator>(left(context), right(context));
         }
 
         // int の式は double にしてから使う
@@ -223,7 +223,7 @@ namespace Kodama
             if (GetExpressionType(expression) == ScriptType.Integer)
             {
                 var integer = CompileInteger(expression);
-                return (slots, injectTable, context) => new IntegerToFloat(integer(slots, injectTable, context));
+                return context => new IntegerToFloat(integer(context));
             }
 
             switch (expression)
@@ -231,23 +231,23 @@ namespace Kodama
                 case ScriptFloatLiteralExpression literal:
                 {
                     var constant = new Constant<double>(literal.Value);
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptCaseLiteralExpression literal:
                 {
                     var constant = new Constant<double>(double.Parse(literal.Text, NumberStyles.Float, CultureInfo.InvariantCulture));
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptVariableExpression variable:
                 {
                     var index = GetSlotIndex(variable.Name, typeof(float), typeof(double));
-                    if (layout.Keys[index].Type.ValueType == typeof(float)) return (slots, injectTable, context) => new SingleRead((Slot<float>)slots[index]);
-                    return (slots, injectTable, context) => new Read<double>((Slot<double>)slots[index]);
+                    if (layout.Keys[index].Type.ValueType == typeof(float)) return context => new SingleRead((Slot<float>)context.Slots[index]);
+                    return context => new Read<double>((Slot<double>)context.Slots[index]);
                 }
                 case ScriptUnaryExpression unary:
                 {
                     var operand = CompileFloat(unary.Operand);
-                    return (slots, injectTable, context) => new FloatNegate(operand(slots, injectTable, context));
+                    return context => new FloatNegate(operand(context));
                 }
                 case ScriptBinaryExpression binary:
                     switch (binary.Operator)
@@ -263,8 +263,8 @@ namespace Kodama
                     var condition = CompileBoolean(ternary.Condition);
                     var whenTrue = CompileFloat(ternary.WhenTrue);
                     var whenFalse = CompileFloat(ternary.WhenFalse);
-                    return (slots, injectTable, context) =>
-                        new Ternary<double>(condition(slots, injectTable, context), whenTrue(slots, injectTable, context), whenFalse(slots, injectTable, context));
+                    return context =>
+                        new Ternary<double>(condition(context), whenTrue(context), whenFalse(context));
                 }
             }
             throw new InvalidOperationException("not a float expression");
@@ -274,7 +274,7 @@ namespace Kodama
         {
             var left = CompileFloat(binary.Left);
             var right = CompileFloat(binary.Right);
-            return (slots, injectTable, context) => new FloatArithmetic<TOperator>(left(slots, injectTable, context), right(slots, injectTable, context));
+            return context => new FloatArithmetic<TOperator>(left(context), right(context));
         }
 
         ScriptFactory<ScriptEvaluator<string>> CompileString(ScriptExpression expression)
@@ -284,25 +284,25 @@ namespace Kodama
                 case ScriptStringLiteralExpression literal:
                 {
                     var constant = new Constant<string>(literal.Value);
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptCaseLiteralExpression literal:
                 {
                     var constant = new Constant<string>(literal.Text);
-                    return (slots, injectTable, context) => constant;
+                    return context => constant;
                 }
                 case ScriptVariableExpression variable:
                 {
                     var index = GetSlotIndex(variable.Name, typeof(string));
-                    return (slots, injectTable, context) => new Read<string>((Slot<string>)slots[index]);
+                    return context => new Read<string>((Slot<string>)context.Slots[index]);
                 }
                 case ScriptTernaryExpression ternary:
                 {
                     var condition = CompileBoolean(ternary.Condition);
                     var whenTrue = CompileString(ternary.WhenTrue);
                     var whenFalse = CompileString(ternary.WhenFalse);
-                    return (slots, injectTable, context) =>
-                        new Ternary<string>(condition(slots, injectTable, context), whenTrue(slots, injectTable, context), whenFalse(slots, injectTable, context));
+                    return context =>
+                        new Ternary<string>(condition(context), whenTrue(context), whenFalse(context));
                 }
             }
             throw new InvalidOperationException("not a string expression");
@@ -317,12 +317,12 @@ namespace Kodama
             if (type == typeof(bool))
             {
                 var value = CompileBoolean(statement.Value);
-                return (slots, injectTable, context) => new BooleanSet((Slot<bool>)slots[index], value(slots, injectTable, context));
+                return context => new BooleanSet((Slot<bool>)context.Slots[index], value(context));
             }
             if (type == typeof(string))
             {
                 var value = CompileString(statement.Value);
-                return (slots, injectTable, context) => new StringSet((Slot<string>)slots[index], value(slots, injectTable, context));
+                return context => new StringSet((Slot<string>)context.Slots[index], value(context));
             }
             if (type == typeof(int) || type == typeof(long))
             {
@@ -331,8 +331,8 @@ namespace Kodama
                 switch (statement.Assignment)
                 {
                     case ScriptAssignment.Set:
-                        if (isInt32) return (slots, injectTable, context) => new Int32Set((Slot<int>)slots[index], value(slots, injectTable, context));
-                        return (slots, injectTable, context) => new Int64Set((Slot<long>)slots[index], value(slots, injectTable, context));
+                        if (isInt32) return context => new Int32Set((Slot<int>)context.Slots[index], value(context));
+                        return context => new Int64Set((Slot<long>)context.Slots[index], value(context));
                     case ScriptAssignment.Add: return CompileIntegerUpdate<AddOperator>(index, isInt32, value);
                     case ScriptAssignment.Subtract: return CompileIntegerUpdate<SubtractOperator>(index, isInt32, value);
                     case ScriptAssignment.Multiply: return CompileIntegerUpdate<MultiplyOperator>(index, isInt32, value);
@@ -346,8 +346,8 @@ namespace Kodama
                 switch (statement.Assignment)
                 {
                     case ScriptAssignment.Set:
-                        if (isSingle) return (slots, injectTable, context) => new SingleSet((Slot<float>)slots[index], value(slots, injectTable, context));
-                        return (slots, injectTable, context) => new DoubleSet((Slot<double>)slots[index], value(slots, injectTable, context));
+                        if (isSingle) return context => new SingleSet((Slot<float>)context.Slots[index], value(context));
+                        return context => new DoubleSet((Slot<double>)context.Slots[index], value(context));
                     case ScriptAssignment.Add: return CompileFloatUpdate<AddOperator>(index, isSingle, value);
                     case ScriptAssignment.Subtract: return CompileFloatUpdate<SubtractOperator>(index, isSingle, value);
                     case ScriptAssignment.Multiply: return CompileFloatUpdate<MultiplyOperator>(index, isSingle, value);
@@ -359,14 +359,14 @@ namespace Kodama
 
         static ScriptFactory<ScriptAssigner> CompileIntegerUpdate<TOperator>(int index, bool isInt32, ScriptFactory<ScriptEvaluator<long>> value) where TOperator : struct, IIntegerOperator
         {
-            if (isInt32) return (slots, injectTable, context) => new Int32Update<TOperator>((Slot<int>)slots[index], value(slots, injectTable, context));
-            return (slots, injectTable, context) => new Int64Update<TOperator>((Slot<long>)slots[index], value(slots, injectTable, context));
+            if (isInt32) return context => new Int32Update<TOperator>((Slot<int>)context.Slots[index], value(context));
+            return context => new Int64Update<TOperator>((Slot<long>)context.Slots[index], value(context));
         }
 
         static ScriptFactory<ScriptAssigner> CompileFloatUpdate<TOperator>(int index, bool isSingle, ScriptFactory<ScriptEvaluator<double>> value) where TOperator : struct, IFloatOperator
         {
-            if (isSingle) return (slots, injectTable, context) => new SingleUpdate<TOperator>((Slot<float>)slots[index], value(slots, injectTable, context));
-            return (slots, injectTable, context) => new DoubleUpdate<TOperator>((Slot<double>)slots[index], value(slots, injectTable, context));
+            if (isSingle) return context => new SingleUpdate<TOperator>((Slot<float>)context.Slots[index], value(context));
+            return context => new DoubleUpdate<TOperator>((Slot<double>)context.Slots[index], value(context));
         }
 
         ScriptType GetExpressionType(ScriptExpression expression) => ScriptTypeChecker.GetExpressionType(expression, environment);

@@ -27,7 +27,7 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | 式から呼ぶ部品 | `Condition` | `ScriptFunction`（ノードではないので `Node` を付けない. スクリプトから関数として呼ぶ） |
 | 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えなし）. `double` 秒. 期限も `double` 秒で持つ（XML の属性は C++ と同じ `milliseconds`） |
 | スレッド | 他スレッドから `post`・`wake` | メインスレッドのみ |
-| async | なし | Awaitable（本体）・UniTask（あるときだけ） |
+| async | なし | 保留. 入れるなら Awaitable（本体）・UniTask（あるときだけ） |
 
 ### C++ 版から外すもの
 
@@ -66,9 +66,9 @@ flowchart LR
 
 | アセンブリ | 依存 | 有効になる条件 | 内容 |
 | --- | --- | --- | --- |
-| `Kodama` | UnityEngine | 常に | 実行系・ビルダー・`TreeTemplate`・`KodamaTreeAsset`・`KodamaRunner`・`KodamaTickGroup`・Awaitable 版の async |
+| `Kodama` | UnityEngine | 常に | 実行系・ビルダー・`TreeTemplate`・`KodamaTreeAsset`・`KodamaRunner`・`KodamaTickGroup`・Awaitable 版の async（保留） |
 | `Kodama.Editor` | `Kodama`・UnityEditor | Editor のみ | Importer・ビルド前検査・XSD の書き出し・実行中のツリーの表示 |
-| `Kodama.UniTask` | `Kodama`・`UniTask` | UniTask があるとき | UniTask 版の async |
+| `Kodama.UniTask` | `Kodama`・`UniTask` | UniTask があるとき | UniTask 版の async（保留. 今は asmdef だけ） |
 | `Kodama.SourceGenerator` | Roslyn 4.3（`netstandard2.0`. Unity の要件） | `Kodama` を参照するアセンブリ | ポートのスキーマ・`Bind`・`[Inject]`・登録コード・診断 |
 
 `Kodama.UniTask` は asmdef の `versionDefines` と `defineConstraints` で、UniTask があるときだけコンパイルする.
@@ -361,6 +361,8 @@ public sealed partial class RandomFallback : ControlNode
 
 ## async
 
+**保留. 今後のアップデートで入れる.** それまで、時間のかかる処理は `ActionNode` の `OnTick` で終わったかを聞き、ツリーの終わりは `Tick()` の戻り値で見る. 以下は入れるときの設計.
+
 BT の tick は毎 tick 状態を聞きに行く方式、async は終わったら知らせてくる方式. 境界は「開始する・終わったか聞く・キャンセルする」に落とす.
 
 ### 層の分け方
@@ -512,7 +514,7 @@ tick 中はボックス化・クロージャ・構造体でない列挙子の `f
 | 適合テスト | C++（ctest）と Edit Mode | 同じ XML から同じイベント列が出ること |
 | ファジング | Edit Mode | 最適化なし・ありでイベント列が一致すること |
 | GC | Edit Mode | tick の確保が 0（`Is.Not.AllocatingGCMemory()`） |
-| async | Play Mode | halt・再開始・例外・GC. UniTask 版は UniTask を入れたテスト用プロジェクトで |
+| async（保留） | Play Mode | halt・再開始・例外・GC. UniTask 版は UniTask を入れたテスト用プロジェクトで |
 | Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・ホットリロード・`[Inject]` |
 | IL2CPP | Player ビルド | ストリッピング High で全組み込みノードと生成コードが動くこと |
 | Source Generator | `dotnet test` | 生成コードと診断 |

@@ -529,4 +529,4 @@ tick 中はボックス化・クロージャ・構造体でない列挙子の `f
 
 ## 配布
 
-UPM の git URL（`https://github.com/doguto/kodama-cs.git?path=Packages/com.doguto.kodama`）. Source Generator の DLL はビルドしてパッケージに含めるので、リリースの手順に DLL の更新を入れる.
+UPM の git URL（`https://github.com/doguto/kodama-cs.git?path=Packages/com.doguto.kodama`）. Source Generator の DLL はビルドしてパッケージに含める. ソースを変えたら `tools/generator.py` で作り直し、CI で最新か検査する.

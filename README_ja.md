@@ -15,12 +15,14 @@ Sandbox/                      テスト用の Unity プロジェクト（パッ�
 src/Kodama.SourceGenerator/   Source Generator
 test/                         Source Generator のテスト
 tools/meta.py                 パッケージ内の .meta を作る・検査する
+tools/generator.py            Source Generator をビルドし、DLL をパッケージに入れる・最新か検査する
 ```
 
 ## 開発
 
 - Unity のテスト: `Sandbox/` を Unity 6000.0 で開き、Test Runner で実行
 - Source Generator のテスト: `dotnet test kodama-cs.sln`
+- Source Generator（`src/`）を変えたら `python3 tools/generator.py` で DLL を作り直し、一緒にコミットする（CI は `--check` で DLL が最新か検査）
 - Unity を開かずにパッケージへファイルを足したら `python3 tools/meta.py` で .meta を作る（CI は `--check` で .meta の過不足を検査）
 
 ### CI

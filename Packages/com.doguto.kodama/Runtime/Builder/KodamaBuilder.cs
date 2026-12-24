@@ -15,21 +15,37 @@ namespace Kodama
 
             // 入口から参照をたどり、必要な定義ファイルをすべて集める
             var assets = new List<KodamaTreeAsset> { asset };
-            var documents = new List<XmlElement>();
+            var sources = new List<KodamaSource>();
             for (var i = 0; i < assets.Count; i++)
             {
-                documents.Add(XmlParser.Parse(assets[i].Text, assets[i].Path));
+                sources.Add(new KodamaSource(assets[i].Path, assets[i].Text));
                 foreach (var reference in assets[i].References)
                 {
                     if (!assets.Contains(reference)) assets.Add(reference);
                 }
             }
 
-            var tree = new Analyzer(true).Analyze(documents, treeId);
-            Optimizer.Optimize(tree);
-            template = Generator.Generate(tree);
+            template = Build(sources, treeId);
             asset.Templates.Add(treeId, template);
             return template;
+        }
+
+        // 自分でロードした XML から作る. SubTree で呼ぶツリーの定義ファイルも、すべて渡す.
+        // 呼ぶたびに作り直すので、使い回すなら呼ぶ側が Template を持っておく
+        public static TreeTemplate Build(IReadOnlyList<KodamaSource> sources, string treeId)
+        {
+            if (sources == null) throw new ArgumentNullException(nameof(sources));
+            if (treeId == null) throw new ArgumentNullException(nameof(treeId));
+
+            var documents = new List<XmlElement>();
+            foreach (var source in sources)
+            {
+                documents.Add(XmlParser.Parse(source.Text, source.Name));
+            }
+
+            var tree = new Analyzer(true).Analyze(documents, treeId);
+            Optimizer.Optimize(tree);
+            return Generator.Generate(tree);
         }
     }
 }

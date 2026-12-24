@@ -25,7 +25,10 @@ namespace UnityEngine
     public struct Quaternion { public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
     public struct Color { public float r, g, b, a; public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; } }
     public static class Time { public static double timeAsDouble => 0; }
-    public class ScriptableObject { }
+    public class Object { public string name; }
+    public class ScriptableObject : Object { }
+    public class MonoBehaviour : Object { }
+    public sealed class MissingReferenceException : System.Exception { public MissingReferenceException(string message) : base(message) { } }
     public sealed class SerializeField : System.Attribute { }
 }
 

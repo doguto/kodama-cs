@@ -457,6 +457,10 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 - ノードの C# を変えたら、すべての定義ファイルを検査し直す. ドメインのリロードの後にも `OnPostprocessAllAssets` が呼ばれるので（`didDomainReload`）、そこで行う
 - `IPreprocessBuildWithReport` で全定義ファイルを検査し、エラーがあれば Player のビルドを失敗させる
 - `KodamaRunner`: 入口のアセットとツリーの id を指定. Template はキャッシュから取り、インスペクターで登録したオブジェクトを `InjectTable` に詰めて `Instantiate`
+    - ツリーは `Start` で作る. コードから `InjectTable`・`Blackboard` に足すのは、それより前（ほかのコンポーネントの `Awake` など）
+    - インスペクターで登録したものは、それぞれのクラスの型で引く. 基底クラス・インターフェースの型で引かせたいものは、コードから足す
+    - 無効にすると実行中のノードを止め、有効に戻すと最初から始める. Blackboard の値は残る
+    - 終わったツリーは止まったまま. 繰り返すなら定義ファイルで `Repeat` を使うか、`Tree.Reset()` を呼ぶ
 - `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. 将来は1フレームに tick する数の上限（時間分割）も
 - 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
 - 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. ツリーの設定（Runner のインスペクター）で選ぶ. 一時停止は timeScale か tick を止めることで表す

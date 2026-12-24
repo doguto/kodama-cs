@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
 
 namespace Kodama.Editor
 {
@@ -6,9 +9,29 @@ namespace Kodama.Editor
     // Analyzer は最初の誤りで止まるので、全部をまとめて渡すと、1 つの誤りがほかのファイルの誤りを隠してしまう
     internal static class TreeFileChecker
     {
+        // プロジェクトの定義ファイルを検査し、誤りを Console に出す. 戻り値は誤りの数. changedPaths は Check と同じ
+        public static int CheckProject(HashSet<string> changedPaths)
+        {
+            var texts = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(KodamaTreeAsset)))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                texts[path] = AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path).Text;
+            }
+
+            var errors = Check(texts, changedPaths);
+            foreach (var error in errors)
+            {
+                var asset = error.Location.HasValue ? AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(error.Location.Value.File) : null;
+                Debug.LogError(error.Message, asset);
+            }
+            return errors.Count;
+        }
+
         // texts はパスとテキスト. changedPaths のファイルと、それを呼ぶファイルだけを検査する. null ならすべて
         public static List<KodamaBuildException> Check(SortedDictionary<string, string> texts, HashSet<string> changedPaths)
         {
+            var errors = new List<KodamaBuildException>();
             var documents = new List<XmlElement>();
             foreach (var pair in texts)
             {
@@ -16,9 +39,9 @@ namespace Kodama.Editor
                 {
                     documents.Add(XmlParser.Parse(pair.Value, pair.Key));
                 }
-                catch (KodamaBuildException)
+                catch (KodamaBuildException exception)
                 {
-                    // 構文の誤りは KodamaTreeImporter が出している
+                    if (changedPaths == null || changedPaths.Contains(pair.Key)) errors.Add(exception);
                 }
             }
 
@@ -32,7 +55,6 @@ namespace Kodama.Editor
                 }
             }
 
-            var errors = new List<KodamaBuildException>();
             var messages = new HashSet<string>();
             foreach (var document in documents)
             {

@@ -54,6 +54,35 @@ namespace Kodama.Tests
             Assert.That(Optimize(body), Is.EqualTo(expected));
         }
 
+        [TestCase("Sequence")]
+        [TestCase("SequenceWithMemory")]
+        [TestCase("Fallback")]
+        public void FlattensNestedControlsOfTheSameKind(string kind)
+        {
+            var nested = $"<{kind}><AlwaysFailure/><{kind}><AlwaysSuccess/><AlwaysFailure/></{kind}></{kind}>";
+            Assert.That(Optimize($"<{kind}><AlwaysSuccess/>{nested}<AlwaysSuccess/></{kind}>"),
+                Is.EqualTo($"({kind} AlwaysSuccess AlwaysFailure AlwaysSuccess AlwaysFailure AlwaysSuccess)"));
+        }
+
+        // 失敗した後の入り直し方が違うので、Sequence と SequenceWithMemory も混ぜない
+        [TestCase("Sequence", "Fallback")]
+        [TestCase("Sequence", "SequenceWithMemory")]
+        [TestCase("SequenceWithMemory", "Sequence")]
+        [TestCase("Parallel", "Parallel")]
+        public void KeepsOtherNestedControls(string kind, string nestedKind)
+        {
+            var optimized = Optimize($"<{kind}><AlwaysSuccess/><{nestedKind}><AlwaysSuccess/><AlwaysFailure/></{nestedKind}></{kind}>");
+            Assert.That(optimized, Does.Contain($"AlwaysSuccess ({nestedKind} "));
+        }
+
+        // 間のデコレータが外れると、入れ子になる
+        [Test]
+        public void FlattensAfterRemovingDecorators()
+        {
+            var nested = "<Repeat cycles='1'><Sequence><AlwaysSuccess/><AlwaysFailure/></Sequence></Repeat>";
+            Assert.That(Optimize("<Sequence><AlwaysSuccess/>" + nested + "</Sequence>"), Is.EqualTo("(Sequence AlwaysSuccess AlwaysSuccess AlwaysFailure)"));
+        }
+
         // どのノードの下でも最適化する
         [TestCase("<Inverter>{0}</Inverter>", "(Inverter {0})")]
         [TestCase("<Repeat cycles='2'>{0}</Repeat>", "(Repeat 2 {0})")]

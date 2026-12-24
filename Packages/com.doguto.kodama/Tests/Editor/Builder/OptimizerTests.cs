@@ -87,6 +87,29 @@ namespace Kodama.Tests
             Assert.That(Optimize("<Sequence><Optimizer.A/>" + nested + "</Sequence>"), Is.EqualTo("(Sequence Optimizer.A Optimizer.A Optimizer.B)"));
         }
 
+        [TestCase("<AlwaysSuccess/>", "Success")]
+        [TestCase("<AlwaysFailure/>", "Failure")]
+        // 次へ進む定数は消える
+        [TestCase("<Sequence><A/><AlwaysSuccess/><B/></Sequence>", "(Sequence A B)")]
+        [TestCase("<SequenceWithMemory><A/><AlwaysSuccess/><B/></SequenceWithMemory>", "(SequenceWithMemory A B)")]
+        [TestCase("<Fallback><A/><AlwaysFailure/><B/></Fallback>", "(Fallback A B)")]
+        // そこで終わる定数は残り、後ろが消える
+        [TestCase("<Sequence><A/><AlwaysFailure/><B/></Sequence>", "(Sequence A Failure)")]
+        [TestCase("<SequenceWithMemory><A/><AlwaysFailure/><B/></SequenceWithMemory>", "(SequenceWithMemory A Failure)")]
+        [TestCase("<Fallback><A/><AlwaysSuccess/><B/></Fallback>", "(Fallback A Success)")]
+        // 子が残らなければ、そのノードも定数になる
+        [TestCase("<Sequence><AlwaysSuccess/><AlwaysSuccess/></Sequence>", "Success")]
+        [TestCase("<Fallback><AlwaysFailure/><AlwaysFailure/></Fallback>", "Failure")]
+        [TestCase("<Sequence><A/><Fallback><AlwaysFailure/><AlwaysSuccess/></Fallback><B/></Sequence>", "(Sequence A B)")]
+        // 子が 1 つ残れば、その子になる
+        [TestCase("<Sequence><AlwaysSuccess/><A/></Sequence>", "A")]
+        [TestCase("<Parallel><AlwaysSuccess/><A/></Parallel>", "(Parallel 2/1 Success A)")]
+        public void RemovesConstantChildren(string body, string expected)
+        {
+            var optimized = Optimize(body.Replace("<A/>", "<Optimizer.A/>").Replace("<B/>", "<Optimizer.B/>"));
+            Assert.That(optimized.Replace("Optimizer.", ""), Is.EqualTo(expected));
+        }
+
         // どのノードの下でも最適化する
         [TestCase("<Inverter>{0}</Inverter>", "(Inverter {0})")]
         [TestCase("<Repeat cycles='2'>{0}</Repeat>", "(Repeat 2 {0})")]
@@ -108,7 +131,7 @@ namespace Kodama.Tests
         }
 
         // S はすぐ終わる葉、A は Action
-        [TestCase("<Sequence><S/><AlwaysSuccess/><Script code='x := 1'/></Sequence>", "(SyncSequence S AlwaysSuccess (Script x))")]
+        [TestCase("<Sequence><S/><Script code='x := 1'/><AlwaysFailure/></Sequence>", "(SyncSequence S (Script x) Failure)")]
         [TestCase("<Fallback><S/><S/></Fallback>", "(SyncFallback S S)")]
         [TestCase("<Sequence><S/><S/><A/><S/><A/><S/><S/></Sequence>", "(Sequence (SyncSequence S S) A S A (SyncSequence S S))")]
         [TestCase("<Fallback><A/><S/><S/></Fallback>", "(Fallback A (SyncFallback S S))")]

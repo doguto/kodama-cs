@@ -41,6 +41,7 @@ namespace Kodama
         static bool IsSync(IrNode node) => node switch
         {
             IrScript _ => true,
+            IrConstant _ => true,
             IrAction action => ComponentRegistry.GetSchema(action.Type).Category == ComponentCategory.SyncAction,
             IrControl control => control.Kind == IrControlKind.SyncSequence || control.Kind == IrControlKind.SyncFallback,
             _ => false,

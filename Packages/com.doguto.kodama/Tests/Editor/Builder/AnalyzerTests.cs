@@ -31,6 +31,7 @@ namespace Kodama.Tests
             {
                 case IrAction action: return action.Type + Dump(action.Ports);
                 case IrScript script: return "(Script " + string.Join(" ", script.Statements.Select(statement => statement.Variable)) + ")";
+                case IrConstant constant: return constant.Status.ToString();
                 case IrDecorator decorator: return "(" + decorator.Kind + " " + Dump(decorator.Child) + ")";
                 case IrRepeat repeat: return "(Repeat " + repeat.Limit + " " + Dump(repeat.Child) + ")";
                 case IrRetry retry: return "(Retry " + retry.Limit + " " + Dump(retry.Child) + ")";

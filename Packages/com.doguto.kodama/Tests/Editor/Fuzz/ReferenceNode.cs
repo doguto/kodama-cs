@@ -9,6 +9,7 @@ namespace Kodama.Tests
     sealed class ReferenceNode
     {
         readonly FuzzNode node;
+        readonly FuzzKind kind;
         readonly int[] values;
         readonly FuzzRecorder recorder;
         readonly ReferenceNode[] children;
@@ -32,12 +33,17 @@ namespace Kodama.Tests
         readonly Status[] results;
 
         // values は Blackboard の代わり
-        public ReferenceNode(FuzzNode node, int[] values, FuzzRecorder recorder)
+        public ReferenceNode(FuzzNode node, int[] values, FuzzRecorder recorder, bool optimized)
         {
             this.node = node;
+            kind = node.Kind;
+
+            // 最適化すると、子が 1 つの Parallel はその子に置き換わる. 子が 1 つの Sequence と同じ動作になる
+            if (optimized && node.Children.Count == 1 && (kind == FuzzKind.Parallel || kind == FuzzKind.ParallelAll)) kind = FuzzKind.Sequence;
+
             this.values = values;
             this.recorder = recorder;
-            children = node.Children.Select(child => new ReferenceNode(child, values, recorder)).ToArray();
+            children = node.Children.Select(child => new ReferenceNode(child, values, recorder, optimized)).ToArray();
             results = new Status[children.Length];
         }
 
@@ -49,7 +55,7 @@ namespace Kodama.Tests
             {
                 child.Halt();
             }
-            if (node.Kind == FuzzKind.FuzzAction && started)
+            if (kind == FuzzKind.FuzzAction && started)
             {
                 recorder.Log.Append($"h{node.Id} ");
                 step = 0;
@@ -66,10 +72,10 @@ namespace Kodama.Tests
             active = true;
 
             Status result;
-            if (node.Kind == FuzzKind.FuzzAction || node.Kind == FuzzKind.FuzzWriter || node.Kind == FuzzKind.Parallel || node.Kind == FuzzKind.ParallelAll)
+            if (kind == FuzzKind.FuzzAction || kind == FuzzKind.FuzzWriter || kind == FuzzKind.Parallel || kind == FuzzKind.ParallelAll)
             {
                 if (actionUsed && !started) return Status.Running;
-                if (!started && node.Kind == FuzzKind.FuzzAction) recorder.Log.Append($"s{node.Id} ");
+                if (!started && kind == FuzzKind.FuzzAction) recorder.Log.Append($"s{node.Id} ");
                 started = true;
                 actionUsed = true;
                 result = TickActionOrParallel();
@@ -86,14 +92,14 @@ namespace Kodama.Tests
 
         Status TickActionOrParallel()
         {
-            if (node.Kind == FuzzKind.FuzzAction) return recorder.Tick(node.Id, node.Pattern, ref step);
-            if (node.Kind == FuzzKind.FuzzWriter)
+            if (kind == FuzzKind.FuzzAction) return recorder.Tick(node.Id, node.Pattern, ref step);
+            if (kind == FuzzKind.FuzzWriter)
             {
                 values[node.Key] = recorder.GetNextValue();
                 return Status.Success;
             }
 
-            var isAll = node.Kind == FuzzKind.ParallelAll;
+            var isAll = kind == FuzzKind.ParallelAll;
             var successThreshold = isAll ? children.Length : GetThreshold(node.Parameter, children.Length);
             var failureThreshold = GetThreshold(isAll ? node.Parameter : node.SecondParameter, 1);
 
@@ -135,7 +141,7 @@ namespace Kodama.Tests
         {
             var otherwise = node.SecondParameter == 1 ? Status.Success : Status.Failure;
             Status status;
-            switch (node.Kind)
+            switch (kind)
             {
                 case FuzzKind.FuzzSyncAction:
                     return recorder.Tick(node.Id, node.Pattern, ref step);
@@ -154,14 +160,14 @@ namespace Kodama.Tests
                 case FuzzKind.SequenceWithMemory:
                 case FuzzKind.Fallback:
                 {
-                    var next = node.Kind == FuzzKind.Fallback ? Status.Failure : Status.Success;
+                    var next = kind == FuzzKind.Fallback ? Status.Failure : Status.Success;
                     while (true)
                     {
                         status = children[position].Tick(ref actionUsed);
                         if (status == Status.Running) return status;
                         if (status != next)
                         {
-                            if (node.Kind != FuzzKind.SequenceWithMemory) position = 0;
+                            if (kind != FuzzKind.SequenceWithMemory) position = 0;
                             return status;
                         }
 
@@ -200,7 +206,7 @@ namespace Kodama.Tests
                 case FuzzKind.Repeat:
                 case FuzzKind.Retry:
                 {
-                    var again = node.Kind == FuzzKind.Repeat ? Status.Success : Status.Failure;
+                    var again = kind == FuzzKind.Repeat ? Status.Success : Status.Failure;
                     if (entering) count = 0;
                     while (true)
                     {
@@ -239,7 +245,7 @@ namespace Kodama.Tests
                         if (!node.Condition.Evaluate(values, recorder)) return otherwise;
                     }
             }
-            throw new InvalidOperationException($"unexpected kind {node.Kind}");
+            throw new InvalidOperationException($"unexpected kind {kind}");
         }
     }
 }

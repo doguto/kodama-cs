@@ -4,7 +4,7 @@ namespace Kodama
 {
     internal sealed class IrTree
     {
-        public readonly IrNode Root;
+        public IrNode Root;
         // 自分の <Variable> と、埋め込んだ SubTree のもの
         public readonly IrVariable[] Variables;
         // このツリー自身のキーと、SubTree の先から求められた根のキー（"@key"）. SubTree の呼び出し側には、呼び出し先のシグネチャになる

@@ -6,7 +6,7 @@ namespace Kodama
         public readonly ScriptExpression Condition;
         public readonly Status Otherwise;
         public readonly int LoopCount;
-        public readonly IrNode Child;
+        public IrNode Child;
 
         public IrWhile(string name, Location location, ScriptExpression condition, Status otherwise, int loopCount, IrNode child) : base(name, location)
         {

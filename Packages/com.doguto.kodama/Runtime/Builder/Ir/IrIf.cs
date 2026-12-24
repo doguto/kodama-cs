@@ -5,7 +5,7 @@ namespace Kodama
     {
         public readonly ScriptExpression Condition;
         public readonly Status Otherwise;
-        public readonly IrNode Child;
+        public IrNode Child;
 
         public IrIf(string name, Location location, ScriptExpression condition, Status otherwise, IrNode child) : base(name, location)
         {

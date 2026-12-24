@@ -12,6 +12,8 @@ namespace Kodama
             {
                 node = ConstantLeafOptimizer.Optimize(node);
                 node = TransparentDecoratorOptimizer.Optimize(node);
+                node = ExpiredTimeoutOptimizer.Optimize(node);
+                node = StatusMapOptimizer.Optimize(node);
                 node = FlattenOptimizer.Optimize(node);
                 node = ConstantChildOptimizer.Optimize(node);
                 node = SingleChildOptimizer.Optimize(node);

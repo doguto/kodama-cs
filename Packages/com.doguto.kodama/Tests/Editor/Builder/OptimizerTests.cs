@@ -95,6 +95,7 @@ namespace Kodama.Tests
         [TestCase("<Fallback><A/><AlwaysFailure/><B/></Fallback>", "(Fallback A B)")]
         // そこで終わる定数は残り、後ろが消える
         [TestCase("<Sequence><A/><AlwaysFailure/><B/></Sequence>", "(Sequence A Failure)")]
+        [TestCase("<Sequence><AlwaysFailure/><A/></Sequence>", "Failure")]
         [TestCase("<SequenceWithMemory><A/><AlwaysFailure/><B/></SequenceWithMemory>", "(SequenceWithMemory A Failure)")]
         [TestCase("<Fallback><A/><AlwaysSuccess/><B/></Fallback>", "(Fallback A Success)")]
         // 子が残らなければ、そのノードも定数になる
@@ -107,6 +108,28 @@ namespace Kodama.Tests
         public void RemovesConstantChildren(string body, string expected)
         {
             var optimized = Optimize(body.Replace("<A/>", "<Optimizer.A/>").Replace("<B/>", "<Optimizer.B/>"));
+            Assert.That(optimized.Replace("Optimizer.", ""), Is.EqualTo(expected));
+        }
+
+        [TestCase("<Timeout milliseconds='0'><A/></Timeout>", "Failure")]
+        [TestCase("<Timeout milliseconds='1'><A/></Timeout>", "(Timeout 1 A)")]
+        [TestCase("<Inverter><AlwaysSuccess/></Inverter>", "Failure")]
+        [TestCase("<Inverter><AlwaysFailure/></Inverter>", "Success")]
+        [TestCase("<ForceSuccess><AlwaysFailure/></ForceSuccess>", "Success")]
+        [TestCase("<ForceFailure><AlwaysSuccess/></ForceFailure>", "Failure")]
+        [TestCase("<Inverter><Inverter><A/></Inverter></Inverter>", "A")]
+        [TestCase("<Inverter><Inverter><Inverter><A/></Inverter></Inverter></Inverter>", "(Inverter A)")]
+        [TestCase("<Inverter><ForceSuccess><A/></ForceSuccess></Inverter>", "(ForceFailure A)")]
+        [TestCase("<Inverter><ForceFailure><A/></ForceFailure></Inverter>", "(ForceSuccess A)")]
+        [TestCase("<ForceSuccess><Inverter><A/></Inverter></ForceSuccess>", "(ForceSuccess A)")]
+        [TestCase("<ForceFailure><ForceSuccess><A/></ForceSuccess></ForceFailure>", "(ForceFailure A)")]
+        // KeepRunningUntilFailure は Success を Running にするので、まとめない
+        [TestCase("<Inverter><KeepRunningUntilFailure><A/></KeepRunningUntilFailure></Inverter>", "(Inverter (KeepRunningUntilFailure A))")]
+        [TestCase("<KeepRunningUntilFailure><Inverter><A/></Inverter></KeepRunningUntilFailure>", "(KeepRunningUntilFailure (Inverter A))")]
+        [TestCase("<KeepRunningUntilFailure><AlwaysSuccess/></KeepRunningUntilFailure>", "(KeepRunningUntilFailure Success)")]
+        public void SimplifiesDecorators(string body, string expected)
+        {
+            var optimized = Optimize(body.Replace("<A/>", "<Optimizer.A/>"));
             Assert.That(optimized.Replace("Optimizer.", ""), Is.EqualTo(expected));
         }
 

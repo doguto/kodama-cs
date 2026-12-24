@@ -53,6 +53,13 @@ namespace Kodama.Tests
         }
 
         [Test]
+        public void ChecksTheTreeAfterImport()
+        {
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(Folder + "/Unknown.kodama.xml:2:") + ".*unknown node type"));
+            Import("Unknown.kodama.xml", "<Kodama>\n<Tree id='A'><NoSuchNode/></Tree></Kodama>");
+        }
+
+        [Test]
         public void ReportsErrorsWithTheirLocationAndKeepsTheAsset()
         {
             LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(Folder + "/Broken.kodama.xml:2:")));

@@ -38,16 +38,17 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | `Tree::post` / `Inbox`（他スレッドからのロックなしの書き込み） | Unity ではメインスレッドから `Blackboard.Set` すれば足りる |
 | `Tree::sleep` / `wake` | Unity は `Update` から tick する |
 | 時計の差し替え（`set_clock`） | 時刻は Unity の `Time` で決まる. テストのための差し替えも、tick にコストがかかるので入れない |
-| `kodama_check_trees`（組み込みの葉だけを知る検査） | Importer とビルド前検査が、登録済みノードまで含めて検査する |
+| `kodama_check_trees`（組み込みの葉だけを知る検査） | 読み込み後の検査とビルド前検査が、登録済みノードまで含めて検査する |
 
 ## 全体像
 
 ```mermaid
 flowchart LR
   subgraph editor["Unity Editor"]
-    xml["*.kodama.xml"] --> importer["Importer<br/>解析・検査"]
-    importer -- "file:line:column" --> console[Console]
+    xml["*.kodama.xml"] --> importer["Importer"]
     importer --> asset[("KodamaTreeAsset")]
+    asset --> check["検査<br/>（読み込みがすべて終わった後）"]
+    check -- "file:line:column" --> console[Console]
   end
   subgraph compile["C# コンパイル"]
     code["[KodamaNode] partial class"] --> gen["Source Generator"]
@@ -231,7 +232,7 @@ var tree = template.Instantiate(blackboard, injectTable);
 - Unity では XML を Source Generator に届ける条件（`<名前>.<アナライザー名>.additionalfile`）が特殊で、届かないという報告もあり不安定
 - ツリーをコードにするとホットリロードができない
 - C++ 版でもツリーのコード生成は tick 性能に差がなく不採用
-- XML の検査は Importer で完全にできる. 実行時のノードの型が分かるので検査範囲も広い
+- XML の検査は Editor での読み込み時に完全にできる. 実行時のノードの型が分かるので検査範囲も広い
 - XML のキー名を C# の定数として使いたくなったら、Source Generator ではなく Importer が `.cs` を書き出す
 
 ## ノードの API
@@ -435,7 +436,7 @@ var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
 | 定義するツリーの id の一覧 | id からアセットを引く・重複の検査 |
 | SubTree で呼ぶ他の `KodamaTreeAsset` への参照 | Importer が読み込み時に解決して記録. `Build` は入口のアセットからたどって集めるので、利用者が依存するファイルを並べる必要はない |
 
-ツリーの id はプロジェクト全体で一意. `<SubTree id="Chase"/>` は、どのファイルで定義された `Chase` でも id だけで呼べる. 重複は Importer がエラーにする. C++ 版の「渡したファイルの集まりの中で id は一意」に対応し、集まりがプロジェクト全体になる.
+ツリーの id はプロジェクト全体で一意. `<SubTree id="Chase"/>` は、どのファイルで定義された `Chase` でも id だけで呼べる. 重複は読み込み後の検査でエラーにする. C++ 版の「渡したファイルの集まりの中で id は一意」に対応し、集まりがプロジェクト全体になる.
 
 ### 定義ファイルの読み込み
 
@@ -448,8 +449,10 @@ var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
 public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 ```
 
-- 読み込み時に解析と Analyzer で検査し、エラーは `file:line:column` 付きで Console へ. 登録済みノードのポートはスキーマ（静的）から読むので、ユーザーのクラスを作らずに検査できる
-- ノードの C# を変えたら定義ファイルを検査し直す. ポートのスキーマのハッシュを `AssetDatabase.RegisterCustomDependency` で更新し、Importer は `ctx.DependsOnCustomDependency` で依存
+- XML の構文は Importer が、中身は Analyzer で検査し、エラーは `file:line:column` 付きで Console へ. 登録済みノードのポートはスキーマ（静的）から読むので、ユーザーのクラスを作らずに検査できる
+- Analyzer での検査は、読み込みがすべて終わった後（`AssetPostprocessor.OnPostprocessAllAssets`）に行う. Importer は 1 ファイルずつ呼ばれ、順番も決まっていないので、SubTree で呼ぶ先のファイルが揃っていない
+- 検査はファイルごとに、SubTree で呼ぶ先のファイルと合わせて行う. 1 つの誤りがほかのファイルの誤りを隠さない. 変わったファイルと、それを呼ぶファイルだけを検査する
+- ノードの C# を変えたら、すべての定義ファイルを検査し直す. ドメインのリロードの後にも `OnPostprocessAllAssets` が呼ばれるので（`didDomainReload`）、そこで行う
 - `IPreprocessBuildWithReport` で全定義ファイルを検査し、エラーがあれば Player のビルドを失敗させる
 - `KodamaRunner`: 入口のアセットとツリーの id を指定. Template はキャッシュから取り、インスペクターで登録したオブジェクトを `InjectTable` に詰めて `Instantiate`
 - `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. 将来は1フレームに tick する数の上限（時間分割）も

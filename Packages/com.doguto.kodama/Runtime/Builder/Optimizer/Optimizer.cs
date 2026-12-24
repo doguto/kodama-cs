@@ -11,6 +11,7 @@ namespace Kodama
             tree.Root = Rewrite(tree.Root, node =>
             {
                 node = ConstantLeafOptimizer.Optimize(node);
+                node = ScriptFoldOptimizer.Optimize(node);
                 node = LiteralConditionOptimizer.Optimize(node);
                 node = TransparentDecoratorOptimizer.Optimize(node);
                 node = ExpiredTimeoutOptimizer.Optimize(node);

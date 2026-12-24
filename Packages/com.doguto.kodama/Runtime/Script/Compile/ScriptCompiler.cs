@@ -51,6 +51,24 @@ namespace Kodama
             };
         }
 
+        // リテラルだけの式を計算し、結果をリテラルにする. 実行時と同じ評価の木で計算するので、値は必ず一致する
+        public static ScriptExpression EvaluateLiterals(ScriptExpression expression)
+        {
+            // 変数も呼び出しもないので、スロットなどは使わない
+            var compiler = new ScriptCompiler(new Dictionary<string, ScriptVariableType>(), null, null);
+            switch (compiler.GetExpressionType(expression))
+            {
+                case ScriptType.Boolean:
+                    return new ScriptBooleanLiteralExpression(expression.Location, compiler.CompileBoolean(expression)(null).Evaluate());
+                case ScriptType.Integer:
+                    return new ScriptIntegerLiteralExpression(expression.Location, compiler.CompileInteger(expression)(null).Evaluate());
+                case ScriptType.Float:
+                    return new ScriptFloatLiteralExpression(expression.Location, compiler.CompileFloat(expression)(null).Evaluate());
+                default:
+                    return new ScriptStringLiteralExpression(expression.Location, compiler.CompileString(expression)(null).Evaluate());
+            }
+        }
+
         ScriptFactory<ScriptEvaluator<bool>> CompileBoolean(ScriptExpression expression)
         {
             switch (expression)

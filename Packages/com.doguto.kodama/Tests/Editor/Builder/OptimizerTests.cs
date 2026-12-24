@@ -161,6 +161,76 @@ namespace Kodama.Tests
             Assert.That(AnalyzerTests.Dump(tree.Root), Is.EqualTo(expected));
         }
 
+        [TestCase("c && true", "c")]
+        [TestCase("true && c", "c")]
+        [TestCase("c || false", "c")]
+        [TestCase("false || c", "c")]
+        [TestCase("c && (1 < 2) && !false", "c")]
+        [TestCase("!!c", "c")]
+        [TestCase("!!!c", "(! c)")]
+        [TestCase("x > 1 + 2 * 3", "(> x int:7)")]
+        [TestCase("x == 7 / 2", "(== x int:3)")]
+        [TestCase("x == 7 / 0", "(== x int:0)")]
+        [TestCase("x == 7 % 0", "(== x int:0)")]
+        [TestCase("x == -9223372036854775807 - 2", "(== x int:9223372036854775807)")]
+        [TestCase("x == -(2 + 3)", "(== x int:-5)")]
+        [TestCase("f == 1 + 0.5", "(== f float:1.5)")]
+        [TestCase("f == (true ? 1 : 2.5) / 2", "(== f float:0.5)")]
+        [TestCase("x == (1 > 2 ? 3 : 4)", "(== x int:4)")]
+        [TestCase("s == (1 > 2 ? 'a' : 'b')", "(== s 'b')")]
+        // 変数のあるところは残す
+        [TestCase("x + 1 * 2 > 0", "(> (+ x int:2) int:0)")]
+        [TestCase("x == (c ? 1 : 2)", "(== x (? c int:1 int:2))")]
+        [TestCase("f == (true ? x : 0.5)", "(== f (? true x float:0.5))")]
+        public void FoldsConditions(string condition, string expected)
+        {
+            var variables = "<Variable name='c' type='bool'/><Variable name='x' type='int'/><Variable name='f' type='float'/><Variable name='s' type='string'/>";
+            var escaped = condition.Replace("&", "&amp;").Replace("<", "&lt;").Replace("'", "&apos;");
+            Assert.That(Optimize($"{variables}<If if='{escaped}'><Optimizer.A/></If>"), Is.EqualTo($"(If {expected} else=Success Optimizer.A)"));
+        }
+
+        [TestCase("1 > 2", "Failure")]
+        [TestCase("'a' == 'a'", "Optimizer.A")]
+        [TestCase("c && false", "Failure")]
+        [TestCase("false && c", "Failure")]
+        [TestCase("c || true", "Optimizer.A")]
+        public void RemovesConditionsThatFoldToLiterals(string condition, string expected)
+        {
+            var escaped = condition.Replace("&", "&amp;").Replace("'", "&apos;");
+            Assert.That(Optimize($"<Variable name='c' type='bool'/><If if='{escaped}' else='Failure'><Optimizer.A/></If>"), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void FoldsConditionsOfOtherNodes()
+        {
+            var variable = "<Variable name='c' type='bool'/>";
+            Assert.That(Optimize(variable + "<While if='!!c'><Optimizer.A/></While>"), Is.EqualTo("(While c else=Failure loop=-1 Optimizer.A)"));
+            Assert.That(Optimize(variable + "<IfElse if='!!c'><Optimizer.A/><Optimizer.B/></IfElse>"), Is.EqualTo("(IfElse c Optimizer.A Optimizer.B)"));
+        }
+
+        // SubTree の引数がリテラルなら、case の比較も計算できる
+        [Test]
+        public void FoldsCases()
+        {
+            var document = XmlParser.Parse(
+                "<Kodama><Tree id='A'><SubTree id='B' x='2'/></Tree><Tree id='B'><Variable name='x' type='int'/>"
+                + "<Switch2 variable='{x}' case_1='1' case_2='2'><Optimizer.A/><Optimizer.B/><Optimizer.A/></Switch2></Tree></Kodama>", "t.xml");
+            var tree = new Analyzer(true).Analyze(new[] { document }, "A");
+            Optimizer.Optimize(tree);
+            Assert.That(AnalyzerTests.Dump(tree.Root), Is.EqualTo("(Switch [false, true] Optimizer.A Optimizer.B Optimizer.A)"));
+        }
+
+        [Test]
+        public void FoldsScripts()
+        {
+            var document = XmlParser.Parse("<Kodama><Tree id='A'><Script code='a := 2 * 3 + 1; b := a + 4 / 2; b += 1 - 3'/></Tree></Kodama>", "t.xml");
+            var tree = new Analyzer(true).Analyze(new[] { document }, "A");
+            Optimizer.Optimize(tree);
+
+            var values = ((IrScript)tree.Root).Statements.ConvertAll(statement => ScriptParserTests.Dump(statement.Value));
+            Assert.That(values, Is.EqualTo(new[] { "int:7", "(+ a int:2)", "int:-2" }));
+        }
+
         // どのノードの下でも最適化する
         [TestCase("<Inverter>{0}</Inverter>", "(Inverter {0})")]
         [TestCase("<Repeat cycles='2'>{0}</Repeat>", "(Repeat 2 {0})")]

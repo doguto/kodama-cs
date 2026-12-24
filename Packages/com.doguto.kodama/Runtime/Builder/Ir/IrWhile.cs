@@ -3,7 +3,7 @@ namespace Kodama
     // 子が Running の間も毎 tick 条件を評価する. LoopCount が -1 なら無限
     internal sealed class IrWhile : IrNode
     {
-        public readonly ScriptExpression Condition;
+        public ScriptExpression Condition;
         public readonly Status Otherwise;
         public readonly int LoopCount;
         public IrNode Child;

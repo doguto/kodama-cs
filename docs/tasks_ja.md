@@ -57,7 +57,7 @@ XML なしで、手で組んだツリーでテストする.
 | --- | --- | --- | --- |
 | 18 | Importer | `KodamaTreeAsset`・`.kodama.xml` の判定・読み込み時の検査・SubTree の呼び先の解決・プロジェクト全体での id の一意性・ポートのスキーマが変わったら検査し直す | 12 |
 | 19 | Runner | `KodamaBuilder.Build`（キャッシュ）・`KodamaRunner`（timeScale の選択）・`KodamaTickGroup` | 18 |
-| 20 | ビルド前検査とホットリロード | `IPreprocessBuildWithReport`・Play 中の読み直しと `Instantiate` のやり直し | 19 |
+| 20 | ビルド前検査 | `IPreprocessBuildWithReport` | 19 |
 
 ## フェーズ 6: 検証と拡張
 
@@ -98,6 +98,7 @@ XML なしで、手で組んだツリーでテストする.
 | --- | --- | --- | --- |
 | 21 | async（Awaitable） | `AsyncActionBase`・`AwaitableActionNode`・`tree.RunAsync()` | 19 |
 | 22 | async（UniTask） | `Kodama.UniTask`・`UniTaskActionNode`・`RunUniTaskAsync()`. CI は UniTask なし・ありの2通りで Unity のテストを回す（ありは CI の中で `Sandbox/Packages/manifest.json` に UniTask を追記. VContainer と同じ方式） | 21 |
+| 20-2 | ホットリロード | Play 中に定義ファイルを変えたら、実行中のツリーを差し替える. 自動か手動かは未定. 自動で最初からやり直す実装が #73 にある | 20 |
 
 ## 着手前に決めること
 

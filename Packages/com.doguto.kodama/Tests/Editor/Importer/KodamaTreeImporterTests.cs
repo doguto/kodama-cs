@@ -68,6 +68,18 @@ namespace Kodama.Tests
             Assert.That(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), Is.Not.Null);
         }
 
+        // 前に作った Template を使い回さない
+        [Test]
+        public void BuildsFromTheNewTextAfterReimport()
+        {
+            var path = Import("Enemy.kodama.xml", "<Kodama><Tree id='A'><AlwaysSuccess/></Tree></Kodama>");
+            var asset = AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path);
+            Assert.That(KodamaBuilder.Build(asset, "A").Instantiate(new Blackboard(), new InjectTable()).Tick(), Is.EqualTo(Status.Success));
+
+            Import("Enemy.kodama.xml", "<Kodama><Tree id='A'><AlwaysFailure/></Tree></Kodama>");
+            Assert.That(KodamaBuilder.Build(asset, "A").Instantiate(new Blackboard(), new InjectTable()).Tick(), Is.EqualTo(Status.Failure));
+        }
+
         // 誤りは、読み込んだときとビルドの前に 1 回ずつ出る
         [Test]
         public void StopsTheBuildWhenATreeIsBroken()

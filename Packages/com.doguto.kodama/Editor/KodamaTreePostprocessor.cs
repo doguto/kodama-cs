@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEngine;
 
 namespace Kodama.Editor
 {
@@ -23,6 +24,12 @@ namespace Kodama.Editor
             // C# を変えるとノードやポートが変わり、ファイルを消すと呼ぶ側が壊れるので、すべて検査し直す
             var checksAll = didDomainReload || Array.Exists(deletedAssets, path => path.EndsWith(".xml", StringComparison.Ordinal));
             if (!checksAll && changedPaths.Count == 0) return;
+
+            // 次の Build が新しい定義ファイルから作るように、残してある Template を捨てる
+            foreach (var asset in Resources.FindObjectsOfTypeAll<KodamaTreeAsset>())
+            {
+                asset.Templates.Clear();
+            }
 
             TreeFileChecker.CheckProject(checksAll ? null : changedPaths);
         }

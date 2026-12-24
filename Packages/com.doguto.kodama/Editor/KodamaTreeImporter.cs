@@ -10,21 +10,12 @@ namespace Kodama.Editor
     {
         public override void OnImportAsset(AssetImportContext ctx)
         {
-            // 誤りがあってもアセットは作る. 作らないと、直すまでインスペクターの参照が切れる
+            // 誤りは KodamaTreePostprocessor が調べる. 誤りがあってもアセットは作る. 作らないと、直すまでインスペクターの参照が切れる
             var asset = ScriptableObject.CreateInstance<KodamaTreeAsset>();
             asset.Path = ctx.assetPath;
             asset.Text = File.ReadAllText(ctx.assetPath);
             ctx.AddObjectToAsset("tree", asset);
             ctx.SetMainObject(asset);
-
-            try
-            {
-                XmlParser.Parse(asset.Text, asset.Path);
-            }
-            catch (KodamaBuildException exception)
-            {
-                ctx.LogImportError(exception.Message, asset);
-            }
         }
     }
 }

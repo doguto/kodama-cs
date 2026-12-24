@@ -453,8 +453,9 @@ var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
 public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 ```
 
-- XML の構文は Importer が、中身は Analyzer で検査し、エラーは `file:line:column` 付きで Console へ. 登録済みノードのポートはスキーマ（静的）から読むので、ユーザーのクラスを作らずに検査できる
-- Analyzer での検査は、読み込みがすべて終わった後（`AssetPostprocessor.OnPostprocessAllAssets`）に行う. Importer は 1 ファイルずつ呼ばれ、順番も決まっていないので、SubTree で呼ぶ先のファイルが揃っていない
+- XML の構文と中身を検査し、エラーは `file:line:column` 付きで Console へ. 登録済みノードのポートはスキーマ（静的）から読むので、ユーザーのクラスを作らずに検査できる
+- 検査は、読み込みがすべて終わった後（`AssetPostprocessor.OnPostprocessAllAssets`）に行う. Importer は 1 ファイルずつ呼ばれ、順番も決まっていないので、SubTree で呼ぶ先のファイルが揃っていない
+- Player ビルドの前（`IPreprocessBuildWithReport`）にも同じ検査をすべてのファイルに行い、誤りがあればビルドを止める. 使っていない定義ファイルの誤りでも止める（文字列の id で `Build` するので、使うかどうかは分からない）
 - 検査はファイルごとに、SubTree で呼ぶ先のファイルと合わせて行う. 1 つの誤りがほかのファイルの誤りを隠さない. 変わったファイルと、それを呼ぶファイルだけを検査する
 - ノードの C# を変えたら、すべての定義ファイルを検査し直す. ドメインのリロードの後にも `OnPostprocessAllAssets` が呼ばれるので（`didDomainReload`）、そこで行う
 - `IPreprocessBuildWithReport` で全定義ファイルを検査し、エラーがあれば Player のビルドを失敗させる

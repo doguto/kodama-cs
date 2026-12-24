@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Kodama.Editor;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -65,6 +66,17 @@ namespace Kodama.Tests
             LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(Folder + "/Broken.kodama.xml:2:")));
             var path = Import("Broken.kodama.xml", "<Kodama>\n<Tree id=></Tree></Kodama>");
             Assert.That(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), Is.Not.Null);
+        }
+
+        // 誤りは、読み込んだときとビルドの前に 1 回ずつ出る
+        [Test]
+        public void StopsTheBuildWhenATreeIsBroken()
+        {
+            var error = new Regex(Regex.Escape(Folder + "/Broken.kodama.xml:2:"));
+            LogAssert.Expect(LogType.Error, error);
+            LogAssert.Expect(LogType.Error, error);
+            Import("Broken.kodama.xml", "<Kodama>\n<Tree id=></Tree></Kodama>");
+            Assert.Throws<BuildFailedException>(() => new KodamaBuildPreprocessor().OnPreprocessBuild(null));
         }
     }
 }

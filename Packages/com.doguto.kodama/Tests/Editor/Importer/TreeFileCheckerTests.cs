@@ -70,9 +70,12 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void LeavesSyntaxErrorsToTheImporter()
+        public void ReportsSyntaxErrorsOfTheChangedFiles()
         {
-            Assert.That(Check(null, "a.xml: A: <", "b.xml: B: " + Valid), Is.Empty);
+            var files = new[] { "a.xml: A: <", "b.xml: B: " + Valid };
+            Assert.That(Check(null, files), Has.Length.EqualTo(1).And.All.StartsWith("a.xml:2:"));
+            Assert.That(Check(new[] { "a.xml" }, files), Has.Length.EqualTo(1));
+            Assert.That(Check(new[] { "b.xml" }, files), Is.Empty);
         }
     }
 }

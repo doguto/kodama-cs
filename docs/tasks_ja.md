@@ -59,12 +59,10 @@ XML なしで、手で組んだツリーでテストする.
 | 19 | Runner | `KodamaBuilder.Build`（キャッシュ）・`KodamaRunner`（timeScale の選択）・`KodamaTickGroup` | 18 |
 | 20 | ビルド前検査とホットリロード | `IPreprocessBuildWithReport`・Play 中の読み直しと `Instantiate` のやり直し | 19 |
 
-## フェーズ 6: async と拡張
+## フェーズ 6: 検証と拡張
 
 | # | PR | 内容 | 依存 |
 | --- | --- | --- | --- |
-| 21 | async（Awaitable） | `AsyncActionBase`・`AwaitableActionNode`・`tree.RunAsync()` | 19 |
-| 22 | async（UniTask） | `Kodama.UniTask`・`UniTaskActionNode`・`RunUniTaskAsync()`. CI は UniTask なし・ありの2通りで Unity のテストを回す（ありは CI の中で `Sandbox/Packages/manifest.json` に UniTask を追記. VContainer と同じ方式） | 21 |
 | 23 | IL2CPP の検証 | ストリッピング High の Player ビルド・`Il2CppSetOption`・ベンチ | 20 |
 | 24 | XSD の書き出し | 登録されているノードとポートから XML スキーマを生成 | 18 |
 | 25 | 実行中のツリーの表示 | 読み取り専用のウィンドウ | 20 |
@@ -91,6 +89,15 @@ XML なしで、手で組んだツリーでテストする.
 - 他ライブラリのソースはリポジトリに含めず、取得スクリプト（版を固定）で導入
 - 有料のアセット（Behavior Designer・NodeCanvas など）は対象外
 - イベント駆動のライブラリ（NPBehave・Bonsai）は条件の扱いが違うため、毎 tick 再評価するケースでは仕事量が異なることを明記
+
+## 保留
+
+今後のアップデートで入れる. 番号は変えない.
+
+| # | PR | 内容 | 依存 |
+| --- | --- | --- | --- |
+| 21 | async（Awaitable） | `AsyncActionBase`・`AwaitableActionNode`・`tree.RunAsync()` | 19 |
+| 22 | async（UniTask） | `Kodama.UniTask`・`UniTaskActionNode`・`RunUniTaskAsync()`. CI は UniTask なし・ありの2通りで Unity のテストを回す（ありは CI の中で `Sandbox/Packages/manifest.json` に UniTask を追記. VContainer と同じ方式） | 21 |
 
 ## 着手前に決めること
 

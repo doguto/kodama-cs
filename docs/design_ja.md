@@ -114,7 +114,7 @@ public sealed class EnemySpawner : MonoBehaviour
 ```
 
 - 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[KodamaInject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
-- 作った Template は、入口の `KodamaTreeAsset` がツリーの id ごとに持つ. アセットと寿命が同じなので、別にキャッシュを消す必要がない. 登録済みのノードは変わらず、未登録なら構築が失敗するので、ノードが後から登録されても作り直さなくてよい. ホットリロードではキャッシュを捨てて作り直す
+- 作った Template は、入口の `KodamaTreeAsset` がツリーの id ごとに持つ. アセットと寿命が同じなので、別にキャッシュを消す必要がない. 登録済みのノードは変わらず、未登録なら構築が失敗するので、ノードが後から登録されても作り直さなくてよい. Editor では、定義ファイルが変わったらキャッシュを捨てる
 - `KodamaTreeAsset` のロード方法は問わない. 直接参照・Resources・Addressables のどれで取ったものでも `Build` に渡せる
 - アセットではない XML（ダウンロードしたもの・StreamingAssets・MOD など）は、`Build(IReadOnlyList<KodamaSource> sources, string treeId)` にテキストで渡す. SubTree の呼び先も利用者がすべて渡し、足りなければ `Build` が足りないツリーをすべて並べてエラーにする. Template はキャッシュしない
 - 構築を非同期・フレーム分割にしたくなるほど重いツリーが出てきたら `BuildAsync` を検討
@@ -471,7 +471,7 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 - 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
 - 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. `Instantiate` の `ignoreTimeScale`（`KodamaRunner` ではインスペクターの Ignore Time Scale）で個体ごとに選ぶ. 一時停止は timeScale か tick を止めることで表す
 - Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く. `Time.captureDeltaTime` で 1 フレームに進む時刻を固定する（`Tests/Runtime`. `TestTree` とテスト用のノードもここに置き、Edit Mode のテストから参照する）
-- ホットリロード: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
+- ホットリロード（保留）: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
 
 ### 開発フロー
 
@@ -479,14 +479,13 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 flowchart LR
   edit["外部エディタで<br/>*.kodama.xml を編集・保存"] --> refresh["Unity に戻ると<br/>変更を検知して読み込み直す"]
   refresh --> check{"検査"}
-  check -- "誤り" --> console["Console に file:line:column<br/>Play 中なら前のツリーのまま"]
-  check -- "OK" --> reload["Play 中なら Template を作り直し<br/>各 Runner が Instantiate し直す"]
-  reload --> observe["動かしたまま挙動を確認"]
+  check -- "誤り" --> console["Console に file:line:column"]
+  check -- "OK" --> observe["Play して挙動を確認"]
   observe --> edit
 ```
 
-- XML のみの変更: Play を止めずに試せる. Unity は既定でウィンドウにフォーカスが戻ったときに変更を検知
-- 差し替え後、Blackboard（位置・HP・目標など）は引き継ぐ. 実行位置は根からやり直し、実行中だった Action には `OnHalt`. 構造が変わったツリーの「同じ位置」は一般には決められないため
+- XML のみの変更: Play 中に変えると、その後の `Build` から新しい内容になる. 実行中のツリーは変わらない. Unity は既定でウィンドウにフォーカスが戻ったときに変更を検知
+- 実行中のツリーの差し替え（保留）: Blackboard（位置・HP・目標など）は引き継ぐ. 実行位置は根からやり直し、実行中だった Action には `OnHalt`. 構造が変わったツリーの「同じ位置」は一般には決められないため. 保存のたびに長い `Sequence` が最初からになるのは不便なので、自動で差し替えるか、手動にするかは決めていない
 - ノードの C# の変更: Unity の再コンパイル（Play 中なら停止）. ポートのスキーマが変わったら、それを使う定義ファイルを自動で検査し直し、XML 側の不一致を Play 前に Console に出す
 
 ### 編集と観察の支援
@@ -520,7 +519,7 @@ tick 中はボックス化・クロージャ・構造体でない列挙子の `f
 | ファジング | Edit Mode | 最適化なし・ありでイベント列が一致すること |
 | GC | Edit Mode | tick の確保が 0（`Is.Not.AllocatingGCMemory()`） |
 | async（保留） | Play Mode | halt・再開始・例外・GC. UniTask 版は UniTask を入れたテスト用プロジェクトで |
-| Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・ホットリロード・`[KodamaInject]` |
+| Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・`[KodamaInject]` |
 | IL2CPP | Player ビルド | ストリッピング High で全組み込みノードと生成コードが動くこと |
 | Source Generator | `dotnet test` | 生成コードと診断 |
 

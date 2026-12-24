@@ -183,7 +183,11 @@ namespace Kodama.Tests
                     return children[position].Tick(ref actionUsed);
 
                 case FuzzKind.Switch2:
-                    if (entering) position = values[node.Key] == -1 ? 0 : values[node.Key] == 1 ? 1 : 2;
+                    if (entering)
+                    {
+                        if (node.SecondParameter == 0) position = values[node.Key] == -1 ? 0 : values[node.Key] == 1 ? 1 : 2;
+                        else position = node.Parameter == values[node.Key] ? 0 : node.Parameter == 1 ? 1 : 2;
+                    }
                     return children[position].Tick(ref actionUsed);
 
                 case FuzzKind.Inverter:

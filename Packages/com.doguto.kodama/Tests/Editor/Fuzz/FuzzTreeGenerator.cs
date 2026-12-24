@@ -71,6 +71,9 @@ namespace Kodama.Tests
                     break;
                 case FuzzKind.Switch2:
                     childCount = 3;
+                    // SecondParameter が 1 なら、キーではなく Parameter の値で分ける
+                    node.Parameter = random.Next(-1, 2);
+                    node.SecondParameter = random.Next(2);
                     break;
 
                 // While を無限にすると、すぐ終わる子のとき 1 tick の中で回り続ける

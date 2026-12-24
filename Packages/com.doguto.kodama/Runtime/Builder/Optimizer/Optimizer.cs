@@ -30,6 +30,7 @@ namespace Kodama
             }
 
             node = TransparentDecoratorOptimizer.Optimize(node);
+            node = FlattenOptimizer.Optimize(node);
             node = SingleChildOptimizer.Optimize(node);
             return node;
         }

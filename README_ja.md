@@ -14,6 +14,7 @@ Packages/com.doguto.kodama/   UPM パッケージ
 Sandbox/                      テスト用の Unity プロジェクト（パッケージを file: で参照）
 src/Kodama.SourceGenerator/   Source Generator
 test/                         Source Generator のテスト
+bench/Kodama.Bench/           C++ 版との比較ベンチ（.NET. Unity なしで動く）
 tools/meta.py                 パッケージ内の .meta を作る・検査する
 tools/generator.py            Source Generator をビルドし、DLL をパッケージに入れる・最新か検査する
 ```

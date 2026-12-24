@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- 実行時の型を見て仮想呼び出しを展開する最適化は Unity（Mono・IL2CPP）にはないので切る -->
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Packages/com.doguto.kodama/Runtime/**/*.cs" Exclude="../../Packages/com.doguto.kodama/Runtime/Unity/**" LinkBase="Kodama" />
+    <Analyzer Include="../../Packages/com.doguto.kodama/Runtime/Kodama.SourceGenerator.dll" />
+    <Content Include="../trees/*.xml" LinkBase="trees" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

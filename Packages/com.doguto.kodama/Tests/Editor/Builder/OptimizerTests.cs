@@ -11,6 +11,7 @@ namespace Kodama.Tests
             // すぐ終わる葉はまとめられるので、ほかの最適化は Action で確かめる
             ComponentRegistry.Add("Optimizer.A", ComponentCategory.Action, new PortSchema[0], () => null);
             ComponentRegistry.Add("Optimizer.B", ComponentCategory.Action, new PortSchema[0], () => null);
+            ComponentRegistry.Add("Optimizer.C", ComponentCategory.Action, new PortSchema[0], () => null);
             ComponentRegistry.Add("Optimizer.Sync", ComponentCategory.SyncAction, new PortSchema[0], () => null);
             ComponentRegistry.Add("Optimizer.Decorator", ComponentCategory.Decorator, new PortSchema[0], () => null);
             ComponentRegistry.Add("Optimizer.Control", ComponentCategory.Control, new PortSchema[0], () => null);
@@ -208,16 +209,19 @@ namespace Kodama.Tests
             Assert.That(Optimize(variable + "<IfElse if='!!c'><Optimizer.A/><Optimizer.B/></IfElse>"), Is.EqualTo("(IfElse c Optimizer.A Optimizer.B)"));
         }
 
-        // SubTree の引数がリテラルなら、case の比較も計算できる
-        [Test]
-        public void FoldsCases()
+        // 1 と比べる. {x} の case は実行するまで決まらない
+        [TestCase("1", "2", "A")]
+        [TestCase("2", "1", "B")]
+        [TestCase("2", "3", "C")]
+        [TestCase("{x}", "1", "(Switch [(== int:1 x)] A B)")]
+        [TestCase("{x}", "2", "(Switch [(== int:1 x)] A C)")]
+        [TestCase("2", "{x}", "(Switch [(== int:1 x)] B C)")]
+        [TestCase("1", "{x}", "A")]
+        [TestCase("{x}", "{x}", "(Switch [(== int:1 x), (== int:1 x)] A B C)")]
+        public void RemovesLiteralCases(string firstCase, string secondCase, string expected)
         {
-            var document = XmlParser.Parse(
-                "<Kodama><Tree id='A'><SubTree id='B' x='2'/></Tree><Tree id='B'><Variable name='x' type='int'/>"
-                + "<Switch2 variable='{x}' case_1='1' case_2='2'><Optimizer.A/><Optimizer.B/><Optimizer.A/></Switch2></Tree></Kodama>", "t.xml");
-            var tree = new Analyzer(true).Analyze(new[] { document }, "A");
-            Optimizer.Optimize(tree);
-            Assert.That(AnalyzerTests.Dump(tree.Root), Is.EqualTo("(Switch [false, true] Optimizer.A Optimizer.B Optimizer.A)"));
+            var optimized = Optimize($"<Variable name='x' type='int'/><Switch2 variable='1' case_1='{firstCase}' case_2='{secondCase}'><Optimizer.A/><Optimizer.B/><Optimizer.C/></Switch2>");
+            Assert.That(optimized.Replace("Optimizer.", ""), Is.EqualTo(expected));
         }
 
         [Test]

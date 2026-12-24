@@ -13,6 +13,7 @@ namespace Kodama
                 node = ConstantLeafOptimizer.Optimize(node);
                 node = ScriptFoldOptimizer.Optimize(node);
                 node = LiteralConditionOptimizer.Optimize(node);
+                node = LiteralCaseOptimizer.Optimize(node);
                 node = TransparentDecoratorOptimizer.Optimize(node);
                 node = ExpiredTimeoutOptimizer.Optimize(node);
                 node = StatusMapOptimizer.Optimize(node);

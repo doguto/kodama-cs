@@ -10,8 +10,10 @@ namespace Kodama
         {
             tree.Root = Rewrite(tree.Root, node =>
             {
+                node = ConstantLeafOptimizer.Optimize(node);
                 node = TransparentDecoratorOptimizer.Optimize(node);
                 node = FlattenOptimizer.Optimize(node);
+                node = ConstantChildOptimizer.Optimize(node);
                 node = SingleChildOptimizer.Optimize(node);
                 return node;
             });

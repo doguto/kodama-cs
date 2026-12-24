@@ -69,6 +69,10 @@ namespace Kodama
                     factory = context => new ScriptNode(createAssigners(context));
                     break;
                 }
+                case IrConstant constant:
+                    if (constant.Status == Status.Success) factory = context => new AlwaysSuccessNode();
+                    else factory = context => new AlwaysFailureNode();
+                    break;
                 case IrDecorator decorator:
                 {
                     var child = Add(decorator.Child, depth + 1);

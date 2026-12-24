@@ -1,0 +1,63 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using Kodama.Editor;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Kodama.Tests
+{
+    public class KodamaTreeImporterTests
+    {
+        const string Folder = "Assets/KodamaTreeImporterTests";
+
+        [SetUp]
+        public void CreateFolder() => Directory.CreateDirectory(Folder);
+
+        [TearDown]
+        public void DeleteFolder() => AssetDatabase.DeleteAsset(Folder);
+
+        static string Import(string fileName, string text)
+        {
+            var path = Folder + "/" + fileName;
+            File.WriteAllText(path, text);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            return path;
+        }
+
+        [Test]
+        public void ImportsKodamaXml()
+        {
+            const string text = "<Kodama><Tree id='A'><AlwaysSuccess/></Tree></Kodama>";
+            var path = Import("Enemy.kodama.xml", text);
+
+            var asset = AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path);
+            Assert.That(asset.Path, Is.EqualTo(path));
+            Assert.That(asset.Text, Is.EqualTo(text));
+        }
+
+        [Test]
+        public void LeavesOtherXmlToUnity()
+        {
+            var path = Import("Settings.xml", "<Settings/>");
+            Assert.That(AssetDatabase.LoadAssetAtPath<TextAsset>(path), Is.Not.Null);
+        }
+
+        [Test]
+        public void ImportsOtherXmlWhenSelected()
+        {
+            var path = Import("Enemy.xml", "<Kodama><Tree id='A'><AlwaysSuccess/></Tree></Kodama>");
+            AssetDatabase.SetImporterOverride<KodamaTreeImporter>(path);
+            Assert.That(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), Is.Not.Null);
+        }
+
+        [Test]
+        public void ReportsErrorsWithTheirLocationAndKeepsTheAsset()
+        {
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(Folder + "/Broken.kodama.xml:2:")));
+            var path = Import("Broken.kodama.xml", "<Kodama>\n<Tree id=></Tree></Kodama>");
+            Assert.That(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), Is.Not.Null);
+        }
+    }
+}

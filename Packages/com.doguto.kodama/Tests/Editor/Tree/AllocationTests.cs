@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
@@ -51,21 +52,25 @@ namespace Kodama.Tests
                 + body.Replace("<A/>", "<Allocation.Action/>").Replace("<S/>", "<AlwaysSuccess/>").Replace("<F/>", "<AlwaysFailure/>")
                 + "</Tree></Kodama>";
             var template = Generator.Generate(new Analyzer(true).Analyze(new[] { XmlParser.Parse(xml, "t.xml") }, "M"));
-            AssertDoesNotAllocate(template.Instantiate(new Blackboard(), new InjectTable()));
+            AssertDoesNotAllocate(() => template.Instantiate(new Blackboard(), new InjectTable()));
         }
 
-        static void AssertDoesNotAllocate(Tree tree)
+        static void AssertDoesNotAllocate(Func<Tree> create)
         {
-            Assert.That(
-                () =>
-                {
-                    for (var i = 0; i < 9; i++)
-                    {
-                        if (tree.Tick() != Status.Running) tree.Reset();
-                    }
-                    tree.Halt();
-                },
-                Is.Not.AllocatingGCMemory());
+            // Mono はメソッドを最初に JIT するときに確保することがある. それを数えないよう、別の個体で先に 1 度動かす
+            Run(create());
+
+            var tree = create();
+            Assert.That(() => Run(tree), Is.Not.AllocatingGCMemory());
+        }
+
+        static void Run(Tree tree)
+        {
+            for (var i = 0; i < 9; i++)
+            {
+                if (tree.Tick() != Status.Running) tree.Reset();
+            }
+            tree.Halt();
         }
 
         [TestCase("<AlwaysSuccess/>")]
@@ -102,8 +107,8 @@ namespace Kodama.Tests
         [Test]
         public void SyncNodesDoNotAllocate()
         {
-            AssertDoesNotAllocate(new TestTree(new SyncSequenceNode { Children = new Node[] { new AlwaysSuccessNode(), new AlwaysFailureNode() } }).Build());
-            AssertDoesNotAllocate(new TestTree(new SyncFallbackNode { Children = new Node[] { new AlwaysFailureNode(), new AlwaysSuccessNode() } }).Build());
+            AssertDoesNotAllocate(() => new TestTree(new SyncSequenceNode { Children = new Node[] { new AlwaysSuccessNode(), new AlwaysFailureNode() } }).Build());
+            AssertDoesNotAllocate(() => new TestTree(new SyncFallbackNode { Children = new Node[] { new AlwaysFailureNode(), new AlwaysSuccessNode() } }).Build());
         }
 
         [TestCase("i := 7; i += 1; i -= 2; i *= 3; i /= 4; j := -i % 5 + 2 * i")]

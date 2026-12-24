@@ -14,3 +14,8 @@ Sandbox/[Bb]uild/
 Sandbox/[Mm]emoryCaptures/
 Sandbox/*.csproj
 Sandbox/*.sln
+Sandbox/Assets/InitTestScene*
+
+# 既定値のまま使うので、Unity が作る設定は版だけを残す
+Sandbox/ProjectSettings/*
+!Sandbox/ProjectSettings/ProjectVersion.txt

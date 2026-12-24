@@ -13,8 +13,8 @@ namespace Kodama
 
             var globalContext = context.GlobalContext;
             if (globalContext.CallStack.Contains(id)) throw Error(element, $"recursive SubTree '{id}'");
-            if (!globalContext.Definitions.TryGetValue(id, out var definition)) throw Error(element, $"unknown tree '{id}'");
-            var callee = TreeAnalyzer.Analyze(id, definition, globalContext);
+            // 定義があることは Analyzer が先に確かめている
+            var callee = TreeAnalyzer.Analyze(id, globalContext.Definitions[id], globalContext);
 
             // 非公開キーの接頭辞は、id と id ごとの呼び出し回数で作る
             context.Calls.TryGetValue(id, out var calls);

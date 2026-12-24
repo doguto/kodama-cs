@@ -235,6 +235,19 @@ namespace Kodama.Tests
             Assert.That(values, Is.EqualTo(new[] { "int:7", "(+ a int:2)", "int:-2" }));
         }
 
+        [TestCase("<Sequence><Script code='a := 1'/><Script code='b := a; c := 2'/></Sequence>", "(Script a b c)")]
+        [TestCase("<SequenceWithMemory><A/><Script code='a := 1'/><Script code='b := 2'/><Script code='c := 3'/></SequenceWithMemory>", "(SequenceWithMemory A (Script a b c))")]
+        [TestCase("<Sequence><Script code='a := 1'/><A/><Script code='b := 2'/></Sequence>", "(Sequence (Script a) A (Script b))")]
+        // 間の定数や入れ子がなくなって隣り合ったものもまとめる
+        [TestCase("<Sequence><Script code='a := 1'/><AlwaysSuccess/><Sequence><Script code='b := 2'/><A/></Sequence></Sequence>", "(Sequence (Script a b) A)")]
+        // Fallback は最初の Script で終わる
+        [TestCase("<Fallback><Script code='a := 1'/><Script code='b := 2'/></Fallback>", "(SyncFallback (Script a) (Script b))")]
+        public void MergesAdjacentScripts(string body, string expected)
+        {
+            var optimized = Optimize(body.Replace("<A/>", "<Optimizer.A/>"));
+            Assert.That(optimized.Replace("Optimizer.", ""), Is.EqualTo(expected));
+        }
+
         // どのノードの下でも最適化する
         [TestCase("<Inverter>{0}</Inverter>", "(Inverter {0})")]
         [TestCase("<Repeat cycles='2'>{0}</Repeat>", "(Repeat 2 {0})")]

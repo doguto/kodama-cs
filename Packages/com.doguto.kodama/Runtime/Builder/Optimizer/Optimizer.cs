@@ -19,6 +19,7 @@ namespace Kodama
                 node = StatusMapOptimizer.Optimize(node);
                 node = FlattenOptimizer.Optimize(node);
                 node = ConstantChildOptimizer.Optimize(node);
+                node = ScriptMergeOptimizer.Optimize(node);
                 node = SingleChildOptimizer.Optimize(node);
                 return node;
             });

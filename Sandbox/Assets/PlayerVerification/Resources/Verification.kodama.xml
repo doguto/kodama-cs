@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<Kodama>
+  <Tree id="Control">
+    <Sequence>
+      <Fallback>
+        <Act name="a" result="false"/>
+        <Act name="b"/>
+      </Fallback>
+      <SequenceWithMemory>
+        <Act name="c"/>
+        <Act name="d" ticks="2"/>
+      </SequenceWithMemory>
+      <Parallel success_count="1">
+        <Act name="e" ticks="9"/>
+        <Act name="f"/>
+      </Parallel>
+      <ParallelAll>
+        <Act name="g"/>
+        <Act name="h" ticks="2"/>
+      </ParallelAll>
+    </Sequence>
+  </Tree>
+
+  <Tree id="Decorator">
+    <Sequence>
+      <Inverter><Act name="a" result="false"/></Inverter>
+      <ForceSuccess><Act name="b" result="false"/></ForceSuccess>
+      <Inverter><ForceFailure><Act name="c"/></ForceFailure></Inverter>
+      <Repeat cycles="2"><Act name="d"/></Repeat>
+      <Inverter><Retry attempts="2"><Act name="e" result="false"/></Retry></Inverter>
+      <Inverter><KeepRunningUntilFailure><Act name="f" result="false"/></KeepRunningUntilFailure></Inverter>
+    </Sequence>
+  </Tree>
+
+  <Tree id="Time">
+    <Sequence>
+      <Inverter><Timeout milliseconds="50"><Act name="a" ticks="1000000000"/></Timeout></Inverter>
+      <Delay milliseconds="50"><Act name="b"/></Delay>
+      <Sleep milliseconds="50"/>
+      <Wait milliseconds="50"/>
+      <Act name="c"/>
+    </Sequence>
+  </Tree>
+
+  <Tree id="Condition">
+    <Variable name="i" type="int" initial_value="0"/>
+    <Variable name="mode" type="string" initial_value="attack"/>
+    <Sequence>
+      <While if="i &lt; 2" else="Success">
+        <Sequence>
+          <Act name="a"/>
+          <Script code="i += 1"/>
+        </Sequence>
+      </While>
+      <Fallback>
+        <If if="IsNear(x: i)" else="Failure"><Act name="b"/></If>
+        <If if="IsNear(x: i, limit: 2.5)" else="Failure"><Act name="c"/></If>
+      </Fallback>
+      <IfElse if='mode == "attack"'>
+        <Act name="d"/>
+        <Act name="e"/>
+      </IfElse>
+      <Switch2 variable="{mode}" case_1="idle" case_2="attack">
+        <Act name="f"/>
+        <Act name="g"/>
+        <Act name="h"/>
+      </Switch2>
+    </Sequence>
+  </Tree>
+
+  <!-- 0 での除算と桁あふれは C++ に任せると未定義になるので、実機で確かめる -->
+  <Tree id="Script">
+    <Variable name="zero" type="int" initial_value="0"/>
+    <Variable name="n" type="int" initial_value="7"/>
+    <Variable name="big" type="int" initial_value="4611686018427387904"/>
+    <Variable name="f" type="float" initial_value="1.5"/>
+    <Variable name="s" type="string" initial_value="x"/>
+    <Sequence>
+      <Script code='q := n / zero; r := n % zero; min := big * 2; d := min / (zero - 1); m := min % (zero - 1); f *= 2; t := f &gt; 2.5 ? "y" : s'/>
+      <If if='q == 0 &amp;&amp; r == 0 &amp;&amp; min &lt; 0 &amp;&amp; d == min &amp;&amp; m == 0 &amp;&amp; f == 3.0 &amp;&amp; t != s'>
+        <Act name="a"/>
+      </If>
+    </Sequence>
+  </Tree>
+
+  <Tree id="Custom">
+    <Sequence>
+      <Reverse>
+        <Act name="a"/>
+        <Act name="b"/>
+      </Reverse>
+      <Inverter><Limit checks="3"><Act name="c" ticks="1000000000"/></Limit></Inverter>
+      <SubTree id="LiteralsInAnotherFile" result="{position}"/>
+    </Sequence>
+  </Tree>
+
+  <!-- log に足すと確保するので、Act は使わない -->
+  <Tree id="Allocation">
+    <Variable name="i" type="int" initial_value="0"/>
+    <Variable name="s" type="string" initial_value="x"/>
+    <KeepRunningUntilFailure>
+      <ForceSuccess>
+        <Sequence>
+          <Script code='i += 1; s = i % 2 == 0 ? "x" : "y"'/>
+          <Fallback>
+            <AlwaysFailure/>
+            <AlwaysSuccess/>
+          </Fallback>
+          <Parallel>
+            <Sleep milliseconds="0"/>
+            <Timeout milliseconds="1000"><Sleep milliseconds="0"/></Timeout>
+          </Parallel>
+          <While if="IsNear(x: i, limit: 1000000000.0)" loop_count="2"><Wait milliseconds="0"/></While>
+          <Switch2 variable="{s}" case_1="x" case_2="y">
+            <Sleep milliseconds="0"/>
+            <Limit checks="3"><Sleep milliseconds="0"/></Limit>
+            <AlwaysFailure/>
+          </Switch2>
+        </Sequence>
+      </ForceSuccess>
+    </KeepRunningUntilFailure>
+  </Tree>
+</Kodama>

@@ -16,6 +16,7 @@ src/Kodama.SourceGenerator/   Source Generator
 test/                         Source Generator のテスト
 tools/meta.py                 パッケージ内の .meta を作る・検査する
 tools/generator.py            Source Generator をビルドし、DLL をパッケージに入れる・最新か検査する
+tools/player.py               IL2CPP の Player で、全組み込みノードと生成コードが動くか確かめる（Windows）
 ```
 
 ## 開発
@@ -23,6 +24,7 @@ tools/generator.py            Source Generator をビルドし、DLL をパッ�
 - Unity のテスト: `Sandbox/` を Unity 6000.0 で開き、Test Runner で実行
 - Source Generator のテスト: `dotnet test kodama-cs.sln`
 - Source Generator（`src/`）を変えたら `python3 tools/generator.py` で DLL を作り直し、一緒にコミットする（CI は `--check` で DLL が最新か検査）
+- IL2CPP での確認: `python tools/player.py <Unity.exe のパス>`. `Sandbox/Assets/PlayerVerification/` をストリッピング High でビルドして動かす
 - Unity を開かずにパッケージへファイルを足したら `python3 tools/meta.py` で .meta を作る（CI は `--check` で .meta の過不足を検査）
 
 ### CI

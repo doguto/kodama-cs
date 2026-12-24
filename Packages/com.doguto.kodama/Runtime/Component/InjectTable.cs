@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kodama
 {
-    // [Inject] に渡すものの表. 個体ごとに作り、Instantiate に渡す
+    // [KodamaInject] に渡すものの表. 個体ごとに作り、Instantiate に渡す
     public sealed class InjectTable
     {
         readonly Dictionary<Type, object> values = new Dictionary<Type, object>();

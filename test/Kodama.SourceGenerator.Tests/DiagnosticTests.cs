@@ -47,7 +47,7 @@ public sealed class Body { }
 
 public partial class Helper
 {
-    [Inject] Body body;
+    [KodamaInject] Body body;
 }");
             Assert.That(ids, Is.EqualTo(new[] { "KODAMA002" }));
         }

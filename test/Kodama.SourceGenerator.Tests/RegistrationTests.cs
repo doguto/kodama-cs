@@ -68,7 +68,7 @@ public sealed class Body { }
 [KodamaNode(""Chase"")]
 public partial class ChaseNode : ActionNode
 {
-    [Inject] Body body;
+    [KodamaInject] Body body;
 
     protected override Status OnTick() => Status.Success;
 }

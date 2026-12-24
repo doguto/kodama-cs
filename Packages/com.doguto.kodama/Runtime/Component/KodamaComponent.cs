@@ -1,6 +1,6 @@
 namespace Kodama
 {
-    // ノードと ScriptFunction の基底. ポートと [Inject] を持つ
+    // ノードと ScriptFunction の基底. ポートと [KodamaInject] を持つ
     public abstract class KodamaComponent
     {
         internal Context context;

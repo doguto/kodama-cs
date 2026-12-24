@@ -20,7 +20,7 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | 構築の単位 | `build` 1回で `Tree` 1本 | `TreeTemplate` を種類ごとに1回作り、個体ごとに `Instantiate` |
 | ポートの宣言 | `In<T> x{this, "x"}` | `[Port] In<T> x;`（Source Generator がスキーマと `Bind` を生成） |
 | ポートの実体 | スロットへのポインタ | `struct In<T>`. 中身は `Slot<T>` への参照1つ |
-| 個体ごとの依存 | ファクトリーのクロージャ | `[Inject]`. `Instantiate` 時に1回解決 |
+| 個体ごとの依存 | ファクトリーのクロージャ | `[KodamaInject]`. `Instantiate` 時に1回解決 |
 | 葉のアクションの基底 | `Action` | `ActionNode`（`System.Action` との衝突を避ける） |
 | ノードと ScriptFunction の基底 | `Component` | `KodamaComponent`（`UnityEngine.Component` との衝突を避ける） |
 | ノードの基底 | `Action`・`SyncAction`・`Decorator`・`Control` | `ActionNode`・`SyncActionNode`・`DecoratorNode`・`ControlNode` |
@@ -69,7 +69,7 @@ flowchart LR
 | `Kodama` | UnityEngine | 常に | 実行系・ビルダー・`TreeTemplate`・`KodamaTreeAsset`・`KodamaRunner`・`KodamaTickGroup`・Awaitable 版の async（保留） |
 | `Kodama.Editor` | `Kodama`・UnityEditor | Editor のみ | Importer・ビルド前検査・XSD の書き出し・実行中のツリーの表示 |
 | `Kodama.UniTask` | `Kodama`・`UniTask` | UniTask があるとき | UniTask 版の async（保留. 今は asmdef だけ） |
-| `Kodama.SourceGenerator` | Roslyn 4.3（`netstandard2.0`. Unity の要件） | `Kodama` を参照するアセンブリ | ポートのスキーマ・`Bind`・`[Inject]`・登録コード・診断 |
+| `Kodama.SourceGenerator` | Roslyn 4.3（`netstandard2.0`. Unity の要件） | `Kodama` を参照するアセンブリ | ポートのスキーマ・`Bind`・`[KodamaInject]`・登録コード・診断 |
 
 `Kodama.UniTask` は asmdef の `versionDefines` と `defineConstraints` で、UniTask があるときだけコンパイルする.
 
@@ -108,12 +108,12 @@ public sealed class EnemySpawner : MonoBehaviour
     // その場で構築してキャッシュ. 先に作りたければロード中などに呼ぶ
     void Awake() => template = KodamaBuilder.Build(enemyAsset, "Enemy");
 
-    // 個体ごと. injectTable は [Inject] に渡すもの
+    // 個体ごと. injectTable は [KodamaInject] に渡すもの
     Tree Spawn(Blackboard blackboard, InjectTable injectTable) => template.Instantiate(blackboard, injectTable);
 }
 ```
 
-- 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[Inject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
+- 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[KodamaInject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
 - 作った Template は、入口の `KodamaTreeAsset` がツリーの id ごとに持つ. アセットと寿命が同じなので、別にキャッシュを消す必要がない. 登録済みのノードは変わらず、未登録なら構築が失敗するので、ノードが後から登録されても作り直さなくてよい. ホットリロードではキャッシュを捨てて作り直す
 - `KodamaTreeAsset` のロード方法は問わない. 直接参照・Resources・Addressables のどれで取ったものでも `Build` に渡せる
 - アセットではない XML（ダウンロードしたもの・StreamingAssets・MOD など）は、`Build(IReadOnlyList<KodamaSource> sources, string treeId)` にテキストで渡す. SubTree の呼び先も利用者がすべて渡し、足りなければ `Build` が足りないツリーをすべて並べてエラーにする. Template はキャッシュしない
@@ -129,7 +129,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
 - Template のスロット配置（キー → 番号）に従い、個体ごとに `Slot[]` を確保. 名前での検索は構築時と `Blackboard.Set/Get`（tick の外）のみ
 - `Blackboard` はツリーと同じくメインスレッドから使う. ロックはしない（NPBehave・Bonsai など Unity 向けの BT と同じ）. 別スレッドの処理の結果は、メインスレッドに戻ってから `Set` する
-- 複数の個体で共有するデータ（分隊の目標など）は Blackboard では共有しない. 共有データを持つコンポーネントを `[Inject]` し、ノードがそこを読み書きする
+- 複数の個体で共有するデータ（分隊の目標など）は Blackboard では共有しない. 共有データを持つコンポーネントを `[KodamaInject]` し、ノードがそこを読み書きする
 
 ### 式とスクリプト
 
@@ -140,7 +140,7 @@ Template には型付き AST を持たせ、`Instantiate` でその個体のス�
 - 整数は 2 の補数で桁あふれさせ、0 で割ると 0. `long.MinValue / -1` は例外にせず `long.MinValue`（C++ と同じ）
 
 - tick のコストは C++ と同じ（スロットへの参照を1回たどるだけ）. 代わりに `Instantiate` で式のノード数だけ確保する
-- 式を全個体で共有し、評価時に `Slot[]` を番号で引く方式は採らない. tick ごとに参照が1段増えるうえ、式の中の ScriptFunction の呼び出しはポートと `[Inject]` を持つ個体ごとのオブジェクトなので、どのみち式の一部は個体ごとに作る必要がある
+- 式を全個体で共有し、評価時に `Slot[]` を番号で引く方式は採らない. tick ごとに参照が1段増えるうえ、式の中の ScriptFunction の呼び出しはポートと `[KodamaInject]` を持つ個体ごとのオブジェクトなので、どのみち式の一部は個体ごとに作る必要がある
 
 ### 再利用
 
@@ -155,7 +155,7 @@ C# のフィールド初期化子では `this` を参照できず、C++ の `In<
 | する | しない |
 | --- | --- |
 | `[Port]` からポートのスキーマ（静的）と `Bind` を生成 | XML の読み込み |
-| `[Inject]` の解決を `Bind` に生成 | ツリーのコード生成 |
+| `[KodamaInject]` の解決を `Bind` に生成 | ツリーのコード生成 |
 | `[KodamaNode]` から登録コードを生成 | |
 | 診断: `partial` でない・基底クラスが違う・abstract / ジェネリックのノード・ノード名の重複・`Bind` の手書き・`In` / `Out` でない `[Port]`・作れない `[KodamaLiteralParser]` | |
 
@@ -168,7 +168,7 @@ public sealed partial class MoveTo : ActionNode
     [Port] In<Vector3> target;
     [Port] In<float> speed = 3.5f;
     [Port] Out<bool> arrived;
-    [Inject] NavMeshAgent nav;
+    [KodamaInject] NavMeshAgent nav;
     // ...
 }
 ```
@@ -208,7 +208,7 @@ ComponentRegistry.Add("MoveTo", ComponentCategory.Action, MoveTo.KodamaPorts, st
 - `In<T>` / `Out<T>` は struct. フィールドから `Slot<T>` を1回たどるだけで値に届き、個体あたりのオブジェクト数も減る
 - 実行系が知るのは生成された `KodamaPorts` と `Bind` のみ. テスト用のノードも `[KodamaNode]` で書き、生成コードを使う
 
-### `[Inject]`: 個体ごとの依存
+### `[KodamaInject]`: 個体ごとの依存
 
 ゲーム AI のノードは「この個体の NavMeshAgent」のような個体ごとの依存を必ず持つ. C++ 版のようにファクトリーのクロージャで渡す方式は、Template を全個体で共有する設計と合わない.
 
@@ -223,9 +223,10 @@ var injectTable = new InjectTable()
 var tree = template.Instantiate(blackboard, injectTable);
 ```
 
-- `InjectTable` は型 → 値の表を持つだけの具体的なクラス（インターフェースによる抽象化はしない）. `[Inject]` のフィールドは型で引き、生成した `Bind` が `Instantiate` 時に1回だけ解決. tick 中の追加コストなし、リフレクションなし
+- `InjectTable` は型 → 値の表を持つだけの具体的なクラス（インターフェースによる抽象化はしない）. `[KodamaInject]` のフィールドは型で引き、生成した `Bind` が `Instantiate` 時に1回だけ解決. tick 中の追加コストなし、リフレクションなし
 - 見つからなければ `Instantiate` で「ノード名・フィールド名・型」付きのエラー
 - `KodamaRunner` で動かすときは、`runner.InjectTable` にコードから足す. インスペクターに `Object` の一覧を持たせる方式は採らない（どの型で引かせるかを書けず、GameObject をドラッグするとコンポーネントではなく GameObject が入るため）
+- 属性の名前は、DI コンテナの `[Inject]`（Zenject・VContainer）と同じファイルで使ってもぶつからないように `Kodama` を付ける
 - DI コンテナ（VContainer など）とつなぐ場合も、そこから `InjectTable` に詰める. 専用の対応は持たない
 - Blackboard に参照を入れる方式（`In<NavMeshAgent>` に `{nav}`）も使えるが、XML に書く配線が増える
 
@@ -271,7 +272,7 @@ public sealed partial class MoveTo : ActionNode
     [Port] In<Vector3> target;
     [Port] In<float> speed = 3.5f;
     [Port] Out<bool> arrived;
-    [Inject] NavMeshAgent nav;
+    [KodamaInject] NavMeshAgent nav;
 
     protected override void OnStart()
     {
@@ -296,7 +297,7 @@ public sealed partial class MoveTo : ActionNode
 public sealed partial class PickNearestEnemy : SyncActionNode
 {
     [Port] Out<Transform> result;
-    [Inject] EnemySensor sensor;
+    [KodamaInject] EnemySensor sensor;
 
     public override NodeResult Tick()
     {
@@ -313,7 +314,7 @@ public sealed partial class CanSee : ScriptFunction
 {
     [Port] In<Transform> target;
     [Port] In<float> range;
-    [Inject] Transform self;
+    [KodamaInject] Transform self;
 
     public override bool Evaluate()
         => (target.Value.position - self.position).sqrMagnitude < range.Value * range.Value;
@@ -380,7 +381,7 @@ BT の tick は毎 tick 状態を聞きに行く方式、async は終わった�
 public sealed partial class PlayCutscene : UniTaskActionNode
 {
     [Port] In<string> clip;
-    [Inject] CutscenePlayer player;
+    [KodamaInject] CutscenePlayer player;
 
     protected override async UniTask<Status> RunAsync(CancellationToken cancellation)
     {
@@ -497,7 +498,7 @@ flowchart LR
 
 | 制約 | 対応 |
 | --- | --- |
-| リフレクションで使う型はストリッピングで消える | ノードの生成はファクトリーのデリゲート、ポートと `[Inject]` は生成コード. `link.xml` 不要に |
+| リフレクションで使う型はストリッピングで消える | ノードの生成はファクトリーのデリゲート、ポートと `[KodamaInject]` は生成コード. `link.xml` 不要に |
 | `MakeGenericType` などで実行時に作るジェネリック型は AOT で用意されない | `Slot<T>` の生成はポートのスキーマ（`PortSchema.In<T>`）のジェネリックなメソッドに任せる. `<Variable>` の型は `long`・`double`・`bool`・`string` に固定 |
 | ジェネリックな virtual メソッドは遅い | 毎 tick の経路に置かない |
 | JIT がない（`Expression.Compile` はインタプリタ） | スクリプトは型の決まった式の木（`sealed` な派生クラス）にコンパイル. C++ と同じ方式 |
@@ -519,7 +520,7 @@ tick 中はボックス化・クロージャ・構造体でない列挙子の `f
 | ファジング | Edit Mode | 最適化なし・ありでイベント列が一致すること |
 | GC | Edit Mode | tick の確保が 0（`Is.Not.AllocatingGCMemory()`） |
 | async（保留） | Play Mode | halt・再開始・例外・GC. UniTask 版は UniTask を入れたテスト用プロジェクトで |
-| Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・ホットリロード・`[Inject]` |
+| Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・ホットリロード・`[KodamaInject]` |
 | IL2CPP | Player ビルド | ストリッピング High で全組み込みノードと生成コードが動くこと |
 | Source Generator | `dotnet test` | 生成コードと診断 |
 

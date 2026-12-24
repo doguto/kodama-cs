@@ -19,3 +19,14 @@ Sandbox/Assets/InitTestScene*
 # 既定値のまま使うので、Unity が作る設定は版だけを残す
 Sandbox/ProjectSettings/*
 !Sandbox/ProjectSettings/ProjectVersion.txt
+
+# Unity（bench/）
+bench/[Ll]ibrary/
+bench/[Tt]emp/
+bench/[Ll]ogs/
+bench/[Uu]ser[Ss]ettings/
+bench/[Bb]uild/
+bench/*.csproj
+bench/*.sln
+bench/ProjectSettings/*
+!bench/ProjectSettings/ProjectVersion.txt

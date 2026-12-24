@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "com.doguto.kodama": "file:../../Packages/com.doguto.kodama"
+  }
+}

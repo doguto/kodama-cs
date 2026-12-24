@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "com.doguto.kodama": {
+      "version": "file:../../Packages/com.doguto.kodama",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    }
+  }
+}

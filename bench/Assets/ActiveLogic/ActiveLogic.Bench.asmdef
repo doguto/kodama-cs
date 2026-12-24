@@ -1,0 +1,7 @@
+{
+    "name": "ActiveLogic.Bench",
+    "rootNamespace": "Bench.ActiveLogic",
+    "references": ["Bench", "ActiveLogic"],
+    "autoReferenced": false,
+    "defineConstraints": ["BENCH_LIBRARIES"]
+}

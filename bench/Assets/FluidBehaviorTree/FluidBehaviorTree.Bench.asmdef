@@ -1,0 +1,7 @@
+{
+    "name": "FluidBehaviorTree.Bench",
+    "rootNamespace": "Bench.FluidBehaviorTree",
+    "references": ["Bench", "Fluid.BehaviorTree"],
+    "autoReferenced": false,
+    "defineConstraints": ["BENCH_LIBRARIES"]
+}

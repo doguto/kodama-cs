@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "com.doguto.kodama": "file:../../Packages/com.doguto.kodama"
+    "com.doguto.kodama": "file:../../Packages/com.doguto.kodama",
+    "com.unity.behavior": "1.0.17"
   }
 }

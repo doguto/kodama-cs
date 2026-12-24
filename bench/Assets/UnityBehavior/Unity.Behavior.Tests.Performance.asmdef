@@ -1,0 +1,20 @@
+{
+    "name": "Unity.Behavior.Tests.Performance",
+    "rootNamespace": "Bench.UnityBehavior",
+    "references": [
+        "Bench",
+        "Unity.Behavior",
+        "Unity.Behavior.SerializableGUID"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_BEHAVIOR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.behavior",
+            "expression": "",
+            "define": "UNITY_BEHAVIOR"
+        }
+    ]
+}

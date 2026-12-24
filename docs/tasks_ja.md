@@ -56,7 +56,7 @@ XML なしで、手で組んだツリーでテストする.
 | # | PR | 内容 | 依存 |
 | --- | --- | --- | --- |
 | 18 | Importer | `KodamaTreeAsset`・`.kodama.xml` の判定・読み込み時の検査・SubTree の呼び先の解決・プロジェクト全体での id の一意性・ポートのスキーマが変わったら検査し直す | 12 |
-| 19 | Runner | `KodamaBuilder.Build`（キャッシュ）・`KodamaRunner`（インスペクターでの `InjectTable` の登録・timeScale の選択）・`KodamaTickGroup` | 18 |
+| 19 | Runner | `KodamaBuilder.Build`（キャッシュ）・`KodamaRunner`（timeScale の選択）・`KodamaTickGroup` | 18 |
 | 20 | ビルド前検査とホットリロード | `IPreprocessBuildWithReport`・Play 中の読み直しと `Instantiate` のやり直し | 19 |
 
 ## フェーズ 6: async と拡張

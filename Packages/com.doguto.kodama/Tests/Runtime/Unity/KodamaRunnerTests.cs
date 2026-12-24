@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -39,7 +38,7 @@ namespace Kodama.Tests
         [UnityTest]
         public IEnumerator TicksOncePerFrame()
         {
-            runner.Injects = new Object[] { probe };
+            runner.InjectTable.Add(probe);
             gameObject.SetActive(true);
             yield return null;
 
@@ -49,15 +48,6 @@ namespace Kodama.Tests
             yield return null;
             Assert.That(probe.Ticks, Is.EqualTo(ticks + 2));
             Assert.That(probe.Starts, Is.EqualTo(1));
-        }
-
-        [UnityTest]
-        public IEnumerator InjectsValuesAddedFromCode()
-        {
-            runner.InjectTable.Add(probe);
-            gameObject.SetActive(true);
-            yield return null;
-            Assert.That(probe.Ticks, Is.GreaterThan(0));
         }
 
         [UnityTest]
@@ -99,15 +89,6 @@ namespace Kodama.Tests
             yield return null;
             Object.DestroyImmediate(runner);
             Assert.That(probe.Halts, Is.EqualTo(1));
-        }
-
-        [UnityTest]
-        public IEnumerator ReportsEmptyInjects()
-        {
-            runner.Injects = new Object[] { null };
-            LogAssert.Expect(LogType.Exception, new Regex("runner: Injects has an empty element"));
-            gameObject.SetActive(true);
-            yield return null;
         }
     }
 }

@@ -48,6 +48,8 @@ namespace Kodama
                 if (document.Name != "Kodama") throw new KodamaBuildException(document.Location, "root element must be <Kodama>");
                 foreach (var attribute in document.Attributes)
                 {
+                    // エディターに XML スキーマの場所を伝える属性
+                    if (attribute.Name == "xmlns:xsi" || attribute.Name == "xsi:noNamespaceSchemaLocation") continue;
                     throw new KodamaBuildException(document.Location, $"<Kodama> has no attribute '{attribute.Name}'");
                 }
 

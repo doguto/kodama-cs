@@ -491,6 +491,9 @@ flowchart LR
 ### 編集と観察の支援
 
 - XSD の書き出し: 登録されているノードとポートから XML スキーマを生成し、Rider・VS Code で要素名・属性名の補完と検査を効かせる. XML を手で書く前提なので優先度は高い
+  - メニューの `Tools > Kodama > Export XML Schema` で、プロジェクト直下に `kodama.xsd` を書き出す. ファイルがあれば、C# を変えるたびに自動で更新する
+  - 定義ファイルからは `<Kodama xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../kodama.xsd">` で参照する（場所は定義ファイルからの相対パス）. C++ 版はこの 2 つの属性をエラーにするので、C++ と共有するファイルには書かず、エディターの設定で対応付ける
+  - 正しい定義ファイルを誤りにしないことを優先し、スキーマで表せない規則は緩くする. 数の書式・式・`SubTree` の引数・別名の属性の書き忘れは、保存時の検査で見つける
 - 実行中のツリーの表示: 選んだ個体のツリーを表示し、Running・Success・Failure を色で示す読み取り専用のウィンドウ. 最適化で変わったノードと XML の位置の対応が必要なため、各実行時ノードに元の位置を保持させる（Editor・Development Build のみ）
 
 ## IL2CPP と GC

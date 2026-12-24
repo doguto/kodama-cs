@@ -28,7 +28,10 @@ namespace Kodama
                     ifElse.WhenFalse = Optimize(ifElse.WhenFalse);
                     break;
             }
-            return SingleChildOptimizer.Optimize(node);
+
+            node = TransparentDecoratorOptimizer.Optimize(node);
+            node = SingleChildOptimizer.Optimize(node);
+            return node;
         }
 
         static void OptimizeChildren(IrNode[] children)

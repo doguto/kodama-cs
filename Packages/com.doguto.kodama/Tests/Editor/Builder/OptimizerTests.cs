@@ -37,6 +37,23 @@ namespace Kodama.Tests
             Assert.That(Optimize("<Sequence><AlwaysSuccess/><AlwaysFailure/></Sequence>"), Is.EqualTo("(Sequence AlwaysSuccess AlwaysFailure)"));
         }
 
+        [TestCase("<Repeat cycles='1'><AlwaysSuccess/></Repeat>")]
+        [TestCase("<Retry attempts='1'><AlwaysSuccess/></Retry>")]
+        [TestCase("<Delay milliseconds='0'><AlwaysSuccess/></Delay>")]
+        [TestCase("<Repeat cycles='1'><Delay milliseconds='0'><AlwaysSuccess/></Delay></Repeat>")]
+        public void RemovesDecoratorsThatReturnTheChildResult(string body)
+        {
+            Assert.That(Optimize(body), Is.EqualTo("AlwaysSuccess"));
+        }
+
+        [TestCase("<Repeat cycles='-1'><AlwaysSuccess/></Repeat>", "(Repeat -1 AlwaysSuccess)")]
+        [TestCase("<Retry attempts='-1'><AlwaysSuccess/></Retry>", "(Retry -1 AlwaysSuccess)")]
+        [TestCase("<Delay milliseconds='1'><AlwaysSuccess/></Delay>", "(Delay 1 AlwaysSuccess)")]
+        public void KeepsDecoratorsThatRepeatOrWait(string body, string expected)
+        {
+            Assert.That(Optimize(body), Is.EqualTo(expected));
+        }
+
         // どのノードの下でも最適化する
         [TestCase("<Inverter>{0}</Inverter>", "(Inverter {0})")]
         [TestCase("<Repeat cycles='2'>{0}</Repeat>", "(Repeat 2 {0})")]

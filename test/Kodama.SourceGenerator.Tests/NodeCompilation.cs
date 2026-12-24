@@ -26,6 +26,7 @@ namespace UnityEngine
     public struct Color { public float r, g, b, a; public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; } }
     public static class Time { public static double timeAsDouble => 0; }
     public class ScriptableObject { }
+    public class MonoBehaviour { }
     public sealed class SerializeField : System.Attribute { }
 }
 

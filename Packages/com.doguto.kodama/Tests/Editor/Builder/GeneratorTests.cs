@@ -418,7 +418,7 @@ namespace Kodama.Tests
             Assert.That(blackboard.Get<long>("P#2/tmp"), Is.EqualTo(2));
         }
 
-        // 引数・既定値・[Inject]・Context
+        // 引数・既定値・[KodamaInject]・Context
         [TestCase("GeneratorIsNear(x: a)", 9, Status.Success)]
         [TestCase("GeneratorIsNear(x: a)", 10, Status.Failure)]
         [TestCase("GeneratorIsNear(x: a, limit: 5)", 9, Status.Failure)]

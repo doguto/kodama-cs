@@ -250,7 +250,7 @@ namespace Kodama
             return context => new ScriptFunctionCall((ScriptFunction)createComponent(context));
         }
 
-        // 登録したノードか ScriptFunction を作り、ポートと [Inject] を結ぶ関数
+        // 登録したノードか ScriptFunction を作り、ポートと [KodamaInject] を結ぶ関数
         Func<InstantiateContext, KodamaComponent> GetComponentFactory(string type, IrPort[] ports)
         {
             var schema = ComponentRegistry.GetSchema(type);

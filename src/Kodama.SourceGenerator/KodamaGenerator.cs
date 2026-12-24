@@ -12,7 +12,7 @@ namespace Kodama.SourceGenerator
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
             var ports = GetFieldContainingTypes(context, "Kodama.PortAttribute");
-            var injects = GetFieldContainingTypes(context, "Kodama.InjectAttribute");
+            var injects = GetFieldContainingTypes(context, "Kodama.KodamaInjectAttribute");
             var nodes = GetClasses(context, "Kodama.KodamaNodeAttribute");
             var literalParsers = GetClasses(context, "Kodama.KodamaLiteralParserAttribute");
 

@@ -15,7 +15,7 @@
 | 2-4 | Blackboard | スロット配置（キー → 番号と型）・個体ごとの `Slot[]`・名前での `Get` / `Set`・型の検査 | 2-2 | 配置は共有、`Slot[]` は個体ごと |
 | 2-5 | ポート | `In<T>` / `Out<T>`（struct）・`PortSchema`・`PortBinder` | 2-3, 2-4 | ポートが struct であること、`Out.Set` で版番号が上がること、既定値の持ち方 |
 | 2-6 | InjectTable | 型 → 値の表・`Add`・`Require`（ノード名・フィールド名・型付きのエラー） | 2-1 | 同じ型の二重登録はエラー、型は完全一致で引く |
-| 3 | Source Generator | `[Port]`・`[Inject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. `[KodamaLiteralParser]` を付けた `LiteralParser<T>` の登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2-5, 2-6 | 生成するコードの形. 以降のテストはこれでノードを書く |
+| 3 | Source Generator | `[Port]`・`[KodamaInject]`・`[KodamaNode]` からスキーマ・`Bind`・登録コードを生成. `[KodamaLiteralParser]` を付けた `LiteralParser<T>` の登録コードを生成. 診断. `dotnet test` で生成結果を確認 | 2-5, 2-6 | 生成するコードの形. 以降のテストはこれでノードを書く |
 
 ## フェーズ 2: 実行系
 

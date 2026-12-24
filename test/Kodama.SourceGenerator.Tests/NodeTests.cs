@@ -15,7 +15,7 @@ public partial class MoveTo : ActionNode
 {
     [Port] In<float> speed;
     [Port] Out<bool> arrived;
-    [Inject] Body body;
+    [KodamaInject] Body body;
 
     public float Step()
     {

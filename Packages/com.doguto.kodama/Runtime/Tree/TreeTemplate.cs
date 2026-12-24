@@ -24,7 +24,7 @@ namespace Kodama
             this.initialValues = initialValues;
         }
 
-        // 個体を 1 つ作る. injectTable は [Inject] に渡すもの.
+        // 個体を 1 つ作る. injectTable は [KodamaInject] に渡すもの.
         // ignoreTimeScale が true なら、Sleep や Timeout などの時間は Time.timeScale に関係なく進む
         public Tree Instantiate(Blackboard blackboard, InjectTable injectTable, bool ignoreTimeScale = false)
         {

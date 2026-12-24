@@ -8,7 +8,7 @@ namespace Kodama.SourceGenerator
             "KODAMA001", "Type must be partial", "'{0}' must be partial because Kodama generates code into it");
 
         public static readonly DiagnosticDescriptor NotComponent = Error(
-            "KODAMA002", "Type must derive from KodamaComponent", "'{0}' must derive from Kodama.KodamaComponent to have [Port] or [Inject]");
+            "KODAMA002", "Type must derive from KodamaComponent", "'{0}' must derive from Kodama.KodamaComponent to have [Port] or [KodamaInject]");
 
         public static readonly DiagnosticDescriptor NoCategory = Error(
             "KODAMA003", "Node must derive from a node base", "'{0}' must derive from ActionNode, SyncActionNode, DecoratorNode, ControlNode or ScriptFunction");
@@ -20,7 +20,7 @@ namespace Kodama.SourceGenerator
             "KODAMA005", "Node name is duplicated", "Node name '{0}' is used by both '{1}' and '{2}'");
 
         public static readonly DiagnosticDescriptor HandWrittenBind = Error(
-            "KODAMA006", "Bind must not be written by hand", "'{0}' must not declare Bind because it is generated from [Port] and [Inject]");
+            "KODAMA006", "Bind must not be written by hand", "'{0}' must not declare Bind because it is generated from [Port] and [KodamaInject]");
 
         public static readonly DiagnosticDescriptor NotPort = Error(
             "KODAMA007", "Port field must be In<T> or Out<T>", "[Port] field '{0}' must be In<T> or Out<T>");

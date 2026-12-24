@@ -9,7 +9,7 @@ namespace Kodama.SourceGenerator
     // コードを生成する前の検査. エラーのある型にはコードを生成しない（生成コードのエラーが重ならないように）
     static class Validator
     {
-        // [Port]・[Inject]・[KodamaNode] を持つ型. KodamaPorts と Bind を生成する前提
+        // [Port]・[KodamaInject]・[KodamaNode] を持つ型. KodamaPorts と Bind を生成する前提
         public static List<Diagnostic> ValidateComponent(INamedTypeSymbol type)
         {
             var diagnostics = new List<Diagnostic>();

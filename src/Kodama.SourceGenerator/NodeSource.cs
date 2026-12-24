@@ -26,7 +26,7 @@ namespace Kodama.SourceGenerator
                     ports.Add(port.Value.Schema);
                     binds.Add(port.Value.Bind);
                 }
-                else if (HasAttribute(field, "Kodama.InjectAttribute"))
+                else if (HasAttribute(field, "Kodama.KodamaInjectAttribute"))
                 {
                     binds.Add($"{field.Name} = injectTable.Require<{GetName(field.Type)}>({ToLiteral(GetNodeName(type))}, \"{field.Name}\");");
                 }

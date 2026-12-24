@@ -51,6 +51,21 @@ namespace Kodama.Tests
             Assert.That(exception.Message, Does.StartWith("Assets/Enemy.kodama.xml:1:"));
         }
 
+        // 入口から呼ばれないツリーや、参照先のファイルの分も含めて、1 回ですべて出す
+        [Test]
+        public void ReportsAllMissingTreesAtOnce()
+        {
+            var a = CreateAsset("a.xml", "\n<Tree id='A'><Sequence><SubTree id='B'/><SubTree id='X'/></Sequence></Tree>\n<Tree id='Unused'><SubTree id='Y'/></Tree>");
+            var b = CreateAsset("b.xml", "\n<Tree id='B'><Fallback><SubTree id='X'/><SubTree id='Z'/></Fallback></Tree>");
+            a.References = new[] { b };
+
+            var lines = Assert.Throws<KodamaBuildException>(() => KodamaBuilder.Build(a, "A")).Message.Split('\n');
+            Assert.That(lines, Has.Length.EqualTo(3));
+            Assert.That(lines[0], Does.StartWith("a.xml:2:").And.EndWith("unknown tree 'X'"));
+            Assert.That(lines[1], Does.StartWith("a.xml:3:").And.EndWith("unknown tree 'Y'"));
+            Assert.That(lines[2], Does.StartWith("b.xml:2:").And.EndWith("unknown tree 'Z'"));
+        }
+
         [Test]
         public void ReportsUnknownEntryTrees()
         {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Kodama
 {
@@ -69,6 +70,19 @@ namespace Kodama
                 if (document.Children.Count == 0) throw new KodamaBuildException(document.Location, "no <Tree> defined");
             }
 
+            // 渡し忘れたファイルを 1 回で直せるよう、足りないツリーは 1 行ずつすべて並べる
+            var missingTrees = new Dictionary<string, Location>();
+            foreach (var definition in definitions.Values)
+            {
+                CollectMissingTrees(definition, definitions, missingTrees);
+            }
+            if (missingTrees.Count > 0)
+            {
+                var first = missingTrees.First();
+                var others = missingTrees.Skip(1).Select(pair => $"\n{pair.Value}: unknown tree '{pair.Key}'");
+                throw new KodamaBuildException(first.Value, $"unknown tree '{first.Key}'" + string.Concat(others));
+            }
+
             // 入口から呼ばれないツリーの誤りも出すため、すべて解析する
             foreach (var document in documents)
             {
@@ -78,6 +92,18 @@ namespace Kodama
                 }
             }
             return globalContext.Trees;
+        }
+
+        // missingTrees の値は、最初に呼んでいる <SubTree> の位置
+        static void CollectMissingTrees(XmlElement element, Dictionary<string, XmlElement> definitions, Dictionary<string, Location> missingTrees)
+        {
+            foreach (var child in element.Children)
+            {
+                CollectMissingTrees(child, definitions, missingTrees);
+            }
+            if (element.Name != "SubTree") return;
+            var id = element.GetAttributeValue("id");
+            if (id != null && !definitions.ContainsKey(id)) missingTrees.TryAdd(id, element.Location);
         }
     }
 }

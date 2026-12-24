@@ -138,6 +138,27 @@ namespace Kodama
                     };
                     break;
                 }
+                case IrControl control when control.Kind == IrControlKind.SyncSequence || control.Kind == IrControlKind.SyncFallback:
+                {
+                    // 子は strand に積まれず番号が要らないので、factories から外して、このノードと一緒に作る
+                    var createChildren = new NodeFactory[control.Children.Length];
+                    for (var i = 0; i < createChildren.Length; i++)
+                    {
+                        var child = Add(control.Children[i], depth);
+                        createChildren[i] = factories[child];
+                        factories.RemoveAt(child);
+                    }
+
+                    if (control.Kind == IrControlKind.SyncSequence)
+                    {
+                        factory = context => new SyncSequenceNode { Children = Array.ConvertAll(createChildren, create => create(context)) };
+                    }
+                    else
+                    {
+                        factory = context => new SyncFallbackNode { Children = Array.ConvertAll(createChildren, create => create(context)) };
+                    }
+                    break;
+                }
                 case IrControl control:
                 {
                     var children = AddChildren(control.Children, depth);

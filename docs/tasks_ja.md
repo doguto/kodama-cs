@@ -47,7 +47,7 @@ XML なしで、手で組んだツリーでテストする.
 | # | PR | 内容 | 依存 |
 | --- | --- | --- | --- |
 | 14 | Optimizer の枠組みとファジング | 枠組みと、最適化なし・ありでイベント列が一致することのファジング | 12 |
-| 15 | 構造の最適化 | `flatten`・`single_child`・`transparent_decorator`・`sync_group`・`slot_layout` | 14 |
+| 15 | 構造の最適化 | `flatten`・`single_child`・`transparent_decorator`・`sync_group` | 14 |
 | 16 | 定数とリテラルの最適化 | `constant_leaf`・`constant_child`・`literal_condition`・`literal_branch`・`literal_case`・`status_map`・`expired_timeout` | 14 |
 | 17 | スクリプトの最適化 | `script_fold`・`script_merge` | 14 |
 

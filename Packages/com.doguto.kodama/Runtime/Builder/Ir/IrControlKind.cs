@@ -6,5 +6,9 @@ namespace Kodama
         Sequence,
         SequenceWithMemory,
         Fallback,
+
+        // 最適化でまとめた、すぐ終わる子だけのもの. XML には書けない
+        SyncSequence,
+        SyncFallback,
     }
 }

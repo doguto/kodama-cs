@@ -8,6 +8,10 @@ namespace Kodama.Tests
         [OneTimeSetUp]
         public void AddComponents()
         {
+            // すぐ終わる葉はまとめられるので、ほかの最適化は Action で確かめる
+            ComponentRegistry.Add("Optimizer.A", ComponentCategory.Action, new PortSchema[0], () => null);
+            ComponentRegistry.Add("Optimizer.B", ComponentCategory.Action, new PortSchema[0], () => null);
+            ComponentRegistry.Add("Optimizer.Sync", ComponentCategory.SyncAction, new PortSchema[0], () => null);
             ComponentRegistry.Add("Optimizer.Decorator", ComponentCategory.Decorator, new PortSchema[0], () => null);
             ComponentRegistry.Add("Optimizer.Control", ComponentCategory.Control, new PortSchema[0], () => null);
         }
@@ -20,35 +24,35 @@ namespace Kodama.Tests
             return AnalyzerTests.Dump(tree.Root);
         }
 
-        [TestCase("<Sequence><AlwaysSuccess/></Sequence>")]
-        [TestCase("<SequenceWithMemory><AlwaysSuccess/></SequenceWithMemory>")]
-        [TestCase("<Fallback><AlwaysSuccess/></Fallback>")]
-        [TestCase("<Parallel><AlwaysSuccess/></Parallel>")]
-        [TestCase("<ParallelAll><AlwaysSuccess/></ParallelAll>")]
-        [TestCase("<Sequence><Fallback><Parallel><AlwaysSuccess/></Parallel></Fallback></Sequence>")]
+        [TestCase("<Sequence><Optimizer.A/></Sequence>")]
+        [TestCase("<SequenceWithMemory><Optimizer.A/></SequenceWithMemory>")]
+        [TestCase("<Fallback><Optimizer.A/></Fallback>")]
+        [TestCase("<Parallel><Optimizer.A/></Parallel>")]
+        [TestCase("<ParallelAll><Optimizer.A/></ParallelAll>")]
+        [TestCase("<Sequence><Fallback><Parallel><Optimizer.A/></Parallel></Fallback></Sequence>")]
         public void RemovesControlsWithASingleChild(string body)
         {
-            Assert.That(Optimize(body), Is.EqualTo("AlwaysSuccess"));
+            Assert.That(Optimize(body), Is.EqualTo("Optimizer.A"));
         }
 
         [Test]
         public void KeepsControlsWithMoreChildren()
         {
-            Assert.That(Optimize("<Sequence><AlwaysSuccess/><AlwaysFailure/></Sequence>"), Is.EqualTo("(Sequence AlwaysSuccess AlwaysFailure)"));
+            Assert.That(Optimize("<Sequence><Optimizer.A/><Optimizer.B/></Sequence>"), Is.EqualTo("(Sequence Optimizer.A Optimizer.B)"));
         }
 
-        [TestCase("<Repeat cycles='1'><AlwaysSuccess/></Repeat>")]
-        [TestCase("<Retry attempts='1'><AlwaysSuccess/></Retry>")]
-        [TestCase("<Delay milliseconds='0'><AlwaysSuccess/></Delay>")]
-        [TestCase("<Repeat cycles='1'><Delay milliseconds='0'><AlwaysSuccess/></Delay></Repeat>")]
+        [TestCase("<Repeat cycles='1'><Optimizer.A/></Repeat>")]
+        [TestCase("<Retry attempts='1'><Optimizer.A/></Retry>")]
+        [TestCase("<Delay milliseconds='0'><Optimizer.A/></Delay>")]
+        [TestCase("<Repeat cycles='1'><Delay milliseconds='0'><Optimizer.A/></Delay></Repeat>")]
         public void RemovesDecoratorsThatReturnTheChildResult(string body)
         {
-            Assert.That(Optimize(body), Is.EqualTo("AlwaysSuccess"));
+            Assert.That(Optimize(body), Is.EqualTo("Optimizer.A"));
         }
 
-        [TestCase("<Repeat cycles='-1'><AlwaysSuccess/></Repeat>", "(Repeat -1 AlwaysSuccess)")]
-        [TestCase("<Retry attempts='-1'><AlwaysSuccess/></Retry>", "(Retry -1 AlwaysSuccess)")]
-        [TestCase("<Delay milliseconds='1'><AlwaysSuccess/></Delay>", "(Delay 1 AlwaysSuccess)")]
+        [TestCase("<Repeat cycles='-1'><Optimizer.A/></Repeat>", "(Repeat -1 Optimizer.A)")]
+        [TestCase("<Retry attempts='-1'><Optimizer.A/></Retry>", "(Retry -1 Optimizer.A)")]
+        [TestCase("<Delay milliseconds='1'><Optimizer.A/></Delay>", "(Delay 1 Optimizer.A)")]
         public void KeepsDecoratorsThatRepeatOrWait(string body, string expected)
         {
             Assert.That(Optimize(body), Is.EqualTo(expected));
@@ -59,9 +63,9 @@ namespace Kodama.Tests
         [TestCase("Fallback")]
         public void FlattensNestedControlsOfTheSameKind(string kind)
         {
-            var nested = $"<{kind}><AlwaysFailure/><{kind}><AlwaysSuccess/><AlwaysFailure/></{kind}></{kind}>";
-            Assert.That(Optimize($"<{kind}><AlwaysSuccess/>{nested}<AlwaysSuccess/></{kind}>"),
-                Is.EqualTo($"({kind} AlwaysSuccess AlwaysFailure AlwaysSuccess AlwaysFailure AlwaysSuccess)"));
+            var nested = $"<{kind}><Optimizer.B/><{kind}><Optimizer.A/><Optimizer.B/></{kind}></{kind}>";
+            Assert.That(Optimize($"<{kind}><Optimizer.A/>{nested}<Optimizer.A/></{kind}>"),
+                Is.EqualTo($"({kind} Optimizer.A Optimizer.B Optimizer.A Optimizer.B Optimizer.A)"));
         }
 
         // 失敗した後の入り直し方が違うので、Sequence と SequenceWithMemory も混ぜない
@@ -71,16 +75,16 @@ namespace Kodama.Tests
         [TestCase("Parallel", "Parallel")]
         public void KeepsOtherNestedControls(string kind, string nestedKind)
         {
-            var optimized = Optimize($"<{kind}><AlwaysSuccess/><{nestedKind}><AlwaysSuccess/><AlwaysFailure/></{nestedKind}></{kind}>");
-            Assert.That(optimized, Does.Contain($"AlwaysSuccess ({nestedKind} "));
+            var optimized = Optimize($"<{kind}><Optimizer.A/><{nestedKind}><Optimizer.A/><Optimizer.B/></{nestedKind}></{kind}>");
+            Assert.That(optimized, Does.Contain($"Optimizer.A ({nestedKind} "));
         }
 
         // 間のデコレータが外れると、入れ子になる
         [Test]
         public void FlattensAfterRemovingDecorators()
         {
-            var nested = "<Repeat cycles='1'><Sequence><AlwaysSuccess/><AlwaysFailure/></Sequence></Repeat>";
-            Assert.That(Optimize("<Sequence><AlwaysSuccess/>" + nested + "</Sequence>"), Is.EqualTo("(Sequence AlwaysSuccess AlwaysSuccess AlwaysFailure)"));
+            var nested = "<Repeat cycles='1'><Sequence><Optimizer.A/><Optimizer.B/></Sequence></Repeat>";
+            Assert.That(Optimize("<Sequence><Optimizer.A/>" + nested + "</Sequence>"), Is.EqualTo("(Sequence Optimizer.A Optimizer.A Optimizer.B)"));
         }
 
         // どのノードの下でも最適化する
@@ -100,7 +104,25 @@ namespace Kodama.Tests
         [TestCase("<Optimizer.Control>{0}</Optimizer.Control>", "(Optimizer.Control {0})")]
         public void OptimizesChildren(string body, string expected)
         {
-            Assert.That(Optimize(string.Format(body, "<Sequence><AlwaysSuccess/></Sequence>")), Is.EqualTo(string.Format(expected, "AlwaysSuccess")));
+            Assert.That(Optimize(string.Format(body, "<Sequence><Optimizer.A/></Sequence>")), Is.EqualTo(string.Format(expected, "Optimizer.A")));
+        }
+
+        // S はすぐ終わる葉、A は Action
+        [TestCase("<Sequence><S/><AlwaysSuccess/><Script code='x := 1'/></Sequence>", "(SyncSequence S AlwaysSuccess (Script x))")]
+        [TestCase("<Fallback><S/><S/></Fallback>", "(SyncFallback S S)")]
+        [TestCase("<Sequence><S/><S/><A/><S/><A/><S/><S/></Sequence>", "(Sequence (SyncSequence S S) A S A (SyncSequence S S))")]
+        [TestCase("<Fallback><A/><S/><S/></Fallback>", "(Fallback A (SyncFallback S S))")]
+        [TestCase("<Sequence><S/><Fallback><S/><S/></Fallback><A/></Sequence>", "(Sequence (SyncSequence S (SyncFallback S S)) A)")]
+        [TestCase("<Sequence><S/><Sequence><S/><S/></Sequence><A/></Sequence>", "(Sequence (SyncSequence S S S) A)")]
+        [TestCase("<Inverter><Sequence><S/><S/></Sequence></Inverter>", "(Inverter (SyncSequence S S))")]
+        [TestCase("<Sequence><Inverter><S/></Inverter><S/></Sequence>", "(Sequence (Inverter S) S)")]
+        [TestCase("<SequenceWithMemory><S/><S/></SequenceWithMemory>", "(SequenceWithMemory S S)")]
+        [TestCase("<Parallel><S/><S/></Parallel>", "(Parallel 2/1 S S)")]
+        public void GroupsChildrenThatFinishAtOnce(string body, string expected)
+        {
+            body = "<Variable name='x' type='int'/>" + body.Replace("<S/>", "<Optimizer.Sync/>").Replace("<A/>", "<Optimizer.A/>");
+            var optimized = Optimize(body).Replace("Optimizer.Sync", "S").Replace("Optimizer.A", "A");
+            Assert.That(optimized, Is.EqualTo(expected));
         }
     }
 }

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Kodama.Editor
 {
     // .kodama.xml を KodamaTreeAsset にする. 普通の .xml は、インスペクターでこの Importer を選んだときだけ
-    [ScriptedImporter(1, new[] { "kodama.xml" }, new[] { "xml" })]
+    [ScriptedImporter(2, new[] { "kodama.xml" }, new[] { "xml" })]
     public sealed class KodamaTreeImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -14,6 +14,7 @@ namespace Kodama.Editor
             var asset = ScriptableObject.CreateInstance<KodamaTreeAsset>();
             asset.Path = ctx.assetPath;
             asset.Text = File.ReadAllText(ctx.assetPath);
+            asset.CalledFiles = TreeFileIndex.CollectCalledFiles(ctx, asset.Text);
             ctx.AddObjectToAsset("tree", asset);
             ctx.SetMainObject(asset);
         }

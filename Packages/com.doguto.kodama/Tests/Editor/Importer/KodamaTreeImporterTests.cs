@@ -80,6 +80,50 @@ namespace Kodama.Tests
             Assert.That(KodamaBuilder.Build(asset, "A").Instantiate(new Blackboard(), new InjectTable()).Tick(), Is.EqualTo(Status.Failure));
         }
 
+        const string Caller = "<Kodama><Tree id='Caller'><SubTree id='Callee'/></Tree></Kodama>";
+        const string Callee = "<Kodama><Tree id='Callee'><AlwaysSuccess/></Tree></Kodama>";
+
+        static Status Tick(string path, string treeId) =>
+            KodamaBuilder.Build(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), treeId).Instantiate(new Blackboard(), new InjectTable()).Tick();
+
+        // 呼ぶ側が先に読み込まれるように名前を付ける
+        [Test]
+        public void BuildsSubTreesInOtherFilesImportedTogether()
+        {
+            File.WriteAllText(Folder + "/A.kodama.xml", Caller);
+            File.WriteAllText(Folder + "/B.kodama.xml", Callee);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Assert.That(Tick(Folder + "/A.kodama.xml", "Caller"), Is.EqualTo(Status.Success));
+        }
+
+        [Test]
+        public void FindsTheSubTreeAgainWhenItsFileChanges()
+        {
+            var callee = Import("B.kodama.xml", Callee);
+            var caller = Import("A.kodama.xml", Caller);
+            Assert.That(Tick(caller, "Caller"), Is.EqualTo(Status.Success));
+
+            Import("B.kodama.xml", Callee.Replace("AlwaysSuccess", "AlwaysFailure"));
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Assert.That(Tick(caller, "Caller"), Is.EqualTo(Status.Failure));
+
+            // 別のファイルに移す
+            File.WriteAllText(Folder + "/C.kodama.xml", Callee);
+            AssetDatabase.DeleteAsset(callee);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Assert.That(Tick(caller, "Caller"), Is.EqualTo(Status.Success));
+        }
+
+        [Test]
+        public void ImportsFilesThatCallEachOther()
+        {
+            File.WriteAllText(Folder + "/A.kodama.xml", "<Kodama><Tree id='A1'><SubTree id='B1'/></Tree><Tree id='A2'><AlwaysSuccess/></Tree></Kodama>");
+            File.WriteAllText(Folder + "/B.kodama.xml", "<Kodama><Tree id='B1'><SubTree id='A2'/></Tree></Kodama>");
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Assert.That(Tick(Folder + "/A.kodama.xml", "A1"), Is.EqualTo(Status.Success));
+            Assert.That(Tick(Folder + "/B.kodama.xml", "B1"), Is.EqualTo(Status.Success));
+        }
+
         // 誤りは、読み込んだときとビルドの前に 1 回ずつ出る
         [Test]
         public void StopsTheBuildWhenATreeIsBroken()

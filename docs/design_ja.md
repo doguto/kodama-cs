@@ -439,7 +439,9 @@ var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
 | --- | --- |
 | XML のテキストとファイルパス | Template の構築. エラーの `file:line:column` |
 | 定義するツリーの id の一覧 | id からアセットを引く・重複の検査 |
-| SubTree で呼ぶ他の `KodamaTreeAsset` への参照 | Importer が読み込み時に解決して記録. `Build` は入口のアセットからたどって集めるので、利用者が依存するファイルを並べる必要はない |
+| SubTree をたどって届く、ほかの定義ファイルのパスとテキスト | Importer が読み込み時に集める. `Build` に渡すのは入口のアセットだけでよく、利用者が依存するファイルを並べる必要はない |
+
+呼び先を `KodamaTreeAsset` への参照で持つ方式は採らない. Importer は順番の決まっていない 1 ファイルずつの処理で、まだ読み込んでいないアセットや、互いに呼び合うファイルのアセットを参照できないため. 呼び先のファイルが変わるか、id を定義するファイルが変わると、呼ぶ側も読み込み直す（`DependsOnSourceAsset`・`DependsOnCustomDependency`）.
 
 ツリーの id はプロジェクト全体で一意. `<SubTree id="Chase"/>` は、どのファイルで定義された `Chase` でも id だけで呼べる. 重複は読み込み後の検査でエラーにする. C++ 版の「渡したファイルの集まりの中で id は一意」に対応し、集まりがプロジェクト全体になる.
 

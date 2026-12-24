@@ -24,6 +24,16 @@ IMPORTERS = {
 }
 
 
+# Source Generator の DLL. ラベルで Unity に Source Generator と分からせ、普通のプラグインとしてはどこでも読み込まない
+IMPORTERS[".dll"] = (
+    "labels:\n- RoslynAnalyzer\nPluginImporter:\n  externalObjects: {}\n  serializedVersion: 2\n  iconMap: {}\n"
+    "  executionOrder: {}\n  defineConstraints: []\n  isPreloaded: 0\n  isOverridable: 0\n"
+    "  isExplicitlyReferenced: 0\n  validateReferences: 1\n  platformData:\n"
+    "  - first:\n      Any: \n    second:\n      enabled: 0\n      settings: {}\n"
+    "  - first:\n      Editor: Editor\n    second:\n      enabled: 0\n      settings:\n        DefaultValueInitialized: true\n"
+    "  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
+
+
 def meta_text(path: pathlib.Path) -> str:
     head = "fileFormatVersion: 2\nguid: " + uuid.uuid4().hex + "\n"
     if path.is_dir():

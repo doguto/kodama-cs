@@ -76,6 +76,7 @@ namespace Kodama
                     var node = nodes[result.NextChild];
                     if (node.NeedCheck) checkpoints[checkpointCount++] = pathSize;
                     path[pathSize++] = result.NextChild;
+                    node.RecordEnter();
 
                     if (node.UsesActionSlot)
                     {
@@ -96,6 +97,7 @@ namespace Kodama
                 }
 
                 pathSize--;
+                nodes[path[pathSize]].RecordExit(result.Status);
                 if (checkpointCount != 0 && checkpoints[checkpointCount - 1] == pathSize) checkpointCount--;
                 if (pathSize == 0) return result.Status;
                 result = nodes[path[pathSize - 1]].Next(result.Status);
@@ -115,6 +117,7 @@ namespace Kodama
             {
                 nodes[path[pathSize - 1]].Halt();
                 pathSize--;
+                nodes[path[pathSize]].RecordExit(Status.Idle);
                 if (checkpointCount != 0 && checkpoints[checkpointCount - 1] == pathSize) checkpointCount--;
             }
         }

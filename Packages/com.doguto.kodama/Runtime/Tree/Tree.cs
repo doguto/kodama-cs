@@ -10,10 +10,17 @@ namespace Kodama
         readonly Context context;
         readonly Strand main;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal readonly Node[] Nodes;
+#endif
+
         // nodes は前順. 先頭が根
         internal Tree(Node[] nodes, int maxDepth, Context context)
         {
             this.context = context;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Nodes = nodes;
+#endif
             foreach (var node in nodes)
             {
                 node.NeedCheck = OverridesCheck(node.GetType());

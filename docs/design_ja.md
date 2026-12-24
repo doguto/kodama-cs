@@ -493,7 +493,8 @@ flowchart LR
 ### 編集と観察の支援
 
 - XSD の書き出し: 登録されているノードとポートから XML スキーマを生成し、Rider・VS Code で要素名・属性名の補完と検査を効かせる. XML を手で書く前提なので優先度は高い
-- 実行中のツリーの表示: 選んだ個体のツリーを表示し、Running・Success・Failure を色で示す読み取り専用のウィンドウ. 最適化で変わったノードと XML の位置の対応が必要なため、各実行時ノードに元の位置を保持させる（Editor・Development Build のみ）
+- 実行中のツリーの表示: 選んだ個体のツリーを表示し、Running・Success・Failure を色で示す読み取り専用のウィンドウ（`Tools/Kodama/Tree Window`）. 対象は Hierarchy で選んだ GameObject の `KodamaRunner`・`KodamaTickGroup` のツリー. 行のダブルクリックで XML の位置を開く. 最適化で変わったノードと XML の位置の対応が必要なため、各実行時ノードに元の位置を保持させる（Editor・Development Build のみ）
+  - 表示するのは最適化後のツリー. 各ノードは最後の結果と、入った順の番号を記録する. 親より前に入った子は、親の前回の実行のものなので Idle として見せる
 
 ## IL2CPP と GC
 

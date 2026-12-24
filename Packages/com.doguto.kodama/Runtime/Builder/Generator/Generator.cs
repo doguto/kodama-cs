@@ -225,8 +225,23 @@ namespace Kodama
                 }
                 default: throw new InvalidOperationException($"unexpected node {node.GetType()}");
             }
-            factories[index] = factory;
+            factories[index] = AddDebugInfo(factory, node.Name, node.Location);
             return index;
+        }
+
+        static NodeFactory AddDebugInfo(NodeFactory factory, string name, Location location)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            return context =>
+            {
+                var node = factory(context);
+                node.Name = name;
+                node.Location = location;
+                return node;
+            };
+#else
+            return factory;
+#endif
         }
 
         int[] AddChildren(IrNode[] children, int depth)

@@ -14,7 +14,11 @@ namespace Kodama
             var children = Children;
             for (; resume < children.Length; resume++)
             {
-                if (children[resume].Tick().Status != Status.Success) continue;
+                var child = children[resume];
+                child.RecordEnter();
+                var status = child.Tick().Status;
+                child.RecordExit(status);
+                if (status != Status.Success) continue;
 
                 resume = 0;
                 return Done(Status.Success);
@@ -28,6 +32,7 @@ namespace Kodama
         public override void Halt()
         {
             Children[resume].Halt();
+            Children[resume].RecordExit(Status.Idle);
             resume = 0;
         }
     }

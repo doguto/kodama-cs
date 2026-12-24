@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Kodama
 {
     public abstract class Node : KodamaComponent
@@ -23,5 +25,34 @@ namespace Kodama
         public virtual Status Check() => Status.Running;
 
         protected static NodeResult Done(Status status) => NodeResult.Done(status);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // 実行中のツリーの表示が読む. 要素名と位置は Generator が、残りは tick するものが書く
+        internal string Name;
+        internal Location Location;
+        internal Status LastStatus;
+
+        // 入った順の番号. 親より小さければ、親がやり直してからはまだ入っていない
+        internal long EnteredOrder;
+        static long lastOrder;
+#endif
+
+        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+        internal void RecordEnter()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            EnteredOrder = ++lastOrder;
+            LastStatus = Status.Running;
+#endif
+        }
+
+        // 外されたノードは Idle
+        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+        internal void RecordExit(Status status)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            LastStatus = status;
+#endif
+        }
     }
 }

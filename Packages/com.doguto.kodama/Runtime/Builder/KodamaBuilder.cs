@@ -13,16 +13,10 @@ namespace Kodama
             if (treeId == null) throw new ArgumentNullException(nameof(treeId));
             if (asset.Templates.TryGetValue(treeId, out var template)) return template;
 
-            // 入口から参照をたどり、必要な定義ファイルをすべて集める
-            var assets = new List<KodamaTreeAsset> { asset };
             var sources = new List<KodamaSource>();
-            for (var i = 0; i < assets.Count; i++)
+            foreach (var used in CollectAssets(asset))
             {
-                sources.Add(new KodamaSource(assets[i].Path, assets[i].Text));
-                foreach (var reference in assets[i].References)
-                {
-                    if (!assets.Contains(reference)) assets.Add(reference);
-                }
+                sources.Add(new KodamaSource(used.Path, used.Text));
             }
 
             template = Build(sources, treeId);
@@ -46,6 +40,20 @@ namespace Kodama
             var tree = new Analyzer(true).Analyze(documents, treeId);
             Optimizer.Optimize(tree);
             return Generator.Generate(tree);
+        }
+
+        // asset と、そこから参照をたどって届く定義ファイルすべて
+        internal static List<KodamaTreeAsset> CollectAssets(KodamaTreeAsset asset)
+        {
+            var assets = new List<KodamaTreeAsset> { asset };
+            for (var i = 0; i < assets.Count; i++)
+            {
+                foreach (var reference in assets[i].References)
+                {
+                    if (!assets.Contains(reference)) assets.Add(reference);
+                }
+            }
+            return assets;
         }
     }
 }

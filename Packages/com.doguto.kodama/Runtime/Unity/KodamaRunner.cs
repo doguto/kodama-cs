@@ -17,7 +17,7 @@ namespace Kodama
         public readonly InjectTable InjectTable = new InjectTable();
         public readonly Blackboard Blackboard = new Blackboard();
 
-        // Start の前は null
+        // Start の前は null. Editor で Play 中に定義ファイルを変えると、新しいツリーに替わる
         public Tree Tree { get; private set; }
 
         void Start() => Tree = KodamaBuilder.Build(Asset, TreeId).Instantiate(Blackboard, InjectTable, IgnoreTimeScale);
@@ -28,5 +28,15 @@ namespace Kodama
         void OnDisable() => Tree?.Halt();
 
         void OnEnable() => Tree?.Reset();
+
+#if UNITY_EDITOR
+        // Play 中に定義ファイルが変わったときに呼ばれる. 同じ Blackboard で作り直し、最初から始める. 作れなければ例外になり、前のツリーのまま
+        internal void Reload()
+        {
+            var previous = Tree;
+            Start();
+            previous.Halt();
+        }
+#endif
     }
 }

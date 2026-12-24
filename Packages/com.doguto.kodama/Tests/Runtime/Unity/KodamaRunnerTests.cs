@@ -106,6 +106,44 @@ namespace Kodama.Tests
             Assert.That(probe.Starts, Is.EqualTo(ignoreTimeScale ? 1 : 0));
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator ReloadsTheTreeWithTheSameBlackboard()
+        {
+            runner.InjectTable.Add(probe);
+            runner.Blackboard.Set("x", 1L);
+            gameObject.SetActive(true);
+            yield return null;
+
+            asset.Text = "<Kodama><Tree id='A'><Variable name='x' type='int'/><Sequence><Script code='x := x + 1'/><RunnerAction/></Sequence></Tree></Kodama>";
+            asset.Templates.Clear();
+            runner.Reload();
+            Assert.That(probe.Halts, Is.EqualTo(1));
+
+            yield return null;
+            yield return null;
+            Assert.That(probe.Starts, Is.EqualTo(2));
+            Assert.That(runner.Blackboard.Get<long>("x"), Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator KeepsThePreviousTreeWhenReloadFails()
+        {
+            runner.InjectTable.Add(probe);
+            gameObject.SetActive(true);
+            yield return null;
+
+            asset.Text = "<Kodama><Tree id='A'><NoSuchNode/></Tree></Kodama>";
+            asset.Templates.Clear();
+            Assert.Throws<KodamaBuildException>(() => runner.Reload());
+
+            var ticks = probe.Ticks;
+            yield return null;
+            Assert.That(probe.Ticks, Is.GreaterThan(ticks));
+            Assert.That(probe.Halts, Is.EqualTo(0));
+        }
+#endif
+
         [UnityTest]
         public IEnumerator HaltsWhenDestroyed()
         {

@@ -472,6 +472,7 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 - 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. `Instantiate` の `ignoreTimeScale`（`KodamaRunner` ではインスペクターの Ignore Time Scale）で個体ごとに選ぶ. 一時停止は timeScale か tick を止めることで表す
 - Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く. `Time.captureDeltaTime` で 1 フレームに進む時刻を固定する（`Tests/Runtime`. `TestTree` とテスト用のノードもここに置き、Edit Mode のテストから参照する）
 - ホットリロード: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
+    - 作り直すのは、変わったファイルを使う `KodamaRunner` だけ. `Instantiate` で自分で作ったツリー（`KodamaTickGroup` など）は差し替えない. 次に `Build` を呼べば新しい Template になる
 
 ### 開発フロー
 

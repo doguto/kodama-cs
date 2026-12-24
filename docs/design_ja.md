@@ -115,6 +115,8 @@ public sealed class EnemySpawner : MonoBehaviour
 
 - 構築は `Build` の中で同期的に行う. `Warmup()` のような別の段階は設けない（`Instantiate` 済みの個体の作り置きは `[Inject]` が個体ごとに決まらないため Template ではできず、JIT の暖機はユーザーのコードの副作用を起こすため）
 - 作った Template は、入口の `KodamaTreeAsset` がツリーの id ごとに持つ. アセットと寿命が同じなので、別にキャッシュを消す必要がない. 登録済みのノードは変わらず、未登録なら構築が失敗するので、ノードが後から登録されても作り直さなくてよい. ホットリロードではキャッシュを捨てて作り直す
+- `KodamaTreeAsset` のロード方法は問わない. 直接参照・Resources・Addressables のどれで取ったものでも `Build` に渡せる
+- アセットではない XML（ダウンロードしたもの・StreamingAssets・MOD など）は、`Build(IReadOnlyList<KodamaSource> sources, string treeId)` にテキストで渡す. SubTree の呼び先も利用者がすべて渡し、足りなければ `Build` が足りないツリーをすべて並べてエラーにする. Template はキャッシュしない
 - 構築を非同期・フレーム分割にしたくなるほど重いツリーが出てきたら `BuildAsync` を検討
 
 ### Template を Blackboard から独立させる

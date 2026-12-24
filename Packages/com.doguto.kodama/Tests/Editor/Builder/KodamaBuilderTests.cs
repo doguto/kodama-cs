@@ -44,6 +44,25 @@ namespace Kodama.Tests
         }
 
         [Test]
+        public void BuildsFromSources()
+        {
+            var sources = new[]
+            {
+                new KodamaSource("enemy", "<Kodama><Tree id='A'><Inverter><SubTree id='B'/></Inverter></Tree></Kodama>"),
+                new KodamaSource("common", "<Kodama><Tree id='B'><AlwaysSuccess/></Tree></Kodama>"),
+            };
+            Assert.That(Run(KodamaBuilder.Build(sources, "A")), Is.EqualTo(Status.Failure));
+        }
+
+        [Test]
+        public void ReportsMissingSources()
+        {
+            var sources = new[] { new KodamaSource("enemy", "<Kodama><Tree id='A'><SubTree id='B'/></Tree></Kodama>") };
+            var exception = Assert.Throws<KodamaBuildException>(() => KodamaBuilder.Build(sources, "A"));
+            Assert.That(exception.Message, Does.StartWith("enemy:1:").And.EndWith("unknown tree 'B'"));
+        }
+
+        [Test]
         public void ReportsErrorsWithThePathOfTheAsset()
         {
             var asset = CreateAsset("Assets/Enemy.kodama.xml", "<Tree id='A'><NoSuchNode/></Tree>");

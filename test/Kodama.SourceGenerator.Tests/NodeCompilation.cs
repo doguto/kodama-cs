@@ -25,14 +25,16 @@ namespace UnityEngine
     public struct Quaternion { public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
     public struct Color { public float r, g, b, a; public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; } }
     public static class Time { public static double timeAsDouble => 0; public static double unscaledTimeAsDouble => 0; }
-    public class ScriptableObject { }
-    public class MonoBehaviour { }
+    public class Object { }
+    public class ScriptableObject : Object { }
+    public class MonoBehaviour : Object { }
+    public static class Debug { public static void LogException(System.Exception exception, Object context) { } }
     public sealed class SerializeField : System.Attribute { }
 }
 
 namespace UnityEngine.Assertions
 {
-    public static class Assert { [System.Diagnostics.Conditional(""UNITY_ASSERTIONS"")] public static void IsFalse(bool condition) { } }
+    public static class Assert { [System.Diagnostics.Conditional(""UNITY_ASSERTIONS"")] public static void IsFalse(bool condition) { } [System.Diagnostics.Conditional(""UNITY_ASSERTIONS"")] public static void IsFalse(bool condition, string message) { } }
 }";
 
         // source の Probe.Run() の戻り値

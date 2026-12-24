@@ -462,7 +462,10 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
     - ツリーは `Start` で作る. コードから `InjectTable`・`Blackboard` に足すのは、それより前（ほかのコンポーネントの `Awake` など）
     - 無効にすると実行中のノードを止め、有効に戻すと最初から始める. Blackboard の値は残る
     - 終わったツリーは止まったまま. 繰り返すなら定義ファイルで `Repeat` を使うか、`Tree.Reset()` を呼ぶ
-- `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. 将来は1フレームに tick する数の上限（時間分割）も
+- `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. `Add(tree)`・`Remove(tree)` で出し入れする. 将来は1フレームに tick する数の上限（時間分割）も
+    - tick は足した順. tick 中に外したものはそのフレームから動かず、tick 中に足したものは次のフレームから動く
+    - 1つのツリーの例外は `Debug.LogException` に出し、残りのツリーは続ける
+    - `KodamaRunner` とは併用しない. Runner は自分の `Update` で tick するので、グループで動かす個体は `Instantiate` で作る
 - 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
 - 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. `Instantiate` の `ignoreTimeScale`（`KodamaRunner` ではインスペクターの Ignore Time Scale）で個体ごとに選ぶ. 一時停止は timeScale か tick を止めることで表す
 - Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く. `Time.captureDeltaTime` で 1 フレームに進む時刻を固定する（`Tests/Runtime`. `TestTree` とテスト用のノードもここに置き、Edit Mode のテストから参照する）

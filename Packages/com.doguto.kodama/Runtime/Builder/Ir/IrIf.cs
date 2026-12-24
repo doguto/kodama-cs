@@ -3,7 +3,7 @@ namespace Kodama
     // 子に入るときだけ条件を評価する. Otherwise は条件が偽のときの Status
     internal sealed class IrIf : IrNode
     {
-        public readonly ScriptExpression Condition;
+        public ScriptExpression Condition;
         public readonly Status Otherwise;
         public IrNode Child;
 

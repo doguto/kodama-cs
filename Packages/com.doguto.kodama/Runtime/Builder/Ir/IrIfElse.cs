@@ -3,7 +3,7 @@ namespace Kodama
     // 条件を子に入るときだけ評価し、真なら WhenTrue、偽なら WhenFalse
     internal sealed class IrIfElse : IrNode
     {
-        public readonly ScriptExpression Condition;
+        public ScriptExpression Condition;
         public IrNode WhenTrue;
         public IrNode WhenFalse;
 

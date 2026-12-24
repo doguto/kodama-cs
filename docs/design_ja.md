@@ -462,7 +462,7 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
     - 終わったツリーは止まったまま. 繰り返すなら定義ファイルで `Repeat` を使うか、`Tree.Reset()` を呼ぶ
 - `KodamaTickGroup`: 多数の個体を1つの `Update` から tick. 将来は1フレームに tick する数の上限（時間分割）も
 - 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
-- 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. ツリーの設定（Runner のインスペクター）で選ぶ. 一時停止は timeScale か tick を止めることで表す
+- 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. `Instantiate` の `ignoreTimeScale`（`KodamaRunner` ではインスペクターの Ignore Time Scale）で個体ごとに選ぶ. 一時停止は timeScale か tick を止めることで表す
 - Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く. `Time.captureDeltaTime` で 1 フレームに進む時刻を固定する（`Tests/Runtime`. `TestTree` とテスト用のノードもここに置き、Edit Mode のテストから参照する）
 - ホットリロード: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
 

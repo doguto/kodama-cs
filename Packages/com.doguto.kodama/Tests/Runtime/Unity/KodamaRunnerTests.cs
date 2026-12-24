@@ -31,6 +31,7 @@ namespace Kodama.Tests
         [TearDown]
         public void TearDown()
         {
+            Time.timeScale = 1;
             Object.DestroyImmediate(asset);
             Object.DestroyImmediate(gameObject);
         }
@@ -79,6 +80,30 @@ namespace Kodama.Tests
             yield return null;
             Assert.That(probe.Starts, Is.EqualTo(2));
             Assert.That(probe.Ticks, Is.GreaterThan(ticks));
+        }
+
+        static readonly bool[] bools = { false, true };
+
+        // timeScale が 0 の間、Time.timeAsDouble は進まず、Time.unscaledTimeAsDouble だけが進む
+        [UnityTest]
+        public IEnumerator IgnoresTimeScaleOnlyWhenSpecified([ValueSource(nameof(bools))] bool ignoreTimeScale)
+        {
+            asset.Text = "<Kodama><Tree id='A'><Sequence><Sleep milliseconds='50'/><RunnerAction/></Sequence></Tree></Kodama>";
+            runner.IgnoreTimeScale = ignoreTimeScale;
+            runner.InjectTable.Add(probe);
+            Time.timeScale = 0;
+            yield return null;
+            gameObject.SetActive(true);
+            yield return null;
+
+            var end = Time.unscaledTimeAsDouble + 0.1;
+            while (Time.unscaledTimeAsDouble < end)
+            {
+                yield return null;
+            }
+            yield return null;
+
+            Assert.That(probe.Starts, Is.EqualTo(ignoreTimeScale ? 1 : 0));
         }
 
         [UnityTest]

@@ -24,8 +24,9 @@ namespace Kodama
             this.initialValues = initialValues;
         }
 
-        // 個体を 1 つ作る. injectTable は [Inject] に渡すもの
-        public Tree Instantiate(Blackboard blackboard, InjectTable injectTable)
+        // 個体を 1 つ作る. injectTable は [Inject] に渡すもの.
+        // ignoreTimeScale が true なら、Sleep や Timeout などの時間は Time.timeScale に関係なく進む
+        public Tree Instantiate(Blackboard blackboard, InjectTable injectTable, bool ignoreTimeScale = false)
         {
             if (blackboard == null) throw new ArgumentNullException(nameof(blackboard));
             if (injectTable == null) throw new ArgumentNullException(nameof(injectTable));
@@ -38,7 +39,7 @@ namespace Kodama
             }
 
             var nodes = new Node[factories.Length];
-            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context());
+            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(ignoreTimeScale));
             for (var i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = factories[i](context);

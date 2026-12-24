@@ -4,11 +4,13 @@ namespace Kodama
 {
     public sealed class Context
     {
+        readonly bool ignoreTimeScale;
         double now;
         bool hasNow;
 
-        internal Context()
+        internal Context(bool ignoreTimeScale)
         {
+            this.ignoreTimeScale = ignoreTimeScale;
         }
 
         // 秒. 時計は tick ごとに、読まれたときだけ1回読む
@@ -18,7 +20,7 @@ namespace Kodama
             {
                 if (!hasNow)
                 {
-                    now = Time.timeAsDouble;
+                    now = ignoreTimeScale ? Time.unscaledTimeAsDouble : Time.timeAsDouble;
                     hasNow = true;
                 }
 

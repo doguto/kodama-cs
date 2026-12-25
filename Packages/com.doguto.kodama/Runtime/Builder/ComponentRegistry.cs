@@ -38,6 +38,8 @@ namespace Kodama
             Schemas.Add(name, new ComponentSchema(name, category, ports, factory));
         }
 
+        internal static IEnumerable<ComponentSchema> Components => Schemas.Values;
+
         // 無ければ null
         internal static ComponentSchema GetSchema(string name) => Schemas.TryGetValue(name, out var schema) ? schema : null;
     }

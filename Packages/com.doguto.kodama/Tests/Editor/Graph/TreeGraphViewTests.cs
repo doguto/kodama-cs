@@ -14,7 +14,7 @@ namespace Kodama.Tests
             return graph.nodes.ToList().Cast<GraphNodeView>().ToArray();
         }
 
-        static string[] TextsOf(GraphNodeView node) => node.Query<Label>(className: "kodama-row-value").ToList().Select(label => label.text).ToArray();
+        static string[] TextsOf(GraphNodeView node) => node.Query<PortField>().ToList().Select(field => field.Text).ToArray();
 
         [Test]
         public void ShowsNodesConnectedToTheirParents()
@@ -57,6 +57,22 @@ namespace Kodama.Tests
 
             Assert.That(node.title, Is.EqualTo("Chase"));
             Assert.That(TextsOf(node), Is.EqualTo(new[] { "{player}" }));
+        }
+
+        [Test]
+        public void KeepsNodesWhenOnlyValuesChange()
+        {
+            var graph = new TreeGraphView();
+            XmlTextElement Parse(string tree) => XmlTextDocument.Parse($"<Kodama><Tree id='A'>{tree}</Tree></Kodama>", "t.xml").Root.Children[0];
+            graph.Show(Parse("<Sequence><Sleep milliseconds='10'/></Sequence>"), true);
+            var before = graph.nodes.ToList();
+
+            graph.Show(Parse("<Sequence><Sleep milliseconds='20'/></Sequence>"), false);
+            Assert.That(graph.nodes.ToList(), Is.EqualTo(before));
+            Assert.That(before.Cast<GraphNodeView>().SelectMany(TextsOf), Is.EqualTo(new[] { "20" }));
+
+            graph.Show(Parse("<Sequence><Sleep milliseconds='20'/><AlwaysSuccess/></Sequence>"), false);
+            Assert.That(graph.nodes.ToList().Count, Is.EqualTo(3));
         }
 
         [Test]

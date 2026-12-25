@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine.UIElements;
 
@@ -8,15 +10,22 @@ namespace Kodama.Editor
 
     internal sealed class GraphNodeView : Node
     {
-        public readonly XmlTextElement Element;
+        readonly string caption;
+        readonly List<PortField> fields = new List<PortField>();
+
+        // 編集すると、新しい文書の同じ要素に付け替わる
+        public XmlTextElement Element { get; private set; }
+
         public readonly Port Input;
 
         // 葉なら null
         public readonly Port Output;
 
-        // caption は、親から見たこの子の役割（Switch の case など）. 無ければ空
-        public GraphNodeView(XmlTextElement element, string caption)
+        // caption は、親から見たこの子の役割（Switch の case など）. 無ければ空.
+        // onChanged は属性の名前と値で呼ぶ. 値が null なら属性を消す
+        public GraphNodeView(XmlTextElement element, string caption, Action<GraphNodeView, string, string> onChanged, Func<IEnumerable<string>> getKeys)
         {
+            this.caption = caption;
             Element = element;
             capabilities = Capabilities.Selectable | Capabilities.Ascendable;
 
@@ -24,9 +33,7 @@ namespace Kodama.Editor
             AddToClassList("kodama-node");
             AddToClassList("kodama-" + kind.ToString().ToLowerInvariant());
 
-            var id = element.GetAttribute("id")?.Value;
-            var isSubTree = kind == GraphNodeKind.SubTree && id != null;
-            title = isSubTree ? id : element.Name;
+            title = GetTitle(element);
             tooltip = element.Name;
 
             titleButtonContainer.RemoveFromHierarchy();
@@ -41,17 +48,46 @@ namespace Kodama.Editor
                 mainContainer.Insert(1, label);
             }
 
-            foreach (var attribute in element.Attributes)
+            foreach (var port in GraphPorts.Get(element))
             {
-                if (isSubTree && attribute.Name == "id") continue;
-                if (SwitchAnalyzer.IsSwitch(element.Name) && attribute.Name.StartsWith("case_")) continue;
-                mainContainer.Add(CreateRow(attribute));
+                var field = new PortField(port, element.GetAttribute(port.Name)?.Value, value => onChanged(this, port.Name, value), getKeys);
+                fields.Add(field);
+                mainContainer.Add(field);
             }
 
             if (element.Children.Count == 0 && kind != GraphNodeKind.Control && kind != GraphNodeKind.Decorator) return;
             Output = CreatePort(Direction.Output);
             mainContainer.Add(Output);
         }
+
+        // 入力中の欄を残すため、同じ形の要素なら作り直さずに付け替える. 形が違えば false
+        public bool TryUpdate(XmlTextElement element, string newCaption)
+        {
+            if (element.Name != Element.Name || newCaption != caption || GetTitle(element) != title) return false;
+            var ports = GraphPorts.Get(element);
+            if (ports.Count != fields.Count) return false;
+            for (var i = 0; i < ports.Count; i++)
+            {
+                if (ports[i].Name != fields[i].Port.Name) return false;
+            }
+
+            Element = element;
+            foreach (var field in fields)
+            {
+                field.SetText(element.GetAttribute(field.Port.Name)?.Value);
+            }
+            return true;
+        }
+
+        public void SetReadOnly()
+        {
+            foreach (var field in fields)
+            {
+                field.SetEnabled(false);
+            }
+        }
+
+        static string GetTitle(XmlTextElement element) => (element.Name == "SubTree" ? element.GetAttribute("id")?.Value : null) ?? element.Name;
 
         // parent から見た index 番目の子の役割. 無ければ空
         public static string GetCaption(XmlTextElement parent, int index)
@@ -74,29 +110,6 @@ namespace Kodama.Editor
                 part.pickingMode = PickingMode.Ignore;
             }
             return port;
-        }
-
-        static VisualElement CreateRow(XmlTextAttribute attribute)
-        {
-            var row = new VisualElement { tooltip = attribute.Name + ": " + attribute.Value };
-            row.AddToClassList("kodama-row");
-
-            // 式は長いので、名前を出さず、折り返して全部見せる
-            if (attribute.Name == "if" || attribute.Name == "code")
-            {
-                row.AddToClassList("kodama-expression");
-            }
-            else
-            {
-                var name = new Label(attribute.Name);
-                name.AddToClassList("kodama-row-name");
-                row.Add(name);
-            }
-
-            var value = new Label(attribute.Value);
-            value.AddToClassList("kodama-row-value");
-            row.Add(value);
-            return row;
         }
     }
 }

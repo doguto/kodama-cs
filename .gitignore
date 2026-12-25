@@ -32,3 +32,6 @@ bench/ProjectSettings/*
 !bench/ProjectSettings/ProjectVersion.txt
 bench/Assets/Libraries/
 bench/Assets/Libraries.meta
+
+# Python
+__pycache__/

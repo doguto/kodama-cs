@@ -2,6 +2,12 @@
 
 **[kodama](https://github.com/doguto/kodama)（行動決定木ライブラリ）の C# / Unity 版**
 
+![Tick latency on a delivery robot tree](bench/results/tick_latency.svg)
+
+配達ロボットのツリーの tick 時間（p50、IL2CPP）で、Unity Behavior の **約17倍**、NPBehave の約11倍の速さ.
+
+詳細: [bench/README_ja.md](bench/README_ja.md)
+
 設計は [docs/design_ja.md](docs/design_ja.md)、進め方は [docs/tasks_ja.md](docs/tasks_ja.md).
 
 ## 構成

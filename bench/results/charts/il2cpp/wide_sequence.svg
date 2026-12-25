@@ -287,7 +287,7 @@ z
    <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="6.048" y="14.682047" transform="rotate(-0 6.048 14.682047)">Sequence with N Noop leaves (depth 1)</text>
   </g>
   <g id="text_18">
-   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">one full pass of the Sequence, per N</text>
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">IL2CPP: one full pass of the Sequence, per N</text>
   </g>
   <g id="legend_1">
    <g id="line2d_21">

@@ -146,7 +146,7 @@ z
    <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="6.048" y="14.682047" transform="rotate(-0 6.048 14.682047)">SubTree nested N levels, passing a key at each level; the leaf reads it and keeps Running</text>
   </g>
   <g id="text_10">
-   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">1 tick in steady state, per N. kodama expands SubTrees at build time, with or without optimization</text>
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">IL2CPP: 1 tick in steady state, per N. kodama expands SubTrees at build time, with or without optimization</text>
   </g>
   <g id="legend_1">
    <g id="line2d_9">

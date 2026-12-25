@@ -201,7 +201,7 @@ def bars(title: str, subtitle: str, panels, destination: str, engines=None) -> N
     save(figure, destination)
 
 
-def charts(rows, output_directory: str) -> None:
+def charts(rows, backend: str, output_directory: str) -> None:
     def times(group: str, metric: str):
         return {row["engine"]: float(row["value"]) for row in rows if row["group"] == group and row["metric"] == metric}
 
@@ -215,15 +215,15 @@ def charts(rows, output_directory: str) -> None:
             )
             if points:
                 series[engine] = points
-        scaling(title, subtitle, series, f"{output_directory}/{name}.svg")
+        scaling(title, f"{backend}: {subtitle}", series, f"{output_directory}/{name}.svg")
 
     for group, (title, subtitle, label) in UNSIZED.items():
-        bars(title, subtitle, [(label, times(group, "ns"))], f"{output_directory}/{group}.svg", OPTIMIZED)
+        bars(title, f"{backend}: {subtitle}", [(label, times(group, "ns"))], f"{output_directory}/{group}.svg", OPTIMIZED)
 
     for group, title in SCENARIO_TITLES.items():
         bars(
             title,
-            "tick latency percentiles",
+            f"{backend}: tick latency percentiles",
             [(percentile, times(group, percentile)) for percentile in ("p50", "p99.9")],
             f"{output_directory}/{group}.svg",
             OPTIMIZED,

@@ -349,7 +349,7 @@ L 413.047385 89.1072
    <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="7.056" y="14.271647" transform="rotate(-0 7.056 14.271647)">Robot contest: ball shooter, 6 nodes (200k ticks)</text>
   </g>
   <g id="text_30">
-   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="7.056" y="28.6416" transform="rotate(-0 7.056 28.6416)">tick latency percentiles</text>
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="7.056" y="28.6416" transform="rotate(-0 7.056 28.6416)">IL2CPP: tick latency percentiles</text>
   </g>
  </g>
  <defs>

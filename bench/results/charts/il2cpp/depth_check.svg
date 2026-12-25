@@ -276,7 +276,7 @@ z
    <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="6.048" y="14.682047" transform="rotate(-0 6.048 14.682047)">Depth N, a condition checked every tick at each level, leaf keeps Running</text>
   </g>
   <g id="text_17">
-   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">1 tick, per depth. Bonsai checks a condition only when a value has changed</text>
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">IL2CPP: 1 tick, per depth. Bonsai checks a condition only when a value has changed</text>
   </g>
   <g id="legend_1">
    <g id="line2d_19">

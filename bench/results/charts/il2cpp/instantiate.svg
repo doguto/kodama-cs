@@ -188,7 +188,7 @@ L 120.96 89.1072
    <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="4.032" y="14.271647" transform="rotate(-0 4.032 14.271647)">Create a delivery robot tree</text>
   </g>
   <g id="text_18">
-   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="4.032" y="28.6416" transform="rotate(-0 4.032 28.6416)">time per robot</text>
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="4.032" y="28.6416" transform="rotate(-0 4.032 28.6416)">IL2CPP: time per robot</text>
   </g>
  </g>
  <defs>

@@ -15,7 +15,7 @@ namespace Kodama
 #endif
 
         // nodes は前順. 先頭が根
-        internal Tree(Node[] nodes, int maxDepth, Context context)
+        internal Tree(Node[] nodes, int maxDepth, Context context, WatchedVersion watched)
         {
             this.context = context;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -27,7 +27,7 @@ namespace Kodama
                 node.context = context;
             }
 
-            main = new Strand(nodes, maxDepth);
+            main = new Strand(nodes, maxDepth, watched);
             main.Start(0);
         }
 

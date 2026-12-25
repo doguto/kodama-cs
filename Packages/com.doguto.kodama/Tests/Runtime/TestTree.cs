@@ -29,7 +29,7 @@ namespace Kodama.Tests
             var maxDepth = GetDepth();
             var next = 0;
             Fill(nodes, maxDepth, ref next);
-            return new Tree(nodes, maxDepth, new Context(false));
+            return new Tree(nodes, maxDepth, new Context(false), new WatchedVersion());
         }
 
         int Count()

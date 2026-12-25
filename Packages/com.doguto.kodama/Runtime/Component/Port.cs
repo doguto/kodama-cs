@@ -22,10 +22,6 @@ namespace Kodama
 
         internal Out(Slot<T> slot) => this.slot = slot;
 
-        public void Set(T value)
-        {
-            slot.Value = value;
-            slot.Bump();
-        }
+        public void Set(T value) => slot.Write(value);
     }
 }

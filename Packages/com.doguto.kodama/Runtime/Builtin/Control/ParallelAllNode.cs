@@ -8,14 +8,14 @@ namespace Kodama
 
         // しきい値は Builder が 1 から子の数までに直して渡す
         // nodes は Tree に渡す配列そのもの. 中身はあとで詰めてよい
-        internal ParallelAllNode(int failureThreshold, Node[] nodes, int maxDepth, int[] children) : base(true)
+        internal ParallelAllNode(int failureThreshold, Node[] nodes, int maxDepth, WatchedVersion watched, int[] children) : base(true)
         {
             this.failureThreshold = failureThreshold;
             Children = children;
             strands = new Strand[children.Length];
             for (var position = 0; position < strands.Length; position++)
             {
-                strands[position] = new Strand(nodes, maxDepth);
+                strands[position] = new Strand(nodes, maxDepth, watched);
             }
 
             results = new Status[children.Length];

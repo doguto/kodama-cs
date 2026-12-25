@@ -7,6 +7,9 @@ namespace Kodama
         internal readonly bool UsesActionSlot;
         internal bool NeedCheck;
 
+        // Check の結果が、WatchedVersion が進むまで変わらない
+        internal bool IsWatched;
+
         private protected Node(bool usesActionSlot)
         {
             UsesActionSlot = usesActionSlot;

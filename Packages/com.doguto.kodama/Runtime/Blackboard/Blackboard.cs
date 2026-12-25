@@ -7,6 +7,7 @@ namespace Kodama
     // ツリーと同じくメインスレッドから使う. ロックはしない
     public sealed class Blackboard
     {
+        internal readonly WatchedVersion Watched = new WatchedVersion();
         readonly Dictionary<string, Slot> slots = new Dictionary<string, Slot>();
 
         // 無いキーは T の型で作る
@@ -19,8 +20,7 @@ namespace Kodama
             }
             var typed = slot as Slot<T>;
             if (typed == null) ThrowTypeMismatchException<T>(key, slot);
-            typed.Value = value;
-            typed.Bump();
+            typed.Write(value);
         }
 
         public T Get<T>(string key)

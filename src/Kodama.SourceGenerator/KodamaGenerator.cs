@@ -31,8 +31,9 @@ namespace Kodama.SourceGenerator
                 }
             });
 
-            context.RegisterSourceOutput(nodes.Combine(literalParsers), (output, types) =>
+            context.RegisterSourceOutput(nodes.Combine(literalParsers).Combine(context.CompilationProvider), (output, input) =>
             {
+                var (types, compilation) = input;
                 var nodes = types.Left.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToList();
                 var literalParsers = types.Right.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToList();
 
@@ -63,7 +64,7 @@ namespace Kodama.SourceGenerator
                 }
 
                 if (validNodes.Count == 0 && validLiteralParsers.Count == 0) return;
-                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(validNodes, validLiteralParsers));
+                output.AddSource("KodamaRegistration.g.cs", RegistrationSource.Generate(validNodes, validLiteralParsers, compilation));
             });
         }
 

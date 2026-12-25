@@ -39,7 +39,7 @@ Windows の時計は 100 ns 刻みのため、シナリオ系は同じ状態の 
 
 葉（`Noop`）1個だけのツリーの 1 tick. tick 1回にかかる最小のコスト.
 
-Active Logic 2.5 ns、kodama 15 ns、Fluid 29 ns、Bonsai 33 ns、Unity Behavior 207 ns、NPBehave 536 ns. Active Logic はノードのオブジェクトを持たず、ツリーがそのまま C# の式になるため最も速い（定義ファイルやエディタでツリーを変えることはできない）.
+Active Logic 2.8 ns、kodama 6 ns、Fluid 32 ns、Bonsai 37 ns、Unity Behavior 226 ns、NPBehave 566 ns. Active Logic はノードのオブジェクトを持たず、ツリーがそのまま C# の式になるため最も速い（定義ファイルやエディタでツリーを変えることはできない）.
 
 ![leaf, IL2CPP](results/charts/il2cpp/leaf.svg)
 ![leaf, Mono](results/charts/mono/leaf.svg)
@@ -52,7 +52,7 @@ Active Logic 2.5 ns、kodama 15 ns、Fluid 29 ns、Bonsai 33 ns、Unity Behavior
 
 Sequence が最後まで終わるまで（1周）の時間.
 
-最適化ありの kodama は、続く Noop を1つの `SyncSequence` にまとめる. N=1024 の1周は Active Logic 1.7 μs、kodama 4.2 μs（葉1つあたり約 4 ns）、NPBehave 8.3 μs、Fluid 11.5 μs、Bonsai 48 μs、Unity Behavior 151 μs.
+最適化ありの kodama は、続く Noop を1つの `SyncSequence` にまとめる. N=1024 の1周は kodama 1.9 μs（葉1つあたり約 1.8 ns）、Active Logic 1.9 μs、NPBehave 8.5 μs、Fluid 12.4 μs、Bonsai 53 μs、Unity Behavior 160 μs.
 
 ![wide sequence, IL2CPP](results/charts/il2cpp/wide_sequence.svg)
 ![wide sequence, Mono](results/charts/mono/wide_sequence.svg)
@@ -66,8 +66,8 @@ Sequence が最後まで終わるまで（1周）の時間.
 
 1 tick の時間. 最適化ではなく実行方式（ストランド）の効果を見るため、kodama は最適化を切った数値（最適化ありでは単一子の Sequence が畳まれ、`Sequence<N>` は葉1個になる）.
 
-- `Sequence<N>`: kodama は実行中経路の先端から再開するため、深さによらず約 7 ns で一定. Bonsai（14 ns）・NPBehave（88 ns）も一定. ほかは毎 tick 根からたどり直すため深さに比例（深さ 200 で Active Logic 462 ns、Unity Behavior 1.9 μs、Fluid 2.3 μs）
-- `Check<N>`: 毎 tick 全段の条件を評価するため kodama も深さに比例（1段あたり約 3.8 ns、深さ 200 で 757 ns）. 深さ 200 で Active Logic 83 ns、Fluid 1.7 μs、NPBehave 7.2 μs、Unity Behavior 37 μs. Bonsai は値が変わったと知らされたときだけ条件を確かめるため、14 ns で一定
+- `Sequence<N>`: kodama は実行中経路の先端から再開するため、深さによらず約 6 ns で一定. Bonsai（15 ns）・NPBehave（95 ns）も一定. ほかは毎 tick 根からたどり直すため深さに比例（深さ 200 で Active Logic 510 ns、Unity Behavior 2.1 μs、Fluid 2.6 μs）
+- `Check<N>`: 毎 tick 全段の条件を評価するため kodama も深さに比例（1段あたり約 2.8 ns、深さ 200 で 567 ns）. 深さ 200 で Active Logic 90 ns、Fluid 2.2 μs、NPBehave 7.7 μs、Unity Behavior 40 μs. Bonsai は値が変わったと知らされたときだけ条件を確かめるため、15 ns で一定
 
 ![depth sequence, IL2CPP](results/charts/il2cpp/depth_sequence.svg)
 ![depth sequence, Mono](results/charts/mono/depth_sequence.svg)
@@ -82,7 +82,7 @@ Sequence が最後まで終わるまで（1周）の時間.
 
 1周の時間. ビルド時の最適化の効果を見るため、kodama は最適化あり・なしの両方を計測. 最適化ありでは隣り合う Script を1つにまとめる. 他のライブラリは、同じ処理を C# の葉で記述（スクリプトの解釈がない分、これらに有利）.
 
-N=256 で kodama は最適化あり 820 ns、なし 5.3 μs（6.4倍）. Active Logic 452 ns、NPBehave 2.2 μs、Fluid 2.8 μs、Bonsai 11.9 μs、Unity Behavior 40 μs.
+N=256 で kodama は最適化あり 877 ns、なし 2.6 μs（2.9倍）. Active Logic 487 ns、NPBehave 2.4 μs、Fluid 3.1 μs、Bonsai 13.2 μs、Unity Behavior 42 μs.
 
 ![script sequence, IL2CPP](results/charts/il2cpp/script_sequence.svg)
 ![script sequence, Mono](results/charts/mono/script_sequence.svg)
@@ -124,7 +124,7 @@ SubTree（引数リマップ）・`Timeout`・`Retry`・`Script`・出力ポー�
 ![delivery, IL2CPP](results/charts/il2cpp/delivery.svg)
 ![delivery, Mono](results/charts/mono/delivery.svg)
 
-p50 は kodama 13 ns、Bonsai 16 ns、Active Logic・Fluid 66 ns、NPBehave 141 ns、Unity Behavior 209 ns（17倍）.
+p50 は kodama 13 ns、Bonsai 16 ns、Fluid 72 ns、Active Logic 75 ns、NPBehave 150 ns、Unity Behavior 228 ns（18倍）.
 
 #### 玉入れシューター
 
@@ -144,7 +144,7 @@ p50 は kodama 13 ns、Bonsai 16 ns、Active Logic・Fluid 66 ns、NPBehave 141 
 ![shooter, IL2CPP](results/charts/il2cpp/shooter.svg)
 ![shooter, Mono](results/charts/mono/shooter.svg)
 
-p50 は kodama 13 ns、Bonsai 19 ns、Active Logic 31 ns、Fluid 41 ns、NPBehave 150 ns、Unity Behavior 188 ns（15倍）.
+p50 は kodama 9 ns、Bonsai 22 ns、Active Logic 34 ns、Fluid 44 ns、NPBehave 163 ns、Unity Behavior 206 ns（22倍）.
 
 #### ライントレース配送
 
@@ -153,7 +153,7 @@ p50 は kodama 13 ns、Bonsai 19 ns、Active Logic 31 ns、Fluid 41 ns、NPBehav
 ![relay, IL2CPP](results/charts/il2cpp/relay.svg)
 ![relay, Mono](results/charts/mono/relay.svg)
 
-p50 は kodama 13 ns、Bonsai 19 ns、Fluid 53 ns、Active Logic 63 ns、NPBehave 147 ns、Unity Behavior 197 ns（16倍）.
+p50 は kodama 13 ns、Bonsai 22 ns、Fluid 56 ns、Active Logic 69 ns、NPBehave 159 ns、Unity Behavior 213 ns（17倍）.
 
 #### 玉拾い
 
@@ -162,7 +162,7 @@ p50 は kodama 13 ns、Bonsai 19 ns、Fluid 53 ns、Active Logic 63 ns、NPBehav
 ![collector, IL2CPP](results/charts/il2cpp/collector.svg)
 ![collector, Mono](results/charts/mono/collector.svg)
 
-p50 は kodama 13 ns、Bonsai 19 ns、Fluid 66 ns、Active Logic 81 ns、NPBehave 147 ns、Unity Behavior 206 ns（17倍）.
+p50 は kodama 13 ns、Bonsai 22 ns、Fluid 75 ns、Active Logic 88 ns、NPBehave 159 ns、Unity Behavior 225 ns（18倍）.
 
 #### 色分け
 
@@ -171,7 +171,7 @@ SubTree 18個・`Switch5`・`ParallelAll`・`Fallback` + `If`・入れ子の `Wh
 ![sorter, IL2CPP](results/charts/il2cpp/sorter.svg)
 ![sorter, Mono](results/charts/mono/sorter.svg)
 
-p50 は Bonsai 31 ns、kodama 44 ns、Fluid 119 ns、Active Logic 125 ns、NPBehave 206 ns、Unity Behavior 334 ns. Bonsai は条件を毎 tick 確かめないため、何も変わらない tick が軽い. 値が変わった tick は重く、p99.9 は kodama 306 ns に対し 3.2 μs、平均は 48 ns に対し 100 ns.
+p50 は Bonsai 34 ns、kodama 47 ns、Fluid 131 ns、Active Logic 141 ns、NPBehave 228 ns、Unity Behavior 359 ns. Bonsai は条件を毎 tick 確かめないため、何も変わらない tick が軽い. 値が変わった tick は重く、p99.9 は kodama 216 ns に対し 3.8 μs、平均は 47 ns に対し 112 ns.
 
 #### 総合チーム戦
 
@@ -180,7 +180,7 @@ p50 は Bonsai 31 ns、kodama 44 ns、Fluid 119 ns、Active Logic 125 ns、NPBeh
 ![match, IL2CPP](results/charts/il2cpp/match.svg)
 ![match, Mono](results/charts/mono/match.svg)
 
-p50 は Bonsai 22 ns、kodama 38 ns、Fluid 119 ns、Active Logic 128 ns、NPBehave 244 ns、Unity Behavior 431 ns. p99.9 は kodama 234 ns、Bonsai 6.7 μs、平均は kodama 55 ns、Bonsai 252 ns. 1 tick の GC の確保は Bonsai 113 byte、NPBehave 136 byte.
+p50 は Bonsai 22 ns、kodama 41 ns、Fluid 128 ns、Active Logic 141 ns、NPBehave 263 ns、Unity Behavior 459 ns. p99.9 は kodama 163 ns、Bonsai 8.3 μs、平均は kodama 47 ns、Bonsai 273 ns. 1 tick の GC の確保は Bonsai 113 byte、NPBehave 136 byte.
 
 ### 個体
 
@@ -191,7 +191,7 @@ p50 は Bonsai 22 ns、kodama 38 ns、Fluid 119 ns、Active Logic 128 ns、NPBeh
 ![instantiate, IL2CPP](results/charts/il2cpp/instantiate.svg)
 ![instantiate, Mono](results/charts/mono/instantiate.svg)
 
-Active Logic 0.4 μs、Fluid 2.9 μs、kodama 3.8 μs、NPBehave 4.3 μs、Bonsai 102 μs、Unity Behavior 128 μs. 確保は kodama 2.6 KB、最も少ない Active Logic が 0.5 KB.
+Active Logic 0.5 μs、Fluid 3.1 μs、kodama 4.2 μs、NPBehave 4.3 μs、Bonsai 110 μs、Unity Behavior 143 μs. 確保は kodama 2.7 KB、最も少ない Active Logic が 0.4 KB.
 
 #### 多数の個体
 
@@ -200,7 +200,7 @@ Active Logic 0.4 μs、Fluid 2.9 μs、kodama 3.8 μs、NPBehave 4.3 μs、Bonsa
 ![crowd, IL2CPP](results/charts/il2cpp/crowd.svg)
 ![crowd, Mono](results/charts/mono/crowd.svg)
 
-10,000 体で kodama 0.52 ms、Bonsai 1.0 ms、Active Logic 1.2 ms、Fluid 1.5 ms、Unity Behavior 4.5 ms、NPBehave 20 ms.
+10,000 体で kodama 0.57 ms、Bonsai 1.2 ms、Active Logic 1.4 ms、Fluid 2.0 ms、Unity Behavior 4.6 ms、NPBehave 22 ms.
 
 ## ライブラリ毎の違い
 

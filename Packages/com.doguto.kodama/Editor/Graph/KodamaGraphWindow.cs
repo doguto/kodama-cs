@@ -15,6 +15,9 @@ namespace Kodama.Editor
     {
         const int ReloadMilliseconds = 500;
         const float PanelWidth = 190;
+
+        // 打ち込みのたびに全部を調べないよう、止まってから調べる
+        const int CheckMilliseconds = 200;
         const string AssetMenu = "Assets/Open in Kodama Graph";
 
         [Serializable]
@@ -38,6 +41,11 @@ namespace Kodama.Editor
         ObjectField assetField;
         ScrollView tabs;
         HelpBox error;
+
+        // 下に出す、Analyzer の誤り. 押すとその場所を開く
+        Button problemButton;
+        KodamaBuildException problem;
+        IVisualElementScheduledItem check;
         TreeGraphView graph;
         NodePalette palette;
         VariablePanel variables;
@@ -120,6 +128,13 @@ namespace Kodama.Editor
             left.Add(palette);
             left.Add(right);
             rootVisualElement.Add(left);
+
+            problemButton = new Button(RevealProblem);
+            problemButton.AddToClassList("kodama-problem");
+            problemButton.styleSheets.Add(left.styleSheets[0]);
+            rootVisualElement.Add(problemButton);
+            check = rootVisualElement.schedule.Execute(Check);
+            check.Pause();
 
             Load(true);
             rootVisualElement.schedule.Execute(ReloadIfChanged).Every(ReloadMilliseconds);
@@ -227,7 +242,7 @@ namespace Kodama.Editor
             }
             else
             {
-                graph.SelectAndFrame(fragments[0]);
+                graph.SelectAndFrame(fragments[0].Document.Root);
             }
             ShowNotification(new GUIContent("Unconnected nodes"));
         }
@@ -312,6 +327,53 @@ namespace Kodama.Editor
             graph.Show(document, tree, fragments, frames);
             variables.Show(tree, graph.IsReadOnly);
             if (frames) palette.Show(GetTemplates());
+
+            ShowProblem(null);
+            check.ExecuteLater(CheckMilliseconds);
+        }
+
+        // 保存する前のテキストを Analyzer で調べる. つながっていない部分木は含まない
+        void Check()
+        {
+            if (document == null) return;
+            var texts = TreeFileChecker.GetProjectTexts();
+            foreach (var draft in drafts)
+            {
+                if (draft.Asset != null) texts[AssetDatabase.GetAssetPath(draft.Asset)] = draft.Text;
+            }
+
+            // 呼ぶ側と呼び先の誤りも見つかるので、このファイルのものを先に出す
+            var path = AssetDatabase.GetAssetPath(current.Asset);
+            var errors = TreeFileChecker.Check(texts, new HashSet<string> { path });
+            ShowProblem(errors.Find(item => item.Location?.File == path) ?? errors.FirstOrDefault());
+        }
+
+        void ShowProblem(KodamaBuildException newProblem)
+        {
+            problem = newProblem;
+            problemButton.text = problem?.Message;
+            problemButton.style.display = problem == null ? DisplayStyle.None : DisplayStyle.Flex;
+
+            XmlTextElement element = null;
+            XmlTextAttribute attribute = null;
+            if (problem?.Location is Location location && location.File == AssetDatabase.GetAssetPath(current.Asset)) element = document.Find(location, out attribute);
+            graph.ShowError(element, attribute?.Name, problem?.Message.Substring(problem.Location.ToString().Length + 2));
+        }
+
+        void RevealProblem()
+        {
+            if (!(problem?.Location is Location location)) return;
+            var asset = AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(location.File);
+            if (asset == null) return;
+
+            if (asset != current.Asset) MoveTo(asset, null);
+            if (document == null) return;
+            var element = document.Find(location, out _);
+            var tree = element;
+            while (tree != null && tree.Name != "Tree") tree = tree.Parent;
+            if (tree == null) return;
+            MoveTo(asset, GetId(tree));
+            graph.SelectAndFrame(document.Find(location, out _));
         }
 
         // Package Manager が入れたパッケージの中身は、変えても元に戻される

@@ -101,11 +101,24 @@ namespace Kodama.Editor
             contentViewContainer.style.visibility = Visibility.Hidden;
         }
 
-        public void SelectAndFrame(GraphFragment fragment)
+        public void SelectAndFrame(XmlTextElement element)
         {
+            var node = allNodes.Find(item => item.Element == element);
+            if (node == null) return;
             ClearSelection();
-            AddToSelection(roots.Find(root => root.Element == fragment.Document.Root));
-            FrameSelection();
+            AddToSelection(node);
+
+            // 並べる前なら、並べたあとに全体を見せる
+            if (contentViewContainer.style.visibility == Visibility.Visible) FrameSelection();
+        }
+
+        // element が null なら、出している誤りを消す
+        public void ShowError(XmlTextElement element, string attribute, string message)
+        {
+            foreach (var node in allNodes)
+            {
+                node.SetTreeError(attribute, node.Element == element ? message : null);
+            }
         }
 
         // 表示しているノードが使うキー

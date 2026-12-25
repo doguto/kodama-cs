@@ -39,6 +39,19 @@ namespace Kodama.Tests
 
         static XmlTextDocument Parse(string text) => XmlTextDocument.Parse(text.Replace("\r\n", "\n"), "t.xml");
 
+        [TestCase(4, 4, "Tree", null)]
+        [TestCase(11, 8, "While", null)]
+        [TestCase(11, 35, "While", "if")]
+        [TestCase(14, 22, "Attack", null)]
+        [TestCase(21, 18, "Move", "speed")]
+        public void FindsTheElementAtALocation(int line, int column, string name, string attributeName)
+        {
+            var element = Parse(Sample).Find(new Location("t.xml", line, column), out var attribute);
+
+            Assert.That(element.Name, Is.EqualTo(name));
+            Assert.That(attribute?.Name, Is.EqualTo(attributeName));
+        }
+
         static XmlTextElement Find(XmlTextDocument document, string name) => All(document.Root).First(element => element.Name == name);
 
         static IEnumerable<XmlTextElement> All(XmlTextElement element) => element.Children.SelectMany(All).Prepend(element);

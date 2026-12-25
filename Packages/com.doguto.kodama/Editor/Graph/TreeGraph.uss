@@ -185,3 +185,19 @@ GridBackground {
 .kodama-variable .kodama-port-name {
     width: 64px;
 }
+
+.kodama-error > #node-border {
+    border-color: rgb(220, 70, 70);
+    border-width: 2px;
+}
+
+.kodama-problem {
+    margin: 0;
+    padding: 4px 8px;
+    border-width: 0;
+    border-radius: 0;
+    -unity-text-align: middle-left;
+    white-space: normal;
+    color: rgb(255, 255, 255);
+    background-color: rgb(140, 45, 45);
+}

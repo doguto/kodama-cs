@@ -12,20 +12,25 @@ namespace Kodama.Editor
         // プロジェクトの定義ファイルを検査し、誤りを Console に出す. 戻り値は誤りの数. changedPaths は Check と同じ
         public static int CheckProject(HashSet<string> changedPaths)
         {
-            var texts = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(KodamaTreeAsset)))
-            {
-                var path = AssetDatabase.GUIDToAssetPath(guid);
-                texts[path] = AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path).Text;
-            }
-
-            var errors = Check(texts, changedPaths);
+            var errors = Check(GetProjectTexts(), changedPaths);
             foreach (var error in errors)
             {
                 var asset = error.Location.HasValue ? AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(error.Location.Value.File) : null;
                 Debug.LogError(error.Message, asset);
             }
             return errors.Count;
+        }
+
+        // プロジェクトの定義ファイルの、パスとテキスト
+        public static SortedDictionary<string, string> GetProjectTexts()
+        {
+            var texts = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(KodamaTreeAsset)))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                texts[path] = AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path).Text;
+            }
+            return texts;
         }
 
         // texts はパスとテキスト. changedPaths のファイルと、それを呼ぶファイルだけを検査する. null ならすべて

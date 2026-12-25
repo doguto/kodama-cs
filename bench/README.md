@@ -237,3 +237,4 @@ python bench/plot.py
 - `libraries.py`: fetches the source of the libraries to compare (except Unity Behavior; they are not included in the repository). Without it, only kodama and Unity Behavior are measured. Active Logic is AGPL-3.0, so do not distribute the fetched source or the Players built with it
 - `run.py`: builds Mono and IL2CPP Players, runs them, and writes `results/results.csv` and `results/summary.md` (Windows only). `--affinity` is a mask of the logical cores to use; on CPUs that mix P-cores and E-cores, select only the P-cores. Pass names such as `kodama` to measure only those engines again, and `--no-build` to use the Players built before
 - `plot.py`: draws the charts from `results/results.csv` (requires matplotlib)
+- `instructions.py`: disassembles the IL2CPP player and counts the instructions of each kodama runtime function (Windows, needs `dumpbin`). `--save` and `--compare` show the difference before and after a change

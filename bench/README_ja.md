@@ -237,3 +237,4 @@ python bench/plot.py
 - `libraries.py`: 比べるライブラリのソースを取得（Unity Behavior のほかは、リポジトリに含めない）. 実行しなければ kodama と Unity Behavior だけを測る. Active Logic は AGPL-3.0 なので、取得したソースもビルドした Player も配らないこと
 - `run.py`: Mono と IL2CPP の Player をビルドして計測し、`results/results.csv` と `results/summary.md` を書く（Windows 用）. `--affinity` は使う論理コアのマスクで、P コアと E コアが混ざる CPU では P コアだけにする. `kodama` などの名前を渡すとそのエンジンだけを測り直し、`--no-build` で前にビルドした Player を使う
 - `plot.py`: `results/results.csv` からグラフを描く（matplotlib が必要）
+- `instructions.py`: IL2CPP の Player を逆アセンブルし、kodama の実行系の命令数を関数ごとに数える（Windows 用. `dumpbin` が必要）. `--save` と `--compare` で変更の前後を比べる

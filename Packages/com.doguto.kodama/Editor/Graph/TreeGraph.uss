@@ -1,0 +1,71 @@
+GridBackground {
+    --grid-background-color: var(--unity-colors-default-background);
+    --line-color: rgba(128, 128, 128, 0.06);
+    --thick-line-color: rgba(128, 128, 128, 0.12);
+    --spacing: 20;
+}
+
+.kodama-node {
+    min-width: 96px;
+    max-width: 240px;
+}
+
+.kodama-node > #node-border {
+    background-color: var(--unity-colors-window-background);
+}
+
+.kodama-node #title {
+    height: 26px;
+    justify-content: center;
+    background-color: rgb(90, 90, 90);
+}
+
+.kodama-node #title-label {
+    margin: 0 10px;
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+}
+
+.kodama-control #title { background-color: rgb(52, 98, 158); }
+.kodama-decorator #title { background-color: rgb(112, 82, 148); }
+.kodama-action #title { background-color: rgb(54, 122, 80); }
+.kodama-subtree #title { background-color: rgb(160, 104, 36); }
+.kodama-unknown #title { background-color: rgb(158, 54, 54); }
+
+.kodama-row {
+    flex-direction: row;
+    padding: 2px 8px;
+}
+
+.kodama-row-name {
+    margin-right: 6px;
+    opacity: 0.6;
+}
+
+.kodama-row-value {
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.kodama-expression .kodama-row-value {
+    white-space: normal;
+}
+
+.kodama-node Port {
+    justify-content: center;
+    height: 16px;
+    padding: 0;
+}
+
+.kodama-node Port > #type {
+    display: none;
+}
+
+.kodama-caption {
+    padding: 0 8px 3px;
+    -unity-text-align: middle-center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

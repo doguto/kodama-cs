@@ -56,6 +56,9 @@ namespace Kodama.Editor
             AssetDatabase.Refresh();
         }
 
+        // id のツリーがあるファイル. 無ければ null
+        public static string FindPath(string id) => GetPathsByTreeId().TryGetValue(id, out var path) ? path : null;
+
         // 読み込みの途中でも使えるよう、アセットではなくファイルから読む. 重複した id は、パスの順で最初のもの
         static SortedDictionary<string, string> GetPathsByTreeId()
         {

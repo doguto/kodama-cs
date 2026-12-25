@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.PackageManager;
+using UnityEditor.ShortcutManagement;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Kodama.Editor
 {
-    // 定義ファイルをノードグラフで見せる. いまは読み取り専用
+    // 定義ファイルをノードグラフで編集する. いま編集できるのは属性だけ
     internal sealed class KodamaGraphWindow : EditorWindow
     {
         const int ReloadMilliseconds = 500;
@@ -26,15 +28,16 @@ namespace Kodama.Editor
         // SubTree で移る前の場所. 末尾が直前
         [SerializeField] List<Place> history = new List<Place>();
 
+        // 開いたファイルの下書き. ほかのファイルへ移っても、保存していない編集を残す
+        [SerializeField] List<TreeDraft> drafts = new List<TreeDraft>();
+
         ToolbarButton backButton;
+        ToolbarButton saveButton;
         ObjectField assetField;
         ScrollView tabs;
         HelpBox error;
         TreeGraphView graph;
         XmlTextDocument document;
-
-        // 読み込んだテキスト. 変わったら読み直す
-        string shownText;
 
         [MenuItem("Tools/Kodama/Graph Editor")]
         static void Open()
@@ -49,6 +52,25 @@ namespace Kodama.Editor
         [MenuItem(AssetMenu, true)]
         static bool CanOpenSelected() => Selection.activeObject is KodamaTreeAsset;
 
+        [Shortcut("Kodama Graph/Save", typeof(KodamaGraphWindow), KeyCode.S, ShortcutModifiers.Action)]
+        static void Save(ShortcutArguments arguments) => ((KodamaGraphWindow)arguments.context).SaveCurrent();
+
+        void OnEnable()
+        {
+            saveChangesMessage = "The graph has unsaved changes.";
+            Undo.undoRedoPerformed += OnUndoRedo;
+        }
+
+        void OnDisable() => Undo.undoRedoPerformed -= OnUndoRedo;
+
+        void OnDestroy()
+        {
+            foreach (var draft in drafts)
+            {
+                DestroyImmediate(draft);
+            }
+        }
+
         void CreateGUI()
         {
             var toolbar = new Toolbar();
@@ -56,6 +78,7 @@ namespace Kodama.Editor
             assetField = new ObjectField { objectType = typeof(KodamaTreeAsset), allowSceneObjects = false };
             assetField.style.minWidth = 200;
             assetField.RegisterValueChangedCallback(change => MoveTo((KodamaTreeAsset)change.newValue, null));
+            saveButton = new ToolbarButton(SaveCurrent) { text = "Save" };
             tabs = new ScrollView(ScrollViewMode.Horizontal)
             {
                 horizontalScrollerVisibility = ScrollerVisibility.Hidden,
@@ -65,6 +88,7 @@ namespace Kodama.Editor
             tabs.style.flexShrink = 1;
             toolbar.Add(backButton);
             toolbar.Add(assetField);
+            toolbar.Add(saveButton);
             toolbar.Add(tabs);
             rootVisualElement.Add(toolbar);
 
@@ -74,6 +98,7 @@ namespace Kodama.Editor
             graph = new TreeGraphView();
             graph.style.flexGrow = 1;
             graph.SubTreeOpened += OpenSubTree;
+            graph.AttributeChanged += SetAttribute;
             rootVisualElement.Add(graph);
 
             Load(true);
@@ -115,10 +140,67 @@ namespace Kodama.Editor
             if (path != null) MoveTo(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), id);
         }
 
+        void SetAttribute(XmlTextElement element, string name, string value)
+        {
+            var edited = value == null ? document.RemoveAttribute(element, name) : document.SetAttribute(element, name, value);
+            GetDraft(current.Asset).Edit(edited.Text, $"Edit {element.Name} {name}");
+            Load(false);
+        }
+
+        void OnUndoRedo() => Load(false);
+
+        void SaveCurrent()
+        {
+            // 打ち込んでいる途中の欄を確定させる
+            (rootVisualElement.focusController?.focusedElement as VisualElement)?.Blur();
+            if (current.Asset != null) Save(GetDraft(current.Asset));
+            Load(false);
+        }
+
+        // 閉じるときの確認で保存を選んだとき
+        public override void SaveChanges()
+        {
+            foreach (var draft in drafts)
+            {
+                if (draft.Asset != null) Save(draft);
+            }
+            if (!drafts.Exists(IsUnsaved)) base.SaveChanges();
+        }
+
+        static void Save(TreeDraft draft)
+        {
+            if (!draft.IsDirty) return;
+            var path = AssetDatabase.GetAssetPath(draft.Asset);
+            if (draft.IsFileChanged() && !EditorUtility.DisplayDialog("Kodama Graph", $"{path} was changed outside this window.", "Overwrite", "Cancel")) return;
+            draft.Save();
+        }
+
+        static bool IsUnsaved(TreeDraft draft) => draft.Asset != null && draft.IsDirty;
+
+        TreeDraft GetDraft(KodamaTreeAsset asset)
+        {
+            var draft = drafts.Find(item => item.Asset == asset);
+            if (draft != null) return draft;
+            draft = TreeDraft.Create(asset);
+            drafts.Add(draft);
+            return draft;
+        }
+
+        // ファイルが外で変わったら読み直す
         void ReloadIfChanged()
         {
-            var text = current.Asset == null ? null : current.Asset.Text;
-            if (text != shownText) Load(false);
+            var isReloaded = false;
+            foreach (var draft in drafts)
+            {
+                if (draft.Asset == null || draft.Asset.Text == draft.SavedText) continue;
+
+                var keepsEdits = draft.IsDirty && draft.Asset.Text != draft.Text
+                    && !EditorUtility.DisplayDialog("Kodama Graph", $"{AssetDatabase.GetAssetPath(draft.Asset)} was changed outside this window.", "Reload", "Keep My Edits");
+                draft.SavedText = draft.Asset.Text;
+                if (!keepsEdits) draft.Text = draft.SavedText;
+                isReloaded = true;
+            }
+            if (isReloaded) Load(false);
         }
 
         void Load(bool frames)
@@ -130,12 +212,14 @@ namespace Kodama.Editor
             backButton.SetEnabled(history.Count != 0);
             error.style.display = DisplayStyle.None;
             document = null;
-            shownText = current.Asset == null ? null : current.Asset.Text;
-            if (shownText != null)
+            var draft = current.Asset == null ? null : GetDraft(current.Asset);
+            saveButton.SetEnabled(draft != null && draft.IsDirty);
+            hasUnsavedChanges = drafts.Exists(IsUnsaved);
+            if (draft != null)
             {
                 try
                 {
-                    document = XmlTextDocument.Parse(shownText, current.Asset.Path);
+                    document = XmlTextDocument.Parse(draft.Text, current.Asset.Path);
                 }
                 catch (KodamaBuildException exception)
                 {
@@ -159,7 +243,15 @@ namespace Kodama.Editor
                 tab.RegisterValueChangedCallback(_ => SelectTab(tab, id));
                 tabs.Add(tab);
             }
+            graph.IsReadOnly = current.Asset != null && !CanEdit(AssetDatabase.GetAssetPath(current.Asset));
             graph.Show(tree, frames);
+        }
+
+        // Package Manager が入れたパッケージの中身は、変えても元に戻される
+        static bool CanEdit(string path)
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(path);
+            return package == null || package.source == PackageSource.Embedded || package.source == PackageSource.Local;
         }
 
         void SelectTab(ToolbarToggle tab, string id)

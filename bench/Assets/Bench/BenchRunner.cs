@@ -44,6 +44,10 @@ namespace Bench
                     engine = Engine.All.Single(each => each.Name == name);
                     MeasureCases();
                     MeasureDelivery();
+                    foreach (Rule rule in Enum.GetValues(typeof(Rule)))
+                    {
+                        MeasureScenario(rule);
+                    }
                     MeasureInstantiate();
                     foreach (var count in new[] { 100, 1000, 10000 })
                     {
@@ -149,6 +153,60 @@ namespace Bench
             }
         }
 
+        // C++ 版の scenarios/run.hpp と同じ進め方. 2000 tick 回してから 20 万 tick を測る.
+        // 時間は delivery と同じく、同じ状態の copies 体をまとめて測る
+        static void MeasureScenario(Rule rule)
+        {
+            const int warmUpTicks = 2000;
+            const int ticks = 200000;
+            const int allocationTicks = 18000;
+            const int copies = 32;
+
+            var group = rule.ToString().ToLowerInvariant();
+            var robots = new RobotSimulator[copies];
+            var trees = new ScenarioTree[copies];
+            for (var i = 0; i < copies; i++)
+            {
+                robots[i] = new RobotSimulator(rule);
+                trees[i] = engine.CreateScenario(rule, robots[i]);
+                robots[i].Publish(trees[i]);
+            }
+
+            var samples = new List<double>(ticks);
+            var index = 0;
+            void Run(int count)
+            {
+                for (var end = index + count; index < end; index++)
+                {
+                    for (var i = 0; i < copies; i++)
+                    {
+                        robots[i].Step();
+                        if (index % DeliverySensors.Period == 0) robots[i].Publish(trees[i]);
+                    }
+
+                    var startedAt = Stopwatch.GetTimestamp();
+                    foreach (var tree in trees)
+                    {
+                        tree.Tick();
+                    }
+                    samples.Add(Measurement.ToNanoseconds(Stopwatch.GetTimestamp() - startedAt) / copies);
+                }
+            }
+
+            Run(warmUpTicks);
+            samples.Clear();
+            Run(ticks);
+            Write(group, 1, "score", robots[0].Score);
+            WriteDistribution(group, 1, samples);
+
+            samples.Clear();
+            Write(group, 1, "bytes", Measurement.MeasureAllocation(() => Run(allocationTicks)) / allocationTicks / copies);
+            foreach (var tree in trees)
+            {
+                tree.Destroy();
+            }
+        }
+
         // 配達ロボットを 1 体作る時間と確保量
         static void MeasureInstantiate()
         {
@@ -226,6 +284,7 @@ namespace Bench
             Write(group, size, "mean", samples.Average());
             Write(group, size, "p50", Measurement.Percentile(samples, 0.5));
             Write(group, size, "p99", Measurement.Percentile(samples, 0.99));
+            Write(group, size, "p99.9", Measurement.Percentile(samples, 0.999));
         }
 
         static void Tick(BenchTree tree, int count)

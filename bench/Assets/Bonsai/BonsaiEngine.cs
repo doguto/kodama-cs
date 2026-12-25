@@ -21,6 +21,8 @@ namespace Bench.Bonsai
             return root == null ? null : new BonsaiTree(CreateBlueprint(root));
         }
 
+        public override ScenarioTree CreateScenario(Rule rule, RobotSimulator robot) => new BonsaiScenarioTree(new RobotWorld(robot), rule);
+
         public override DeliveryTree CreateDelivery()
         {
             if (delivery == null) delivery = CreateBlueprint(CreateDeliveryRoot());

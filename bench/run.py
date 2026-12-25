@@ -16,9 +16,9 @@ BACKENDS = {"mono": "Mono2x", "il2cpp": "IL2CPP"}
 # プロセスごとのメモリの配置で 1 割ほど変わるので、起動し直して測り、中央値を取る
 PROCESSES = 3
 TABLES = {
-    "時間（ns）": lambda metric: metric not in ("bytes", "delivered"),
+    "時間（ns）": lambda metric: metric not in ("bytes", "delivered", "score"),
     "GC の確保（byte）": lambda metric: metric == "bytes",
-    "配達した数": lambda metric: metric == "delivered",
+    "配達した数・得点": lambda metric: metric in ("delivered", "score"),
 }
 FIELDS = ["backend", "engine", "group", "n", "metric", "value"]
 

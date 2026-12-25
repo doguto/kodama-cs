@@ -53,6 +53,8 @@ namespace Bench.FluidBehaviorTree
             return child;
         }
 
+        public override ScenarioTree CreateScenario(Rule rule, RobotSimulator robot) => new FluidScenarioTree(new RobotWorld(robot), rule);
+
         public override DeliveryTree CreateDelivery()
         {
             var world = new World();

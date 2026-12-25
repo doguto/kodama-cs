@@ -51,6 +51,8 @@ namespace Bench.NPBehave
 
         public override DeliveryTree CreateDelivery() => CreateDelivery(new Clock());
 
+        public override ScenarioTree CreateScenario(Rule rule, RobotSimulator robot) => new NPBehaveScenarioTree(new RobotWorld(robot), rule);
+
         // 個体どうしで 1 つの Clock を共有するのが標準の使い方
         public override Crowd CreateCrowd() => new SharedClockCrowd(this);
 

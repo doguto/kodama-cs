@@ -68,13 +68,13 @@ z
    <g id="matplotlib.axis_2">
     <g id="ytick_1">
      <g id="line2d_5">
-      <path d="M 60.48 186.072626 
-L 592.704 186.072626 
+      <path d="M 60.48 207.756963 
+L 592.704 207.756963 
 " clip-path="url(#pa33a437389)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_6"/>
      <g id="text_6">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #666666" x="56.98" y="189.491923" transform="rotate(-0 56.98 189.491923)">10 ns</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #666666" x="56.98" y="211.17626" transform="rotate(-0 56.98 211.17626)">10 ns</text>
      </g>
     </g>
    </g>
@@ -84,10 +84,10 @@ L 592.704 304.128
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="line2d_7">
-    <path d="M 86.833212 190.842194 
-L 267.037667 191.046154 
-L 357.139895 191.387564 
-L 431.197447 190.638893 
+    <path d="M 86.833212 189.959621 
+L 267.037667 190.055815 
+L 357.139895 190.152155 
+L 431.197447 190.200379 
 " clip-path="url(#pa33a437389)" style="fill: none; stroke: #257de0; stroke-width: 2; stroke-linecap: square"/>
     <defs>
      <path id="m3a35dbf5ab" d="M 0 3 
@@ -103,17 +103,17 @@ z
 " style="stroke: #257de0"/>
     </defs>
     <g clip-path="url(#pa33a437389)">
-     <use xlink:href="#m3a35dbf5ab" x="86.833212" y="190.842194" style="fill: #257de0; stroke: #257de0"/>
-     <use xlink:href="#m3a35dbf5ab" x="267.037667" y="191.046154" style="fill: #257de0; stroke: #257de0"/>
-     <use xlink:href="#m3a35dbf5ab" x="357.139895" y="191.387564" style="fill: #257de0; stroke: #257de0"/>
-     <use xlink:href="#m3a35dbf5ab" x="431.197447" y="190.638893" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="86.833212" y="189.959621" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="267.037667" y="190.055815" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="357.139895" y="190.152155" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="431.197447" y="190.200379" style="fill: #257de0; stroke: #257de0"/>
     </g>
    </g>
    <g id="line2d_8">
-    <path d="M 86.833212 188.969786 
-L 267.037667 189.233886 
-L 357.139895 189.233886 
-L 431.197447 188.772436 
+    <path d="M 86.833212 190.200379 
+L 267.037667 190.103966 
+L 357.139895 190.200379 
+L 431.197447 190.152155 
 " clip-path="url(#pa33a437389)" style="fill: none; stroke: #92bdf0; stroke-width: 2; stroke-linecap: square"/>
     <defs>
      <path id="me6737744bd" d="M 0 3 
@@ -129,17 +129,17 @@ z
 " style="stroke: #92bdf0"/>
     </defs>
     <g clip-path="url(#pa33a437389)">
-     <use xlink:href="#me6737744bd" x="86.833212" y="188.969786" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="267.037667" y="189.233886" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="357.139895" y="189.233886" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="431.197447" y="188.772436" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="86.833212" y="190.200379" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="267.037667" y="190.103966" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="357.139895" y="190.200379" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="431.197447" y="190.152155" style="fill: #92bdf0; stroke: #92bdf0"/>
     </g>
    </g>
    <g id="text_7">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="193.12233" transform="rotate(-0 445.700666 193.12233)">kodama  9.3 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="192.683817" transform="rotate(-0 445.700666 192.683817)">kodama  13 ns</text>
    </g>
    <g id="text_8">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="180.57705" transform="rotate(-0 445.700666 180.57705)">kodama, no optimization  9.6 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="180.138537" transform="rotate(-0 445.700666 180.138537)">kodama, no optimization  13 ns</text>
    </g>
   </g>
   <g id="text_9">

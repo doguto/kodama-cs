@@ -30,19 +30,6 @@ namespace Kodama.Tests
             Assert.That(KodamaBuilder.Build(asset, "A"), Is.SameAs(KodamaBuilder.Build(asset, "A")));
         }
 
-        // b.xml と c.xml は互いを呼ぶ
-        [Test]
-        public void CollectsReferencedAssets()
-        {
-            var a = CreateAsset("a.xml", "<Tree id='A'><SubTree id='B'/></Tree>");
-            var b = CreateAsset("b.xml", "<Tree id='B'><SubTree id='C'/></Tree><Tree id='D'><AlwaysFailure/></Tree>");
-            var c = CreateAsset("c.xml", "<Tree id='C'><SubTree id='D'/></Tree>");
-            a.References = new[] { b };
-            b.References = new[] { c };
-            c.References = new[] { b };
-            Assert.That(Run(KodamaBuilder.Build(a, "A")), Is.EqualTo(Status.Failure));
-        }
-
         [Test]
         public void BuildsFromSources()
         {
@@ -75,8 +62,8 @@ namespace Kodama.Tests
         public void ReportsAllMissingTreesAtOnce()
         {
             var a = CreateAsset("a.xml", "\n<Tree id='A'><Sequence><SubTree id='B'/><SubTree id='X'/></Sequence></Tree>\n<Tree id='Unused'><SubTree id='Y'/></Tree>");
-            var b = CreateAsset("b.xml", "\n<Tree id='B'><Fallback><SubTree id='X'/><SubTree id='Z'/></Fallback></Tree>");
-            a.References = new[] { b };
+            var b = "<Kodama>\n<Tree id='B'><Fallback><SubTree id='X'/><SubTree id='Z'/></Fallback></Tree></Kodama>";
+            a.CalledFiles = new[] { new KodamaTreeFile { Path = "b.xml", Text = b } };
 
             var lines = Assert.Throws<KodamaBuildException>(() => KodamaBuilder.Build(a, "A")).Message.Split('\n');
             Assert.That(lines, Has.Length.EqualTo(3));

@@ -31,6 +31,7 @@ namespace Kodama.Editor
                 asset.Templates.Clear();
             }
 
+            TreeFileIndex.Update();
             TreeFileChecker.CheckProject(checksAll ? null : changedPaths);
         }
 

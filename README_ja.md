@@ -12,6 +12,7 @@ Packages/com.doguto.kodama/   UPM パッケージ
   Editor/                     Kodama.Editor（Importer・ビルド前検査）
   UniTask/                    Kodama.UniTask（UniTask があるときだけコンパイル）
 Sandbox/                      テスト用の Unity プロジェクト（パッケージを file: で参照）
+bench/                        ベンチマーク（計測方法は bench/README_ja.md）
 src/Kodama.SourceGenerator/   Source Generator
 test/                         Source Generator のテスト
 tools/meta.py                 パッケージ内の .meta を作る・検査する

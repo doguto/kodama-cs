@@ -1,0 +1,6 @@
+{
+    "name": "Bench.Editor",
+    "rootNamespace": "Bench.Editor",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

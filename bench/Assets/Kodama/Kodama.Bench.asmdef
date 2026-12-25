@@ -1,0 +1,6 @@
+{
+    "name": "Kodama.Bench",
+    "rootNamespace": "Kodama.Bench",
+    "references": ["Bench", "Kodama"],
+    "autoReferenced": false
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<Kodama>
+  <Tree id="LiteralsInAnotherFile">
+    <Literals int32="1" int64="2" single="0.5" number="0.25" boolean="true" vector2="0,3" vector3="0,0,4" vector4="0,0,0,5"
+              quaternion="0,0,0,1" color="0,0,0,1" gait="Run" grid="0x6" result="{result}"/>
+  </Tree>
+</Kodama>

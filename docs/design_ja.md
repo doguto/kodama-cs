@@ -506,7 +506,7 @@ flowchart LR
 | `MakeGenericType` などで実行時に作るジェネリック型は AOT で用意されない | `Slot<T>` の生成はポートのスキーマ（`PortSchema.In<T>`）のジェネリックなメソッドに任せる. `<Variable>` の型は `long`・`double`・`bool`・`string` に固定 |
 | ジェネリックな virtual メソッドは遅い | 毎 tick の経路に置かない |
 | JIT がない（`Expression.Compile` はインタプリタ） | スクリプトは型の決まった式の木（`sealed` な派生クラス）にコンパイル. C++ と同じ方式 |
-| null チェック・境界チェックが生成される | 毎 tick の経路に `Il2CppSetOption` で無効化を指定 |
+| null チェック・境界チェックが生成される | `Strand` だけ `Il2CppSetOption` で無効化を指定. ほかのクラスにも付けて計測したが速くならず、ユーザーのノードの間違いが例外でなくクラッシュになるため |
 | `System.Xml` は重い | 使わない. XML パーサは C++ 版から移植 |
 
 tick 中はボックス化・クロージャ・構造体でない列挙子の `foreach`・LINQ・文字列結合を使わない. テストで `Assert.That(() => tree.Tick(), Is.Not.AllocatingGCMemory())`（Unity Test Framework の制約）を確認.

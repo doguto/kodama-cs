@@ -1,9 +1,13 @@
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine.Assertions;
 
 namespace Kodama
 {
     // 実行中のノードの stack. 先頭が根側で、末尾が次に tick される.
-    // メインに1本と、Parallel の子ごとに1本ある
+    // メインに1本と、Parallel の子ごとに1本ある.
+    // 添字は Generator が決めたものだけで、ノードの書き間違いは届かないため、IL2CPP の検査を外す
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     internal sealed class Strand
     {
         readonly Node[] nodes;

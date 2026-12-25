@@ -27,6 +27,28 @@ namespace Kodama.Editor
             }
         }
 
+        // moved をまとめて右へずらし、fixedNodes に重ならないようにする
+        public static void AvoidOverlap(IReadOnlyList<TreeLayoutNode> moved, IReadOnlyList<TreeLayoutNode> fixedNodes)
+        {
+            for (var isMoved = true; isMoved;)
+            {
+                isMoved = false;
+                foreach (var node in moved)
+                {
+                    foreach (var other in fixedNodes)
+                    {
+                        if (!new Rect(node.Position, node.Size).Overlaps(new Rect(other.Position, other.Size))) continue;
+                        var offset = other.Position.x + other.Size.x + HorizontalGap - node.Position.x;
+                        foreach (var item in moved)
+                        {
+                            item.Position += new Vector2(offset, 0);
+                        }
+                        isMoved = true;
+                    }
+                }
+            }
+        }
+
         static void MeasureHeights(TreeLayoutNode node, int depth, List<float> heights)
         {
             if (depth == heights.Count) heights.Add(0);

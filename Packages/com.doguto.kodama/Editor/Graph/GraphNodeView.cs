@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor.Experimental.GraphView;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Kodama.Editor
@@ -10,24 +11,33 @@ namespace Kodama.Editor
 
     internal sealed class GraphNodeView : Node
     {
-        readonly string caption;
+        readonly TreeGraphView graph;
         readonly List<PortField> fields = new List<PortField>();
+        readonly TextField caseField;
+        readonly string caption;
 
         // 編集すると、新しい文書の同じ要素に付け替わる
         public XmlTextElement Element { get; private set; }
 
-        public readonly Port Input;
+        public readonly PortView Input;
 
-        // 葉なら null
-        public readonly Port Output;
+        // 子を持てなければ null
+        public readonly PortView Output;
 
-        // caption は、親から見たこの子の役割（Switch の case など）. 無ければ空.
-        // onChanged は属性の名前と値で呼ぶ. 値が null なら属性を消す
-        public GraphNodeView(XmlTextElement element, string caption, Action<GraphNodeView, string, string> onChanged, Func<IEnumerable<string>> getKeys)
+        public readonly List<GraphNodeView> ChildNodes = new List<GraphNodeView>();
+
+        // レイアウトの前でも正しい、左上の位置
+        public Vector2 Position { get; private set; }
+
+        // 根のノードの置き場所を表す、上辺の中央
+        public Vector2 TopCenter => Position + new Vector2(layout.width / 2, 0);
+
+        public GraphNodeView(XmlTextElement element, TreeGraphView graph, IEdgeConnectorListener listener)
         {
-            this.caption = caption;
+            this.graph = graph;
             Element = element;
-            capabilities = Capabilities.Selectable | Capabilities.Ascendable;
+            capabilities = Capabilities.Selectable | Capabilities.Ascendable | Capabilities.Copiable;
+            if (!graph.IsReadOnly) capabilities |= Capabilities.Movable | Capabilities.Deletable;
 
             var kind = GraphNodeKinds.Get(element.Name);
             AddToClassList("kodama-node");
@@ -39,9 +49,20 @@ namespace Kodama.Editor
             titleButtonContainer.RemoveFromHierarchy();
             topContainer.RemoveFromHierarchy();
 
-            Input = CreatePort(Direction.Input);
+            Input = new PortView(Direction.Input, listener);
             mainContainer.Insert(0, Input);
-            if (caption != "")
+            caption = GetCaption(element);
+            if (IsCase(element))
+            {
+                caseField = new TextField { isDelayed = true };
+                caseField.AddToClassList("kodama-case");
+                caseField.SetValueWithoutNotify(caption);
+                caseField.RegisterValueChangedCallback(change => graph.Edit("Edit Case", edit => edit.SetCase(Element, change.newValue)));
+                PortField.IsolateKeys(caseField);
+                caseField.SetEnabled(!graph.IsReadOnly);
+                mainContainer.Insert(1, caseField);
+            }
+            else if (caption != "")
             {
                 var label = new Label(caption);
                 label.AddToClassList("kodama-caption");
@@ -50,20 +71,34 @@ namespace Kodama.Editor
 
             foreach (var port in GraphPorts.Get(element))
             {
-                var field = new PortField(port, element.GetAttribute(port.Name)?.Value, value => onChanged(this, port.Name, value), getKeys);
+                var field = new PortField(
+                    port,
+                    element.GetAttribute(port.Name)?.Value,
+                    value => graph.Edit($"Edit {port.Name}", edit => edit.SetAttribute(Element, port.Name, value)),
+                    graph.GetKeys);
+                field.SetEnabled(!graph.IsReadOnly);
                 fields.Add(field);
                 mainContainer.Add(field);
             }
+            if (kind == GraphNodeKind.SubTree && !graph.IsReadOnly)
+            {
+                var button = new Button { text = "+" };
+                button.AddToClassList("kodama-add-argument");
+                button.clicked += () => graph.OpenArguments(this, button.worldBound);
+                mainContainer.Add(button);
+            }
 
-            if (element.Children.Count == 0 && kind != GraphNodeKind.Control && kind != GraphNodeKind.Decorator) return;
-            Output = CreatePort(Direction.Output);
+            // 未登録のノードは、子を持てるかどうか分からない
+            if (element.Children.Count == 0 && (kind == GraphNodeKind.Action || kind == GraphNodeKind.SubTree)) return;
+            Output = new PortView(Direction.Output, listener);
             mainContainer.Add(Output);
         }
 
         // 入力中の欄を残すため、同じ形の要素なら作り直さずに付け替える. 形が違えば false
-        public bool TryUpdate(XmlTextElement element, string newCaption)
+        public bool TryUpdate(XmlTextElement element)
         {
-            if (element.Name != Element.Name || newCaption != caption || GetTitle(element) != title) return false;
+            if (element.Name != Element.Name || GetTitle(element) != title) return false;
+            if (IsCase(element) != (caseField != null) || (caseField == null && GetCaption(element) != caption)) return false;
             var ports = GraphPorts.Get(element);
             if (ports.Count != fields.Count) return false;
             for (var i = 0; i < ports.Count; i++)
@@ -72,6 +107,7 @@ namespace Kodama.Editor
             }
 
             Element = element;
+            caseField?.SetValueWithoutNotify(GetCaption(element));
             foreach (var field in fields)
             {
                 field.SetText(element.GetAttribute(field.Port.Name)?.Value);
@@ -79,37 +115,46 @@ namespace Kodama.Editor
             return true;
         }
 
-        public void SetReadOnly()
+        // 自動配置で置く
+        public void Place(Vector2 position)
         {
-            foreach (var field in fields)
+            Position = position;
+            base.SetPosition(new Rect(position, layout.size));
+        }
+
+        // ドラッグ中に GraphView が呼ぶ. 部分木も一緒に動かす
+        public override void SetPosition(Rect rect)
+        {
+            var offset = rect.position - Position;
+            Place(rect.position);
+            foreach (var child in ChildNodes)
             {
-                field.SetEnabled(false);
+                if (!child.selected) child.SetPosition(new Rect(child.Position + offset, child.layout.size));
             }
+        }
+
+        public override void BuildContextualMenu(ContextualMenuPopulateEvent menu)
+        {
+            if (!graph.IsReadOnly) menu.menu.AppendAction("Set as Root", _ => graph.SetRoot(this));
         }
 
         static string GetTitle(XmlTextElement element) => (element.Name == "SubTree" ? element.GetAttribute("id")?.Value : null) ?? element.Name;
 
-        // parent から見た index 番目の子の役割. 無ければ空
-        public static string GetCaption(XmlTextElement parent, int index)
+        static bool IsCase(XmlTextElement element)
+            => element.Parent != null && SwitchAnalyzer.IsSwitch(element.Parent.Name) && element.Parent.GetAttribute(GetCaseName(element)) != null;
+
+        static string GetCaseName(XmlTextElement element) => "case_" + (element.Parent.Children.IndexOf(element) + 1);
+
+        // 親から見た役割（Switch の case など）. 無ければ空
+        static string GetCaption(XmlTextElement element)
         {
+            var parent = element.Parent;
+            if (parent == null) return "";
+            var index = parent.Children.IndexOf(element);
             if (parent.Name == "IfElse") return index == 0 ? "then" : index == 1 ? "else" : "";
             if (!SwitchAnalyzer.IsSwitch(parent.Name)) return "";
-
-            var value = parent.GetAttribute("case_" + (index + 1));
-            if (value != null) return value.Value;
+            if (IsCase(element)) return parent.GetAttribute(GetCaseName(element)).Value;
             return index == parent.Children.Count - 1 ? "default" : "";
-        }
-
-        Port CreatePort(Direction direction)
-        {
-            var port = InstantiatePort(Orientation.Vertical, direction, direction == Direction.Input ? Port.Capacity.Single : Port.Capacity.Multi, typeof(Node));
-            port.portName = "";
-            port.pickingMode = PickingMode.Ignore;
-            foreach (var part in port.Query().ToList())
-            {
-                part.pickingMode = PickingMode.Ignore;
-            }
-            return port;
         }
     }
 }

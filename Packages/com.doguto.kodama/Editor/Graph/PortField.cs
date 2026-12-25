@@ -82,10 +82,28 @@ namespace Kodama.Editor
 
             this.AddManipulator(new ContextualMenuManipulator(menu =>
             {
-                if (!Port.IsRequired && Text != null) menu.menu.AppendAction($"Reset {Port.Name} to Default", _ => Commit(""));
+                if (!Port.IsRequired && Text != null) menu.menu.AppendAction($"Clear {Port.Name}", _ => Commit(""));
             }));
 
+            IsolateKeys(this);
+
             Show(text);
+        }
+
+        // 打ち込んだ文字や Ctrl+C を、グラフの操作にしない. Ctrl+S などのショートカットは通す
+        public static void IsolateKeys(VisualElement field)
+        {
+            field.RegisterCallback<KeyDownEvent>(key =>
+            {
+                if (!key.actionKey) key.StopPropagation();
+            });
+            field.RegisterCallback<ValidateCommandEvent>(StopEditCommand);
+            field.RegisterCallback<ExecuteCommandEvent>(StopEditCommand);
+        }
+
+        static void StopEditCommand<T>(CommandEventBase<T> command) where T : CommandEventBase<T>, new()
+        {
+            if (command.commandName != "UndoRedoPerformed") command.StopPropagation();
         }
 
         // 打ち込んでいる途中の欄を消さないよう、XML の値が変わったときだけ欄を書き換える

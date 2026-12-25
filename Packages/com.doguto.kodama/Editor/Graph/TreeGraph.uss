@@ -106,13 +106,13 @@ GridBackground {
     border-color: rgb(220, 70, 70);
 }
 
-.kodama-node Port {
+.kodama-node .port {
     justify-content: center;
     height: 16px;
     padding: 0;
 }
 
-.kodama-node Port > #type {
+.kodama-node .port > #type {
     display: none;
 }
 
@@ -121,4 +121,67 @@ GridBackground {
     -unity-text-align: middle-center;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.kodama-case {
+    margin: 0 8px 3px;
+}
+
+.kodama-case #unity-text-input {
+    -unity-text-align: middle-center;
+}
+
+.kodama-add-argument {
+    margin: 2px 6px 4px;
+}
+
+.kodama-panel {
+    min-width: 120px;
+    background-color: var(--unity-colors-window-background);
+}
+
+.kodama-panel ToolbarSearchField {
+    width: auto;
+    flex-shrink: 1;
+    margin: 4px;
+}
+
+.kodama-panel-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px;
+    -unity-font-style: bold;
+}
+
+.kodama-palette-item {
+    padding: 2px 6px;
+    margin: 1px 4px 1px 0;
+    border-left-width: 3px;
+    background-color: rgba(128, 128, 128, 0.1);
+}
+
+.kodama-palette-item:hover {
+    background-color: rgba(128, 128, 128, 0.3);
+}
+
+.kodama-palette-item.kodama-control { border-left-color: rgb(52, 98, 158); }
+.kodama-palette-item.kodama-decorator { border-left-color: rgb(112, 82, 148); }
+.kodama-palette-item.kodama-action { border-left-color: rgb(54, 122, 80); }
+.kodama-palette-item.kodama-subtree { border-left-color: rgb(160, 104, 36); }
+
+.kodama-variable {
+    margin: 0 4px 6px;
+    padding: 2px 0;
+    background-color: rgba(128, 128, 128, 0.1);
+}
+
+.kodama-variable Button {
+    width: 18px;
+    margin: 0 0 0 4px;
+    padding: 0;
+}
+
+.kodama-variable .kodama-port-name {
+    width: 64px;
 }

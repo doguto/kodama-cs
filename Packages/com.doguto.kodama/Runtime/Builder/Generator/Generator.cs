@@ -262,7 +262,7 @@ namespace Kodama
         {
             var ports = Array.ConvertAll(call.Arguments, argument => new IrPort(argument.Port, argument.IsKey, argument.Text));
             var createComponent = GetComponentFactory(call.Name, ports);
-            return context => new ScriptFunctionCall((ScriptFunction)createComponent(context));
+            return context => (ScriptFunction)createComponent(context);
         }
 
         // 登録したノードか ScriptFunction を作り、ポートと [KodamaInject] を結ぶ関数

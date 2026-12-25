@@ -96,7 +96,7 @@ namespace Kodama.Tests
                     function.Bind(new[] { index < 0 ? new Slot<long> { Value = literal } : context.Slots[index] }, context.InjectTable);
                     function.context = context.Context;
                     Functions.Add(function);
-                    return new ScriptFunctionCall(function);
+                    return function;
                 };
             }
 

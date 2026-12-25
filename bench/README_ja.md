@@ -1,5 +1,7 @@
 # ベンチマーク
 
+[English](README.md) | 日本語
+
 kodama-cs と他の Unity 用 BT ライブラリの比較ベンチマーク
 
 同じ動作のツリーを各ライブラリで実行し、1 tick あたりの時間を Unity の Player で比較. 葉の処理は最小限とし、ライブラリ自体のコストを計測. ケースは [C++ 版](https://github.com/doguto/kodama/tree/main/bench)と同じもの. 数値は [`results/summary.md`](results/summary.md)、元のデータは [`results/results.csv`](results/results.csv).

@@ -30,6 +30,8 @@ namespace Bench.UnityBehavior
             return new UnityBehaviorTree(graph);
         }
 
+        public override ScenarioTree CreateScenario(Rule rule, RobotSimulator robot) => new UnityBehaviorScenarioTree(new RobotWorld(robot), rule);
+
         public override DeliveryTree CreateDelivery()
         {
             if (delivery == null) delivery = CreateDeliveryGraph();

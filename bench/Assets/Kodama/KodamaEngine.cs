@@ -8,6 +8,7 @@ namespace Kodama.Bench
     sealed class KodamaEngine : Engine
     {
         readonly bool isOptimized;
+        readonly Dictionary<Rule, TreeTemplate> scenarios = new Dictionary<Rule, TreeTemplate>();
         TreeTemplate delivery;
 
         KodamaEngine(bool isOptimized) => this.isOptimized = isOptimized;
@@ -29,6 +30,18 @@ namespace Kodama.Bench
             delivery ??= Build(Resources.Load<KodamaTreeAsset>("Delivery.kodama").Text, "Delivery");
             var blackboard = new Blackboard();
             return new KodamaDeliveryTree(delivery.Instantiate(blackboard, new InjectTable()), blackboard);
+        }
+
+        public override ScenarioTree CreateScenario(Rule rule, RobotSimulator robot)
+        {
+            var name = rule.ToString();
+            if (!scenarios.TryGetValue(rule, out var template))
+            {
+                template = Build(Resources.Load<KodamaTreeAsset>(name + ".kodama").Text, name);
+                scenarios.Add(rule, template);
+            }
+            var blackboard = new Blackboard();
+            return new KodamaScenarioTree(template.Instantiate(blackboard, new InjectTable().Add(robot)), blackboard);
         }
 
         TreeTemplate Build(string xml, string treeId)
@@ -67,6 +80,27 @@ namespace Kodama.Bench
         readonly Tree tree;
 
         public KodamaTree(Tree tree) => this.tree = tree;
+
+        public override void Tick()
+        {
+            if (tree.Tick() != Status.Running) tree.Reset();
+        }
+    }
+
+    sealed class KodamaScenarioTree : ScenarioTree
+    {
+        readonly Tree tree;
+        readonly Blackboard blackboard;
+
+        public KodamaScenarioTree(Tree tree, Blackboard blackboard)
+        {
+            this.tree = tree;
+            this.blackboard = blackboard;
+        }
+
+        public override void Set(string key, bool value) => blackboard.Set(key, value);
+        public override void Set(string key, int value) => blackboard.Set(key, value);
+        public override void Set(string key, string value) => blackboard.Set(key, value);
 
         public override void Tick()
         {

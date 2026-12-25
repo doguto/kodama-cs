@@ -31,6 +31,8 @@ namespace Bench
 
         public abstract DeliveryTree CreateDelivery();
 
+        public abstract ScenarioTree CreateScenario(Rule rule, RobotSimulator robot);
+
         public virtual Crowd CreateCrowd() => new Crowd(this);
     }
 
@@ -53,6 +55,26 @@ namespace Bench
         public abstract int Delivered { get; }
 
         public abstract void SetSensors(int battery, int itemVisible);
+    }
+
+    // ロボコンのシナリオ. 動きは Kodama/Resources/ の同じ名前の XML を参照
+    public abstract class ScenarioTree : BenchTree, ISensorReceiver
+    {
+        public abstract void Set(string key, bool value);
+        public abstract void Set(string key, int value);
+        public abstract void Set(string key, string value);
+    }
+
+    // センサの値を RobotWorld に置くもの
+    public abstract class RobotWorldTree : ScenarioTree
+    {
+        protected readonly RobotWorld world;
+
+        protected RobotWorldTree(RobotWorld world) => this.world = world;
+
+        public override void Set(string key, bool value) => world.Set(key, value);
+        public override void Set(string key, int value) => world.Set(key, value);
+        public override void Set(string key, string value) => world.Set(key, value);
     }
 
     // 同じツリーを持つ多数の個体. 個体どうしで共有するものがあるライブラリは override する

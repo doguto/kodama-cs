@@ -20,6 +20,8 @@ namespace Bench.ActiveLogic
 
         public override BenchTree Create(Case benchCase, int size) => benchCase == Case.SubTree ? null : new ActiveLogicTree(benchCase, size);
 
+        public override ScenarioTree CreateScenario(Rule rule, RobotSimulator robot) => new ActiveLogicScenarioTree(new RobotWorld(robot), rule);
+
         public override DeliveryTree CreateDelivery()
         {
             var world = new World();

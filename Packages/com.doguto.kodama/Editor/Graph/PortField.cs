@@ -20,6 +20,10 @@ namespace Kodama.Editor
         readonly Button modeButton;
         bool isKeyMode;
 
+        // 値だけを見て分かる誤りと、ツリー全体を調べて分かった誤り. 無ければ null
+        string valueError;
+        string treeError;
+
         // XML に書いてある値. 無ければ null
         public string Text { get; private set; }
 
@@ -130,7 +134,19 @@ namespace Kodama.Editor
             }
             ShowMode();
 
-            var error = text == null ? (Port.IsRequired ? $"'{Port.Name}' is required" : null) : Port.GetError(text);
+            valueError = text == null ? (Port.IsRequired ? $"'{Port.Name}' is required" : null) : Port.GetError(text);
+            ShowError();
+        }
+
+        public void SetTreeError(string error)
+        {
+            treeError = error;
+            ShowError();
+        }
+
+        void ShowError()
+        {
+            var error = valueError ?? treeError;
             EnableInClassList("kodama-invalid", error != null);
             tooltip = error ?? "";
         }

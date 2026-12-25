@@ -49,6 +49,22 @@ namespace Kodama.Tests
             Assert.That(Get(node)[0].GetError(text) == null, Is.EqualTo(isValid));
         }
 
+        [TestCase("<Sequence/>", false)]
+        [TestCase("<Sequence><A/></Sequence>", true)]
+        [TestCase("<Inverter/>", false)]
+        [TestCase("<Inverter><A/></Inverter>", true)]
+        [TestCase("<Inverter><A/><A/></Inverter>", false)]
+        [TestCase("<IfElse if='x'><A/></IfElse>", false)]
+        [TestCase("<Switch1 variable='{x}' case_1='a'><A/></Switch1>", false)]
+        [TestCase("<Switch1 variable='{x}' case_1='a'><A/><A/></Switch1>", true)]
+        [TestCase("<Sleep><A/></Sleep>", false)]
+        [TestCase("<Sleep/>", true)]
+        [TestCase("<NotRegistered/>", false)]
+        public void FindsErrorsOfANode(string node, bool isValid)
+        {
+            Assert.That(GraphNodeErrors.Get(Parse(node).Children[0]) == null, Is.EqualTo(isValid));
+        }
+
         [Test]
         public void CollectsKeysOfTheTree()
         {

@@ -15,6 +15,7 @@ namespace Kodama.Editor
         readonly List<PortField> fields = new List<PortField>();
         readonly TextField caseField;
         readonly string caption;
+        string treeError;
 
         // 編集すると、新しい文書の同じ要素に付け替わる
         public XmlTextElement Element { get; private set; }
@@ -44,8 +45,7 @@ namespace Kodama.Editor
             AddToClassList("kodama-" + kind.ToString().ToLowerInvariant());
 
             title = GetTitle(element);
-            tooltip = element.Name;
-
+            ShowError();
             titleButtonContainer.RemoveFromHierarchy();
             topContainer.RemoveFromHierarchy();
 
@@ -94,6 +94,25 @@ namespace Kodama.Editor
             mainContainer.Add(Output);
         }
 
+        // ツリー全体を調べて分かった誤り. attribute が null か、欄のない属性なら、ノードに出す. message が null なら消す
+        public void SetTreeError(string attribute, string message)
+        {
+            var target = fields.Find(field => field.Port.Name == attribute);
+            foreach (var field in fields)
+            {
+                field.SetTreeError(field == target ? message : null);
+            }
+            treeError = target == null ? message : null;
+            ShowError();
+        }
+
+        void ShowError()
+        {
+            var error = GraphNodeErrors.Get(Element) ?? treeError;
+            EnableInClassList("kodama-error", error != null);
+            tooltip = error ?? Element.Name;
+        }
+
         // 入力中の欄を残すため、同じ形の要素なら作り直さずに付け替える. 形が違えば false
         public bool TryUpdate(XmlTextElement element)
         {
@@ -107,6 +126,7 @@ namespace Kodama.Editor
             }
 
             Element = element;
+            ShowError();
             caseField?.SetValueWithoutNotify(GetCaption(element));
             foreach (var field in fields)
             {

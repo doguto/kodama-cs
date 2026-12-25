@@ -29,6 +29,25 @@ namespace Kodama.Editor
             return new XmlTextDocument(text, XmlRangeReader.Read(text));
         }
 
+        // location を含む、いちばん内側の要素と属性. 属性の外なら attribute は null
+        public XmlTextElement Find(Location location, out XmlTextAttribute attribute)
+        {
+            var position = 0;
+            for (var line = 1; line < location.Line && position >= 0; line++)
+            {
+                position = Text.IndexOf('\n', position) + 1;
+            }
+            position += location.Column - 1;
+
+            var element = Root;
+            for (var child = element; child != null; child = element.Children.Find(item => item.Start <= position && position < item.End))
+            {
+                element = child;
+            }
+            attribute = element.Attributes.Find(item => item.Start <= position && position < item.End);
+            return element;
+        }
+
         // 無ければ最後の属性の次に足す
         public XmlTextDocument SetAttribute(XmlTextElement element, string name, string value)
         {

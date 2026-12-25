@@ -32,7 +32,7 @@ namespace Kodama
             {
                 if (KeyNotation.IsRootKey(pair.Key)) AnalyzerContext.AddKey(keys, KeyNotation.StripRootMark(pair.Key), pair.Value);
             }
-            var root = new NodeRemapper(key => "{" + KeyNotation.StripRootMark(key) + "}", tree.Signature, "").Remap(tree.Root);
+            var root = new NodeRemapper(key => "{" + KeyNotation.StripRootMark(key) + "}", tree.Signature, "", null).Remap(tree.Root);
             return new IrTree(root, tree.Variables, tree.Signature, keys);
         }
 

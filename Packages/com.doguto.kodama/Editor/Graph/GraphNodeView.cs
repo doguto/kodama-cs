@@ -155,7 +155,18 @@ namespace Kodama.Editor
 
         public override void BuildContextualMenu(ContextualMenuPopulateEvent menu)
         {
+            menu.menu.AppendAction("Open in Text Editor", _ => graph.OpenText(this));
             if (!graph.IsReadOnly) menu.menu.AppendAction("Set as Root", _ => graph.SetRoot(this));
+        }
+
+        // Play 中の状態. nodes が null なら、実行中のツリーと関係なく見せる. 空なら、最適化で消えている
+        public void ShowStatus(IReadOnlyList<RunningNode> nodes)
+        {
+            var status = nodes == null ? Status.Idle : RunningNode.GetStatus(nodes);
+            EnableInClassList("kodama-removed", nodes?.Count == 0);
+            EnableInClassList("kodama-running", status == Status.Running);
+            EnableInClassList("kodama-success", status == Status.Success);
+            EnableInClassList("kodama-failure", status == Status.Failure);
         }
 
         static string GetTitle(XmlTextElement element) => (element.Name == "SubTree" ? element.GetAttribute("id")?.Value : null) ?? element.Name;

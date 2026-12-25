@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 
 namespace Kodama.Editor
 {
-    // 定義ファイルをノードグラフで編集する
+    // 定義ファイルをノードグラフで編集する. Play 中は、選んだ個体の状態も見せる
     internal sealed class KodamaGraphWindow : EditorWindow
     {
         const int ReloadMilliseconds = 500;
@@ -18,6 +18,7 @@ namespace Kodama.Editor
 
         // 打ち込みのたびに全部を調べないよう、止まってから調べる
         const int CheckMilliseconds = 200;
+        const int RunningMilliseconds = 50;
         const string AssetMenu = "Assets/Open in Kodama Graph";
 
         [Serializable]
@@ -25,6 +26,9 @@ namespace Kodama.Editor
         {
             public KodamaTreeAsset Asset;
             public string TreeId;
+
+            // Play 中に見せる、SubTree の呼び出しの列. RunningTree.GetCall の形
+            public string Call;
         }
 
         // 開いているツリー. コンパイルをまたいで残す
@@ -38,6 +42,12 @@ namespace Kodama.Editor
 
         ToolbarButton backButton;
         ToolbarButton saveButton;
+        RunningTreePicker runningPicker;
+        ToolbarButton callButton;
+
+        // 見せているツリーの、前順のノードの状態. 実行中のツリーに無ければ null
+        List<IReadOnlyList<RunningNode>> runningNodes;
+        List<string> runningCalls = new List<string>();
         ObjectField assetField;
         ScrollView tabs;
         HelpBox error;
@@ -104,6 +114,11 @@ namespace Kodama.Editor
             toolbar.Add(backButton);
             toolbar.Add(assetField);
             toolbar.Add(saveButton);
+            runningPicker = new RunningTreePicker();
+            runningPicker.Changed += OpenRunningTree;
+            callButton = new ToolbarButton(OpenCalls);
+            toolbar.Add(runningPicker);
+            toolbar.Add(callButton);
             toolbar.Add(tabs);
             rootVisualElement.Add(toolbar);
 
@@ -113,6 +128,7 @@ namespace Kodama.Editor
             graph = new TreeGraphView();
             graph.style.flexGrow = 1;
             graph.SubTreeOpened += OpenSubTree;
+            graph.TextOpened += OpenText;
             graph.Edited += Edit;
             graph.GetTemplates = GetTemplates;
             graph.GetTreeKeys = GetTreeKeys;
@@ -138,14 +154,15 @@ namespace Kodama.Editor
 
             Load(true);
             rootVisualElement.schedule.Execute(ReloadIfChanged).Every(ReloadMilliseconds);
+            rootVisualElement.schedule.Execute(RefreshRunning).Every(RunningMilliseconds);
         }
 
         // treeId が null なら最初のツリー. 今の場所は戻る先に残す
-        void MoveTo(KodamaTreeAsset asset, string treeId)
+        void MoveTo(KodamaTreeAsset asset, string treeId, string call = "")
         {
-            if (asset == current.Asset && (treeId == null || treeId == current.TreeId)) return;
+            if (asset == current.Asset && (treeId == null || treeId == current.TreeId) && call == current.Call) return;
             if (current.Asset != null) history.Add(current);
-            current = new Place { Asset = asset, TreeId = treeId };
+            current = new Place { Asset = asset, TreeId = treeId, Call = call };
             Load(true);
         }
 
@@ -163,17 +180,71 @@ namespace Kodama.Editor
             Load(true);
         }
 
-        void OpenSubTree(string id)
+        void OpenSubTree(string id, int index)
         {
+            var call = runningNodes == null || index < 0 ? "" : runningPicker.Current.GetCallInto(AssetDatabase.GetAssetPath(current.Asset), FindTree(current.TreeId), index, current.Call);
             if (FindTree(id) != null)
             {
-                MoveTo(current.Asset, id);
+                MoveTo(current.Asset, id, call);
                 return;
             }
 
             var path = TreeFileIndex.FindPath(id);
-            if (path != null) MoveTo(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), id);
+            if (path != null) MoveTo(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), id, call);
         }
+
+        void OpenText(int position)
+        {
+            var location = document.GetLocation(position, null);
+            AssetDatabase.OpenAsset(current.Asset, location.Line, location.Column);
+        }
+
+        // 選んだ個体の入口のツリーを開く
+        void OpenRunningTree()
+        {
+            var running = runningPicker.Current;
+            var asset = running?.EntryPath == null ? null : AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(running.EntryPath);
+            if (asset != null) MoveTo(asset, running.EntryTreeId);
+            MatchRunning();
+        }
+
+        void RefreshRunning()
+        {
+            runningPicker.Refresh();
+            graph.ShowStatuses(runningNodes);
+        }
+
+        // 見せているツリーを、実行中のツリーに対応させる
+        void MatchRunning()
+        {
+            var tree = FindTree(current.TreeId);
+            var running = tree == null ? null : runningPicker.Current;
+            var path = AssetDatabase.GetAssetPath(current.Asset);
+            runningCalls = running == null ? new List<string>() : running.GetCalls(path, current.TreeId);
+
+            // SubTree からではなく直接開いたときは、最初の呼び出しにする
+            if (runningCalls.Count != 0 && !runningCalls.Contains(current.Call ?? "")) current.Call = runningCalls[0];
+            runningNodes = runningCalls.Count == 0 ? null : running.Match(path, tree, current.Call ?? "");
+            callButton.style.display = runningCalls.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            callButton.text = GetCallName(current.Call);
+        }
+
+        void OpenCalls()
+        {
+            var menu = new GenericMenu();
+            foreach (var call in runningCalls)
+            {
+                menu.AddItem(new GUIContent(GetCallName(call)), call == current.Call, () =>
+                {
+                    current.Call = call;
+                    MatchRunning();
+                });
+            }
+            menu.DropDown(callButton.worldBound);
+        }
+
+        // 外側の呼び出しから "File.kodama.xml:行:列 > ..." と並べる. '/' は GenericMenu の区切りなので、フォルダーは出さない
+        static string GetCallName(string call) => string.Join(" > ", (call ?? "").Split('\n').Reverse().Select(location => location.Substring(location.LastIndexOf('/') + 1)));
 
         void Edit(string name, Action<GraphEdit> action)
         {
@@ -328,6 +399,7 @@ namespace Kodama.Editor
             variables.Show(tree, graph.IsReadOnly);
             if (frames) palette.Show(GetTemplates());
 
+            MatchRunning();
             ShowProblem(null);
             check.ExecuteLater(CheckMilliseconds);
         }

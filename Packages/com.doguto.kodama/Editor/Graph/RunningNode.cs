@@ -2,16 +2,16 @@ using System.Collections.Generic;
 
 namespace Kodama.Editor
 {
-    // ウィンドウの 1 行. 実行時のノードの記録を、いま見せる状態に直す
-    internal sealed class TreeViewItem
+    // 実行時のノード 1 つ. 記録を、いま見せる状態に直す
+    internal sealed class RunningNode
     {
         public readonly Node Node;
-        public readonly List<TreeViewItem> Children = new List<TreeViewItem>();
+        public readonly List<RunningNode> Children = new List<RunningNode>();
 
         // Idle は、まだ入っていないか、途中で止められたもの
         public Status Status { get; private set; }
 
-        TreeViewItem(Node node, Node[] nodes)
+        RunningNode(Node node, Node[] nodes)
         {
             Node = node;
             switch (node)
@@ -25,24 +25,39 @@ namespace Kodama.Editor
                 case ControlNode control:
                     foreach (var child in control.Children)
                     {
-                        Children.Add(new TreeViewItem(nodes[child], nodes));
+                        Children.Add(new RunningNode(nodes[child], nodes));
                     }
                     break;
                 case DecoratorNode decorator:
-                    Children.Add(new TreeViewItem(nodes[decorator.Child], nodes));
+                    Children.Add(new RunningNode(nodes[decorator.Child], nodes));
                     break;
             }
         }
 
-        public static TreeViewItem Create(Tree tree) => new TreeViewItem(tree.Nodes[0], tree.Nodes);
+        public static RunningNode Create(Tree tree) => new RunningNode(tree.Nodes[0], tree.Nodes);
 
         public void Refresh() => Refresh(0);
+
+        // いくつかのノードで 1 つを表すときの状態. 動いているものがあれば Running、無ければ最後に入ったものの結果
+        public static Status GetStatus(IReadOnlyList<RunningNode> nodes)
+        {
+            var status = Status.Idle;
+            var order = 0L;
+            foreach (var node in nodes)
+            {
+                if (node.Status == Status.Running) return Status.Running;
+                if (node.Status == Status.Idle || node.Node.EnteredOrder < order) continue;
+                status = node.Status;
+                order = node.Node.EnteredOrder;
+            }
+            return status;
+        }
 
         void AddChildren(Node[] children, Node[] nodes)
         {
             foreach (var child in children)
             {
-                Children.Add(new TreeViewItem(child, nodes));
+                Children.Add(new RunningNode(child, nodes));
             }
         }
 

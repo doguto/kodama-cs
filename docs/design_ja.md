@@ -496,7 +496,7 @@ flowchart LR
   - メニューの `Tools > Kodama > Export XML Schema` で、プロジェクト直下に `kodama.xsd` を書き出す. ファイルがあれば、C# を変えるたびに自動で更新する
   - 定義ファイルからは `<Kodama xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../kodama.xsd">` で参照する（場所は定義ファイルからの相対パス）. C++ 版はこの 2 つの属性をエラーにするので、C++ と共有するファイルには書かず、エディターの設定で対応付ける
   - 正しい定義ファイルを誤りにしないことを優先し、スキーマで表せない規則は緩くする. 数の書式・式・`SubTree` の引数・別名の属性の書き忘れは、保存時の検査で見つける
-- 実行中のツリーの表示（[グラフのウィンドウ](#play-中の表示)に統合する予定）: 選んだ個体のツリーを表示し、Running・Success・Failure を色で示す読み取り専用のウィンドウ（`Tools/Kodama/Tree Window`）. 対象は Hierarchy で選んだ GameObject の `KodamaRunner`・`KodamaTickGroup` のツリー. 行のダブルクリックで XML の位置を開く. 最適化で変わったノードと XML の位置の対応が必要なため、各実行時ノードに元の位置を保持させる（Editor・Development Build のみ）
+- 実行中のツリーの表示: [グラフのウィンドウ](#play-中の表示)で、選んだ個体の Running・Success・Failure を色で示す. 対象は Hierarchy で選んだ GameObject の `KodamaRunner`・`KodamaTickGroup` のツリー. 右クリックの `Open in Text Editor` で XML の位置を開く. 最適化で変わったノードと XML の位置の対応が必要なため、各実行時ノードに元の位置を保持させる（Editor・Development Build のみ）
   - 表示するのは最適化後のツリー. 各ノードは最後の結果と、入った順の番号を記録する. 親より前に入った子は、親の前回の実行のものなので Idle として見せる
 
 ### ツリーの編集
@@ -562,8 +562,9 @@ flowchart LR
 - 選んだ個体のツリーの Running・Success・Failure を、同じグラフに色で出す. Play 中も編集できるが、実行中のツリーは変わらない
 - 実行時のツリーは SubTree を展開したものなので、同じツリーを何度も呼ぶと、同じ位置のノードがいくつもできる. どの `SubTree` から開いたかを覚え、その呼び出しの状態を出す. 直接開いたときは、呼び出しを選ぶ
 - そのため、実行時のノードに、元の位置に加えて `SubTree` の呼び出しの列を持たせる（Editor・Development Build のみ）
-- 最適化で消えたノードには状態がないので、色を付けずに薄く出す
-- 実行中のツリーを見るウィンドウはこれだけにし、`Tree Window` は消す. 個体の選び方（Hierarchy で選んだ GameObject の `KodamaRunner`・`KodamaTickGroup`）は引き継ぐ
+- 最適化で消えたノードには状態がないので、色を付けずに薄く出す. `SubTree` も展開されて消えるが、呼び先のいちばん上のノードの状態を出す
+- ツリーを作ったあとに属性を編集しても、ノードの並びが同じなら色を出す. 並びを変えると対応が分からなくなるので、出さない
+- 定義ファイルのアセットではなく、文字列から作ったツリー（`KodamaSource`）は、開くファイルがないので見られない
 
 ## IL2CPP と GC
 

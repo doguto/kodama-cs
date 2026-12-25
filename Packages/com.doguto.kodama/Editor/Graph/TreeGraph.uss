@@ -201,3 +201,22 @@ GridBackground {
     color: rgb(255, 255, 255);
     background-color: rgb(140, 45, 45);
 }
+
+.kodama-removed {
+    opacity: 0.4;
+}
+
+.kodama-running > #node-border {
+    border-color: rgb(255, 210, 60);
+    border-width: 1px;
+}
+
+.kodama-success > #node-border {
+    border-color: rgb(76, 191, 89);
+    border-width: 1px;
+}
+
+.kodama-failure > #node-border {
+    border-color: rgb(230, 76, 76);
+    border-width: 1px;
+}

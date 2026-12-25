@@ -238,7 +238,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
 ### Editor
 
-- `Tools > Kodama > Tree Window`: Play 中に、選んだ GameObject のツリーの状態を色で表示
+- `Tools > Kodama > Graph Editor`: `.kodama.xml` をノードグラフで編集. Play 中は、選んだ GameObject のツリーの状態を色で表示
 - `Tools > Kodama > Export XML Schema`: 外部エディタで補完と検査を効かせる `kodama.xsd` を書き出す
 
 ## ベンチマーク

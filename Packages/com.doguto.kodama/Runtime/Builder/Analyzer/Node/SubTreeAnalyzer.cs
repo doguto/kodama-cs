@@ -86,7 +86,7 @@ namespace Kodama
                 var name = prefix + variable.Name;
                 if (Resolve(variable.Name) == "{" + name + "}") context.InlinedVariables.Add(new IrVariable(name, variable.Type, variable.InitialValue, variable.Location));
             }
-            return new NodeRemapper(Resolve, signature, id + "/").Remap(callee.Root);
+            return new NodeRemapper(Resolve, signature, id + "/", element.Location).Remap(callee.Root);
         }
     }
 }

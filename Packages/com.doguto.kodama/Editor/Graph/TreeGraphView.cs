@@ -21,13 +21,17 @@ namespace Kodama.Editor
 
         // ツリーの根と、その後ろに fragments の根が同じ並びで続く
         readonly List<GraphNodeView> roots = new List<GraphNodeView>();
+        // 前順
         readonly List<GraphNodeView> allNodes = new List<GraphNodeView>();
         bool framesAfterArrange;
         bool isArrangeScheduled;
         Vector2 mousePosition;
 
-        // SubTree のダブルクリック. 引数は呼び先の id
-        public event Action<string> SubTreeOpened;
+        // SubTree のダブルクリック. 引数は呼び先の id と、ツリーの中で前から何番目のノードか. つながっていなければ -1
+        public event Action<string, int> SubTreeOpened;
+
+        // 引数は、定義ファイルのテキスト上の位置
+        public event Action<int> TextOpened;
 
         // 操作. 引数は Undo に出す名前と、することの中身
         public event Action<string, Action<GraphEdit>> Edited;
@@ -111,6 +115,22 @@ namespace Kodama.Editor
             // 並べる前なら、並べたあとに全体を見せる
             if (contentViewContainer.style.visibility == Visibility.Visible) FrameSelection();
         }
+
+        public void OpenText(GraphNodeView node)
+        {
+            if (IsInTree(node)) TextOpened?.Invoke(node.Element.Start);
+        }
+
+        // nodes は、ツリーの中のノードを前順で. null なら状態を出さない
+        public void ShowStatuses(List<IReadOnlyList<RunningNode>> nodes)
+        {
+            for (var i = 0; i < allNodes.Count; i++)
+            {
+                allNodes[i].ShowStatus(nodes != null && i < nodes.Count ? nodes[i] : null);
+            }
+        }
+
+        bool IsInTree(GraphNodeView node) => GraphEdit.IsInside(node.Element, tree);
 
         // element が null なら、出している誤りを消す
         public void ShowError(XmlTextElement element, string attribute, string message)
@@ -220,7 +240,7 @@ namespace Kodama.Editor
         GraphNodeView AddNode(XmlTextElement element)
         {
             var node = new GraphNodeView(element, this, IsReadOnly ? null : this);
-            node.RegisterCallback<MouseDownEvent>(mouse => OnMouseDown(mouse, node.Element));
+            node.RegisterCallback<MouseDownEvent>(mouse => OnMouseDown(mouse, node));
             node.RegisterCallback<GeometryChangedEvent>(change =>
             {
                 // 打ち込んで大きさが変わったときも並べ直す. 動かしただけでも、画素への丸めで 1 未満は変わる
@@ -242,13 +262,14 @@ namespace Kodama.Editor
             return node;
         }
 
-        void OnMouseDown(MouseDownEvent mouse, XmlTextElement element)
+        void OnMouseDown(MouseDownEvent mouse, GraphNodeView node)
         {
+            var element = node.Element;
             if (mouse.clickCount != 2 || mouse.button != 0 || element.Name != "SubTree") return;
             var id = element.GetAttribute("id");
             if (id == null) return;
             mouse.StopPropagation();
-            SubTreeOpened?.Invoke(id.Value);
+            SubTreeOpened?.Invoke(id.Value, IsInTree(node) ? allNodes.IndexOf(node) : -1);
         }
 
         void DeleteSelected()

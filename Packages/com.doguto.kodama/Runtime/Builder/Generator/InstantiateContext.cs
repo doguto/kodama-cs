@@ -13,14 +13,16 @@ namespace Kodama
 
         public readonly InjectTable InjectTable;
         public readonly Context Context;
+        public readonly WatchedVersion Watched;
 
-        public InstantiateContext(Node[] nodes, int maxDepth, Slot[] slots, InjectTable injectTable, Context context)
+        public InstantiateContext(Node[] nodes, int maxDepth, Slot[] slots, InjectTable injectTable, Context context, WatchedVersion watched)
         {
             Nodes = nodes;
             MaxDepth = maxDepth;
             Slots = slots;
             InjectTable = injectTable;
             Context = context;
+            Watched = watched;
         }
     }
 }

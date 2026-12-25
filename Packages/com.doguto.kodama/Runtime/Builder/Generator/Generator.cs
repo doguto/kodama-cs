@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Kodama
 {
@@ -9,6 +10,7 @@ namespace Kodama
         readonly List<NodeFactory> factories = new List<NodeFactory>();
         readonly SlotLayout layout;
         readonly Dictionary<string, ScriptVariableType> variableTypes;
+        readonly HashSet<int> watchedSlots = new HashSet<int>();
         int maxDepth;
 
         Generator(SlotLayout layout, Dictionary<string, ScriptVariableType> variableTypes)
@@ -44,7 +46,7 @@ namespace Kodama
 
             var generator = new Generator(layout, variableTypes);
             generator.Add(tree.Root, 1);
-            return new TreeTemplate(generator.factories.ToArray(), generator.maxDepth, layout, initialValues);
+            return new TreeTemplate(generator.factories.ToArray(), generator.maxDepth, layout, initialValues, generator.watchedSlots.ToArray());
         }
 
         // node とその子孫を前順に加え、node の番号を返す. depth は根を 1 とする深さ
@@ -124,10 +126,11 @@ namespace Kodama
                 case IrWhile whileNode:
                 {
                     var createCondition = CompileCondition(whileNode.Condition);
+                    var isWatched = Watch(whileNode.Condition);
                     var otherwise = whileNode.Otherwise;
                     var loopCount = whileNode.LoopCount;
                     var child = Add(whileNode.Child, depth + 1);
-                    factory = context => new WhileNode(createCondition(context), otherwise, loopCount) { Child = child };
+                    factory = context => new WhileNode(createCondition(context), otherwise, loopCount) { Child = child, IsWatched = isWatched };
                     break;
                 }
                 case IrCustomDecorator decorator:
@@ -201,14 +204,14 @@ namespace Kodama
                     var success = parallel.SuccessThreshold;
                     var failure = parallel.FailureThreshold;
                     var children = AddChildren(parallel.Children, depth);
-                    factory = context => new ParallelNode(success, failure, context.Nodes, context.MaxDepth, children);
+                    factory = context => new ParallelNode(success, failure, context.Nodes, context.MaxDepth, context.Watched, children);
                     break;
                 }
                 case IrParallelAll parallel:
                 {
                     var failure = parallel.FailureThreshold;
                     var children = AddChildren(parallel.Children, depth);
-                    factory = context => new ParallelAllNode(failure, context.Nodes, context.MaxDepth, children);
+                    factory = context => new ParallelAllNode(failure, context.Nodes, context.MaxDepth, context.Watched, children);
                     break;
                 }
                 case IrCustomControl control:
@@ -256,6 +259,40 @@ namespace Kodama
 
         ScriptFactory<ScriptEvaluator<bool>> CompileCondition(ScriptExpression condition) =>
             ScriptCompiler.CompileCondition(condition, variableTypes, layout, CompileCall);
+
+        // 条件の結果がスロットの値だけで決まるなら、読むスロットを watchedSlots に加えて true
+        bool Watch(ScriptExpression condition)
+        {
+            var slots = new List<int>();
+            if (!CollectSlots(condition, slots)) return false;
+            watchedSlots.UnionWith(slots);
+            return true;
+        }
+
+        bool CollectSlots(ScriptExpression expression, List<int> slots)
+        {
+            switch (expression)
+            {
+                case ScriptVariableExpression variable:
+                    slots.Add(layout.GetIndex(variable.Name));
+                    return true;
+                case ScriptUnaryExpression unary:
+                    return CollectSlots(unary.Operand, slots);
+                case ScriptBinaryExpression binary:
+                    return CollectSlots(binary.Left, slots) && CollectSlots(binary.Right, slots);
+                case ScriptTernaryExpression ternary:
+                    return CollectSlots(ternary.Condition, slots) && CollectSlots(ternary.WhenTrue, slots) && CollectSlots(ternary.WhenFalse, slots);
+                case ScriptCallExpression call:
+                    if (!ComponentRegistry.GetSchema(call.Name).ReadsOnlyPorts) return false;
+                    foreach (var argument in call.Arguments)
+                    {
+                        if (argument.IsKey) slots.Add(layout.GetIndex(argument.Text));
+                    }
+                    return true;
+                default:
+                    return true;
+            }
+        }
 
         // 式の中の ScriptFunction の呼び出し. 引数はノードのポートと同じように結ぶ
         ScriptFactory<ScriptEvaluator<bool>> CompileCall(ScriptCallExpression call)

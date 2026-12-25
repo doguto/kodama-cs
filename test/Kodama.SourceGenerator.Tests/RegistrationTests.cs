@@ -112,6 +112,38 @@ public static class Probe
             Assert.That(result, Is.EqualTo("2 5"));
         }
 
+        // 言い切れないものは false にする
+        [TestCase("[Port] In<int> x; [Port] In<int> limit; public override bool Evaluate() => x.Value < limit.Value;", true)]
+        [TestCase("[Port] In<string> x; const string Name = \"a\"; public override bool Evaluate() { var isSame = x.Value == Name; return !isSame; }", true)]
+        [TestCase("[Port] In<float> x; public override bool Evaluate() => System.Math.Abs(this.x.Value) > 1;", true)]
+        [TestCase("[Port] In<int> x; public override bool Evaluate() => Context.Now > x.Value;", false)]
+        [TestCase("[Port] In<int> x; [KodamaInject] Body body; public override bool Evaluate() => body.Hp > x.Value;", false)]
+        [TestCase("[Port] In<Body> x; public override bool Evaluate() => x.Value.Hp > 0;", false)]
+        [TestCase("[Port] In<Body> x; public override bool Evaluate() => x.Value != null;", false)]
+        [TestCase("[Port] In<int> x; int count; public override bool Evaluate() => ++count > x.Value;", false)]
+        [TestCase("[Port] In<int> x; static int limit = 1; public override bool Evaluate() => x.Value > limit;", false)]
+        [TestCase("[Port] In<int> x; public override bool Evaluate() => IsOver(); bool IsOver() => x.Value > 1;", false)]
+        [TestCase("[Port] In<int> x; public override bool Evaluate() => new System.Random().Next() > x.Value;", false)]
+        public void ScriptFunction_ReadsOnlyPorts(string members, bool expected)
+        {
+            var result = NodeCompilation.Run($@"
+using Kodama;
+
+public sealed class Body {{ public int Hp = 0; }}
+
+[KodamaNode(""Probed"")] public partial class Probed : ScriptFunction {{ {members} }}
+
+public static class Probe
+{{
+    public static object Run()
+    {{
+        Kodama.Generated.KodamaRegistration.Register();
+        return ComponentRegistry.GetSchema(""Probed"").ReadsOnlyPorts;
+    }}
+}}");
+            Assert.That(result, Is.EqualTo(expected));
+        }
+
         // Play 開始時に Unity が呼ぶ
         [Test]
         public void Registration_RunsOnLoad()

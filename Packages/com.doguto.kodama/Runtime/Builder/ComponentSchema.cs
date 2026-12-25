@@ -9,12 +9,16 @@ namespace Kodama
         public readonly PortSchema[] Ports;
         public readonly Func<KodamaComponent> Factory;
 
-        public ComponentSchema(string name, ComponentCategory category, PortSchema[] ports, Func<KodamaComponent> factory)
+        // ScriptFunction の結果が、入力ポートの値だけで決まる
+        public readonly bool ReadsOnlyPorts;
+
+        public ComponentSchema(string name, ComponentCategory category, PortSchema[] ports, Func<KodamaComponent> factory, bool readsOnlyPorts = false)
         {
             Name = name;
             Category = category;
             Ports = ports;
             Factory = factory;
+            ReadsOnlyPorts = readsOnlyPorts;
         }
 
         // 無ければ null

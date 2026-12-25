@@ -21,6 +21,9 @@ IMPORTERS = {
     ".asmdef": "AssemblyDefinitionImporter:\n" + COMMON,
     ".json": "PackageManifestImporter:\n" + COMMON,
     ".md": "TextScriptImporter:\n" + COMMON,
+    ".uss": "ScriptedImporter:\n  internalIDToNameTable: []\n  externalObjects: {}\n  serializedVersion: 2\n  userData: \n"
+            "  assetBundleName: \n  assetBundleVariant: \n"
+            "  script: {fileID: 12385, guid: 0000000000000000e000000000000000, type: 0}\n  disableValidation: 0\n",
 }
 
 

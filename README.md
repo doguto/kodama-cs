@@ -238,7 +238,7 @@ An `int` used only in scripts is a `long` in C# (`blackboard.Set("ammo", 10L)`).
 
 ### Editor
 
-- `Tools > Kodama > Tree Window`: shows the state of the selected GameObject's tree in color during Play Mode
+- `Tools > Kodama > Graph Editor`: edits `.kodama.xml` as a node graph. During Play Mode, it shows the state of the selected GameObject's tree in color
 - `Tools > Kodama > Export XML Schema`: writes `kodama.xsd`, which gives external editors completion and validation
 
 ## Benchmark

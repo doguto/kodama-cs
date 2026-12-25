@@ -15,17 +15,21 @@ namespace Kodama
 
         readonly string namePrefix;
 
-        public NodeRemapper(Func<string, string> resolve, Dictionary<string, IrKey> signature, string namePrefix)
+        // 呼び出す <SubTree>. 入口のツリーなら null
+        readonly Location? call;
+
+        public NodeRemapper(Func<string, string> resolve, Dictionary<string, IrKey> signature, string namePrefix, Location? call)
         {
             this.resolve = resolve;
             this.signature = signature;
             this.namePrefix = namePrefix;
+            this.call = call;
         }
 
         public IrNode Remap(IrNode node)
         {
             var name = namePrefix + node.Name;
-            var location = node.Location;
+            var location = call.HasValue ? node.Location.CalledFrom(call.Value) : node.Location;
             switch (node)
             {
                 case IrAction action: return new IrAction(name, location, action.Type, RemapPorts(action.Ports));

@@ -4,15 +4,15 @@ using NUnit.Framework;
 
 namespace Kodama.Tests
 {
-    public class TreeViewItemTests
+    public class RunningNodeTests
     {
-        static string Dump(TreeViewItem item)
+        static string Dump(RunningNode item)
         {
             var children = item.Children.Count == 0 ? "" : "(" + string.Join(" ", item.Children.Select(Dump)) + ")";
             return item.Status + children;
         }
 
-        static string Tick(Tree tree, TreeViewItem root)
+        static string Tick(Tree tree, RunningNode root)
         {
             tree.Tick();
             root.Refresh();
@@ -28,7 +28,7 @@ namespace Kodama.Tests
                 new TestTree(new TestInverter(), new TestTree(new Fail())),
                 new TestTree(action),
                 new TestTree(new Quick())).Build();
-            var root = TreeViewItem.Create(tree);
+            var root = RunningNode.Create(tree);
             root.Refresh();
             Assert.That(Dump(root), Is.EqualTo("Idle(Idle(Idle) Idle Idle)"));
 
@@ -42,7 +42,7 @@ namespace Kodama.Tests
         {
             var action = new ScriptedAction();
             var tree = new TestTree(new TestSequence(), new TestTree(action), new TestTree(new TestInverter(), new TestTree(new Fail()))).Build();
-            var root = TreeViewItem.Create(tree);
+            var root = RunningNode.Create(tree);
             Assert.That(Tick(tree, root), Is.EqualTo("Success(Success Success(Failure))"));
 
             tree.Reset();
@@ -56,7 +56,7 @@ namespace Kodama.Tests
             var guard = new StopWhen();
             var action = new ScriptedAction { Behavior = () => Status.Running };
             var tree = new TestTree(guard, new TestTree(new TestSequence(), new TestTree(new Quick()), new TestTree(action))).Build();
-            var root = TreeViewItem.Create(tree);
+            var root = RunningNode.Create(tree);
             Assert.That(Tick(tree, root), Is.EqualTo("Running(Running(Success Running))"));
 
             guard.Stop = true;
@@ -76,7 +76,7 @@ namespace Kodama.Tests
   </Sequence>
 </Tree></Kodama>";
             var tree = KodamaBuilder.Build(new[] { new KodamaSource("a.xml", xml) }, "A").Instantiate(new Blackboard(), new InjectTable());
-            var root = TreeViewItem.Create(tree);
+            var root = RunningNode.Create(tree);
             tree.Tick();
             root.Refresh();
 
@@ -93,7 +93,7 @@ namespace Kodama.Tests
         public void ShowsTheChildrenOfSyncNodes()
         {
             var tree = new TestTree(new SyncSequenceNode { Children = new Node[] { new Quick(), new Fail(), new Quick() } }).Build();
-            var root = TreeViewItem.Create(tree);
+            var root = RunningNode.Create(tree);
             Assert.That(Tick(tree, root), Is.EqualTo("Failure(Success Failure Idle)"));
         }
     }

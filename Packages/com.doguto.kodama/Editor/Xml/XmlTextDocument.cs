@@ -48,6 +48,16 @@ namespace Kodama.Editor
             return element;
         }
 
+        public Location GetLocation(int position, string file)
+        {
+            var line = 1;
+            for (var i = 0; i < position; i++)
+            {
+                if (Text[i] == '\n') line++;
+            }
+            return new Location(file, line, position - GetLineStart(position) + 1);
+        }
+
         // 無ければ最後の属性の次に足す
         public XmlTextDocument SetAttribute(XmlTextElement element, string name, string value)
         {

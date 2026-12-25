@@ -1,17 +1,12 @@
-using System;
-
 namespace Kodama
 {
+    // Tick は Running を返さないこと
     public abstract class SyncActionNode : Node
     {
+        internal const string RunningMessage = "SyncActionNode cannot return Running";
+
         protected SyncActionNode() : base(false)
         {
-        }
-
-        protected new static NodeResult Done(Status status)
-        {
-            if (status == Status.Running) throw new InvalidOperationException("SyncActionNode cannot return Running");
-            return Node.Done(status);
         }
     }
 }

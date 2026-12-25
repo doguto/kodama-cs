@@ -69,7 +69,7 @@ namespace PlayerVerification
 
         public override NodeResult Next(Status child)
         {
-            if (child == Status.Failure || position == 0) return Done(child);
+            if (child == Status.Failure || position == 0) return (NodeResult)child;
             return EnterChild(--position);
         }
     }
@@ -129,7 +129,7 @@ namespace PlayerVerification
                 + vector2.Value.y + vector3.Value.z + vector4.Value.w + quaternion.Value.w + color.Value.a + grid.Value.Y;
             log.Add(sum.ToString(CultureInfo.InvariantCulture) + boolean.Value + gait.Value);
             result.Set(vector3.Value);
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 }

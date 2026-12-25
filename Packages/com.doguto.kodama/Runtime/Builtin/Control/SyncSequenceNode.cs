@@ -1,3 +1,5 @@
+using UnityEngine.Assertions;
+
 namespace Kodama
 {
     // 最適化でまとめた、すぐ終わる子だけの Sequence. 子を strand に積まず、その場で順に Tick する
@@ -16,16 +18,17 @@ namespace Kodama
             {
                 var child = children[resume];
                 child.RecordEnter();
-                var status = child.Tick().Status;
+                var status = (Status)child.Tick();
+                Assert.IsFalse(status == Status.Running, RunningMessage);
                 child.RecordExit(status);
                 if (status != Status.Failure) continue;
 
                 resume = 0;
-                return Done(Status.Failure);
+                return NodeResult.Failure;
             }
 
             resume = 0;
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
 
         // 子が例外を投げたあとに外されるときだけ呼ばれる. 積んでいたときと同じく、投げた子を Halt する

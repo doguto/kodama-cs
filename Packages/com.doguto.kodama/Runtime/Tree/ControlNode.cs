@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Kodama
 {
     public abstract class ControlNode : Node
@@ -15,8 +17,7 @@ namespace Kodama
 
         protected int ChildCount => Children.Length;
 
-        protected NodeResult EnterChild(int position) => NodeResult.EnterChild(Children[position]);
-
-        protected static NodeResult Stay() => NodeResult.Stay();
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        protected NodeResult EnterChild(int position) => (NodeResult)~Children[position];
     }
 }

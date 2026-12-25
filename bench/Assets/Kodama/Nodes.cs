@@ -8,7 +8,7 @@ namespace Kodama.Bench
         public override NodeResult Tick()
         {
             sink.Value++;
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 
@@ -88,9 +88,9 @@ namespace Kodama.Bench
 
         public override NodeResult Tick()
         {
-            if (++attempts % 2 == 1) return Done(Status.Failure);
+            if (++attempts % 2 == 1) return NodeResult.Failure;
             holding.Set(1);
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 

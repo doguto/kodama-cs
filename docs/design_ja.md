@@ -243,7 +243,7 @@ var tree = template.Instantiate(blackboard, injectTable);
 | | `ActionNode` | `SyncActionNode` | `ScriptFunction` | `DecoratorNode` / `ControlNode` |
 | --- | --- | --- | --- | --- |
 | 記述場所 | XML の要素 | XML の要素 | `If`・`While` などの式の中 | XML の要素（子1つ / 1つ以上） |
-| フック | `OnStart`・`OnTick`・`OnHalt` | `Tick()`（`Done` で返す） | `Evaluate()` | `Tick`・`Next`・`Halt`・`Check` |
+| フック | `OnStart`・`OnTick`・`OnHalt` | `Tick()`（`NodeResult.Success`・`Failure` を返す） | `Evaluate()` | `Tick`・`Next`・`Halt`・`Check` |
 | Running | 返せる | 返さない | 返さない | 子を積む・留まる |
 | 1 tick に1つの制限 | 対象 | 対象外 | 対象外 | 対象外 |
 
@@ -302,9 +302,9 @@ public sealed partial class PickNearestEnemy : SyncActionNode
     public override NodeResult Tick()
     {
         var nearest = sensor.Nearest();
-        if (nearest == null) return Done(Status.Failure);
+        if (nearest == null) return NodeResult.Failure;
         result.Set(nearest);
-        return Done(Status.Success);
+        return NodeResult.Success;
     }
 }
 
@@ -327,12 +327,12 @@ public sealed partial class Cooldown : DecoratorNode
     [Port] In<double> seconds;
     double readyAt;
 
-    public override NodeResult Tick() => Context.Now < readyAt ? Done(Status.Failure) : EnterChild();
+    public override NodeResult Tick() => Context.Now < readyAt ? NodeResult.Failure : EnterChild();
 
     public override NodeResult Next(Status child)
     {
         readyAt = Context.Now + seconds.Value;
-        return Done(child);
+        return (NodeResult)child;
     }
 }
 
@@ -354,7 +354,7 @@ public sealed partial class RandomFallback : ControlNode
 
     public override NodeResult Next(Status child)
     {
-        if (child == Status.Success || ++cursor == order.Length) return Done(child);
+        if (child == Status.Success || ++cursor == order.Length) return (NodeResult)child;
         return EnterChild(order[cursor]);
     }
 }

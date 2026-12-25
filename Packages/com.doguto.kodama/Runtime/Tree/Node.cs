@@ -14,7 +14,7 @@ namespace Kodama
 
         public abstract NodeResult Tick();
 
-        public virtual NodeResult Next(Status child) => Done(child);
+        public virtual NodeResult Next(Status child) => (NodeResult)child;
 
         public virtual void Halt()
         {
@@ -23,8 +23,6 @@ namespace Kodama
         // override したノード（Tree がリフレクションで判定）だけ、毎 tick 先端より先に呼ばれる. Running 以外なら上を Halt して終わる.
         // override したら、子に入らずに Running で留まらないこと
         public virtual Status Check() => Status.Running;
-
-        protected static NodeResult Done(Status status) => NodeResult.Done(status);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 実行中のツリーの表示が読む. 要素名と位置は Generator が、残りは tick するものが書く

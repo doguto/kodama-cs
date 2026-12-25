@@ -6,7 +6,7 @@ namespace Kodama
 
         public override NodeResult Tick()
         {
-            if (ChildCount == 0) return Done(Status.Success);
+            if (ChildCount == 0) return NodeResult.Success;
             return EnterChild(position);
         }
 
@@ -15,13 +15,13 @@ namespace Kodama
             if (child == Status.Failure)
             {
                 position = 0;
-                return Done(Status.Failure);
+                return NodeResult.Failure;
             }
 
             if (++position < ChildCount) return EnterChild(position);
 
             position = 0;
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
 
         public override void Halt() => position = 0;

@@ -1,20 +1,10 @@
 namespace Kodama
 {
-    public readonly struct NodeResult
+    // Status と同じ値なので、(NodeResult)status で変換できる. 負の値は子に入ることを表し、~result が子の番号
+    public enum NodeResult
     {
-        internal const int NoChild = -1;
-
-        internal readonly Status Status;
-        internal readonly int NextChild;
-
-        NodeResult(Status status, int nextChild)
-        {
-            Status = status;
-            NextChild = nextChild;
-        }
-
-        internal static NodeResult Done(Status status) => new NodeResult(status, NoChild);
-        internal static NodeResult Stay() => new NodeResult(Status.Running, NoChild);
-        internal static NodeResult EnterChild(int child) => new NodeResult(Status.Running, child);
+        Running = Status.Running,
+        Success = Status.Success,
+        Failure = Status.Failure,
     }
 }

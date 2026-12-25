@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Kodama
 {
     public abstract class DecoratorNode : Node
@@ -9,8 +11,7 @@ namespace Kodama
         {
         }
 
-        protected NodeResult EnterChild() => NodeResult.EnterChild(Child);
-
-        protected static NodeResult Stay() => NodeResult.Stay();
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        protected NodeResult EnterChild() => (NodeResult)~Child;
     }
 }

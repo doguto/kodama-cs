@@ -36,7 +36,7 @@ namespace Kodama.Tests
             public override NodeResult Tick()
             {
                 output.Set(input.Value + add.Value);
-                return Done(Status.Success);
+                return NodeResult.Success;
             }
         }
 
@@ -55,7 +55,7 @@ namespace Kodama.Tests
             public override NodeResult Next(Status child)
             {
                 count.Set(++current);
-                return Done(child);
+                return (NodeResult)child;
             }
         }
 
@@ -97,7 +97,7 @@ namespace Kodama.Tests
             public override NodeResult Tick()
             {
                 squad.Orders++;
-                return Done(Status.Success);
+                return NodeResult.Success;
             }
         }
 

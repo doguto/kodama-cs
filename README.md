@@ -109,7 +109,7 @@ public sealed partial class PickPatrolPoint : SyncActionNode
     {
         var offset = Random.insideUnitCircle * 10;
         goal.Set(self.position + new Vector3(offset.x, 0, offset.y));
-        return Done(Status.Success);
+        return NodeResult.Success;
     }
 }
 ```

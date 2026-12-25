@@ -84,7 +84,7 @@ namespace Kodama.Bench
     {
         [KodamaInject] RobotSimulator robot;
 
-        public override NodeResult Tick() => Done(robot.Grasp() ? Status.Success : Status.Failure);
+        public override NodeResult Tick() => robot.Grasp() ? NodeResult.Success : NodeResult.Failure;
     }
 
     [KodamaNode("Release")]
@@ -95,7 +95,7 @@ namespace Kodama.Bench
         public override NodeResult Tick()
         {
             robot.Release();
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 
@@ -107,7 +107,7 @@ namespace Kodama.Bench
         public override NodeResult Tick()
         {
             robot.Shoot();
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 
@@ -120,7 +120,7 @@ namespace Kodama.Bench
         public override NodeResult Tick()
         {
             target.Set(robot.LitTarget);
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 
@@ -133,7 +133,7 @@ namespace Kodama.Bench
         public override NodeResult Tick()
         {
             color.Set(robot.DetectColor());
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 

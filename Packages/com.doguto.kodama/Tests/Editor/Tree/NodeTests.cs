@@ -1,6 +1,6 @@
-using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using AssertionException = UnityEngine.Assertions.AssertionException;
 
 namespace Kodama.Tests
 {
@@ -25,7 +25,7 @@ namespace Kodama.Tests
 
         sealed class RunningSync : SyncActionNode
         {
-            public override NodeResult Tick() => Done(Status.Running);
+            public override NodeResult Tick() => NodeResult.Running;
         }
 
         sealed class PassThrough : DecoratorNode
@@ -53,7 +53,7 @@ namespace Kodama.Tests
             var result = action.Tick();
 
             Assert.That(action.Calls, Is.EqualTo(new[] { "start", "tick", "tick", "tick" }));
-            Assert.That(result.Status, Is.EqualTo(Status.Success));
+            Assert.That(result, Is.EqualTo(NodeResult.Success));
         }
 
         [Test]
@@ -77,8 +77,7 @@ namespace Kodama.Tests
 
             var result = action.Tick();
 
-            Assert.That(result.Status, Is.EqualTo(Status.Running));
-            Assert.That(result.NextChild, Is.EqualTo(NodeResult.NoChild));
+            Assert.That(result, Is.EqualTo(NodeResult.Running));
         }
 
         [Test]
@@ -122,7 +121,11 @@ namespace Kodama.Tests
         [Test]
         public void SyncActionCannotReturnRunning()
         {
-            Assert.Throws<InvalidOperationException>(() => new RunningSync().Tick());
+            var single = new Tree(new Node[] { new RunningSync() }, 1, new Context(false));
+            Assert.Throws<AssertionException>(() => single.Tick());
+
+            var grouped = new SyncSequenceNode { Children = new Node[] { new RunningSync() } };
+            Assert.Throws<AssertionException>(() => grouped.Tick());
         }
 
         [Test]
@@ -130,7 +133,7 @@ namespace Kodama.Tests
         {
             var decorator = new PassThrough { Child = 4 };
 
-            Assert.That(decorator.Tick().NextChild, Is.EqualTo(4));
+            Assert.That(~(int)decorator.Tick(), Is.EqualTo(4));
         }
 
         [Test]
@@ -138,8 +141,7 @@ namespace Kodama.Tests
         {
             var result = new PassThrough { Child = 4 }.Next(Status.Failure);
 
-            Assert.That(result.Status, Is.EqualTo(Status.Failure));
-            Assert.That(result.NextChild, Is.EqualTo(NodeResult.NoChild));
+            Assert.That(result, Is.EqualTo(NodeResult.Failure));
         }
 
         [Test]
@@ -148,7 +150,7 @@ namespace Kodama.Tests
             var control = new Second { Children = new[] { 3, 7, 9 } };
 
             Assert.That(control.Count, Is.EqualTo(3));
-            Assert.That(control.Tick().NextChild, Is.EqualTo(7));
+            Assert.That(~(int)control.Tick(), Is.EqualTo(7));
         }
     }
 }

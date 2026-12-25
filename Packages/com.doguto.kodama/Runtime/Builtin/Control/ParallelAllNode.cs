@@ -36,11 +36,11 @@ namespace Kodama
                 if (result == Status.Failure) failures++;
             }
 
-            if (finished < strands.Length) return Stay();
+            if (finished < strands.Length) return NodeResult.Running;
 
-            var status = failures >= failureThreshold ? Status.Failure : Status.Success;
+            var finalResult = failures >= failureThreshold ? NodeResult.Failure : NodeResult.Success;
             Halt();
-            return Done(status);
+            return finalResult;
         }
 
         public override void Halt()

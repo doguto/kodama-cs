@@ -97,7 +97,7 @@ namespace Kodama.Tests
         public override NodeResult Tick()
         {
             Ticks++;
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 
@@ -108,7 +108,7 @@ namespace Kodama.Tests
         public override NodeResult Tick()
         {
             Ticks++;
-            return Done(Status.Failure);
+            return NodeResult.Failure;
         }
     }
 
@@ -134,7 +134,7 @@ namespace Kodama.Tests
                 throw new InvalidOperationException(name);
             }
 
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
 
         public override void Halt() => log.Add("h" + name);
@@ -155,7 +155,7 @@ namespace Kodama.Tests
 
         public override NodeResult Next(Status child)
         {
-            if (child != Status.Success || ++current == ChildCount) return Done(child);
+            if (child != Status.Success || ++current == ChildCount) return (NodeResult)child;
             return EnterChild(current);
         }
 
@@ -174,7 +174,7 @@ namespace Kodama.Tests
 
         public override NodeResult Next(Status child)
         {
-            if (child != Status.Failure || ++current == ChildCount) return Done(child);
+            if (child != Status.Failure || ++current == ChildCount) return (NodeResult)child;
             return EnterChild(current);
         }
     }
@@ -186,7 +186,7 @@ namespace Kodama.Tests
         public int Checks;
         public int Halts;
 
-        public override NodeResult Tick() => Stop ? Done(Status.Failure) : EnterChild();
+        public override NodeResult Tick() => Stop ? NodeResult.Failure : EnterChild();
 
         public override Status Check()
         {
@@ -201,7 +201,7 @@ namespace Kodama.Tests
     {
         public override NodeResult Tick() => EnterChild();
 
-        public override NodeResult Next(Status child) => Done(child == Status.Success ? Status.Failure : Status.Success);
+        public override NodeResult Next(Status child) => child == Status.Success ? NodeResult.Failure : NodeResult.Success;
     }
 
     // 子に入らず、Count 回 Stay してから Success
@@ -210,6 +210,6 @@ namespace Kodama.Tests
         public int Count;
         public int Ticks;
 
-        public override NodeResult Tick() => ++Ticks <= Count ? Stay() : Done(Status.Success);
+        public override NodeResult Tick() => ++Ticks <= Count ? NodeResult.Running : NodeResult.Success;
     }
 }

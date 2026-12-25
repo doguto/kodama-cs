@@ -1,0 +1,7 @@
+{
+    "name": "Bonsai.Bench",
+    "rootNamespace": "Bench.Bonsai",
+    "references": ["Bench", "BonsaiAssembly", "BonsaiStandardAssembly"],
+    "autoReferenced": false,
+    "defineConstraints": ["BENCH_LIBRARIES"]
+}

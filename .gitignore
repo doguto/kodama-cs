@@ -30,3 +30,5 @@ bench/*.csproj
 bench/*.sln
 bench/ProjectSettings/*
 !bench/ProjectSettings/ProjectVersion.txt
+bench/Assets/Libraries/
+bench/Assets/Libraries.meta

@@ -28,6 +28,8 @@ namespace Bench.Editor
                     scenes = new[] { ScenePath },
                     locationPathName = GetArgument("-bench-output"),
                     target = BuildTarget.StandaloneWindows64,
+                    // libraries.py で取得していれば、比べるライブラリも入れる
+                    extraScriptingDefines = AssetDatabase.IsValidFolder("Assets/Libraries") ? new[] { "BENCH_LIBRARIES" } : null,
                 });
                 if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
             }

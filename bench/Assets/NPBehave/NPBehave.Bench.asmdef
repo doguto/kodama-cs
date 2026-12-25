@@ -1,0 +1,7 @@
+{
+    "name": "NPBehave.Bench",
+    "rootNamespace": "Bench.NPBehave",
+    "references": ["Bench", "NPBehave"],
+    "autoReferenced": false,
+    "defineConstraints": ["BENCH_LIBRARIES"]
+}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -11,10 +12,13 @@ namespace Kodama.Editor
         public KodamaTreeAsset Asset;
         public string Text;
 
+        // Save の前に、つなぐか消す
+        public List<DraftFragment> Fragments = new List<DraftFragment>();
+
         // 最後に読んだか保存した、ファイルの中身
         public string SavedText;
 
-        public bool IsDirty => Text != SavedText;
+        public bool IsDirty => Text != SavedText || Fragments.Count != 0;
 
         public static TreeDraft Create(KodamaTreeAsset asset)
         {
@@ -25,12 +29,19 @@ namespace Kodama.Editor
             return draft;
         }
 
-        public void Edit(string text, string name)
+        public void Edit(string text, List<DraftFragment> fragments, string name)
         {
-            if (text == Text) return;
             Undo.IncrementCurrentGroup();
             Undo.RecordObject(this, name);
             Text = text;
+            Fragments = fragments;
+        }
+
+        // ファイルの中身に戻す
+        public void Reload()
+        {
+            Text = SavedText = Asset.Text;
+            Fragments.Clear();
         }
 
         // ファイルが、最後に読んだときから外で変わっているか

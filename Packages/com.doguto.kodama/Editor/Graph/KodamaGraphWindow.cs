@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEditor.ShortcutManagement;
@@ -9,10 +10,11 @@ using UnityEngine.UIElements;
 
 namespace Kodama.Editor
 {
-    // 定義ファイルをノードグラフで編集する. いま編集できるのは属性だけ
+    // 定義ファイルをノードグラフで編集する
     internal sealed class KodamaGraphWindow : EditorWindow
     {
         const int ReloadMilliseconds = 500;
+        const float PanelWidth = 190;
         const string AssetMenu = "Assets/Open in Kodama Graph";
 
         [Serializable]
@@ -37,7 +39,12 @@ namespace Kodama.Editor
         ScrollView tabs;
         HelpBox error;
         TreeGraphView graph;
+        NodePalette palette;
+        VariablePanel variables;
+
+        // 下書きを読んだもの. 構文エラーなら null
         XmlTextDocument document;
+        List<GraphFragment> fragments = new List<GraphFragment>();
 
         [MenuItem("Tools/Kodama/Graph Editor")]
         static void Open()
@@ -98,8 +105,21 @@ namespace Kodama.Editor
             graph = new TreeGraphView();
             graph.style.flexGrow = 1;
             graph.SubTreeOpened += OpenSubTree;
-            graph.AttributeChanged += SetAttribute;
-            rootVisualElement.Add(graph);
+            graph.Edited += Edit;
+            graph.GetTemplates = GetTemplates;
+            graph.GetTreeKeys = GetTreeKeys;
+
+            palette = new NodePalette();
+            variables = new VariablePanel();
+            variables.Edited += Edit;
+            var right = new TwoPaneSplitView(1, PanelWidth, TwoPaneSplitViewOrientation.Horizontal);
+            right.Add(graph);
+            right.Add(variables);
+            var left = new TwoPaneSplitView(0, PanelWidth, TwoPaneSplitViewOrientation.Horizontal);
+            left.styleSheets.Add(graph.styleSheets[graph.styleSheets.count - 1]);
+            left.Add(palette);
+            left.Add(right);
+            rootVisualElement.Add(left);
 
             Load(true);
             rootVisualElement.schedule.Execute(ReloadIfChanged).Every(ReloadMilliseconds);
@@ -140,12 +160,29 @@ namespace Kodama.Editor
             if (path != null) MoveTo(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path), id);
         }
 
-        void SetAttribute(XmlTextElement element, string name, string value)
+        void Edit(string name, Action<GraphEdit> action)
         {
-            var edited = value == null ? document.RemoveAttribute(element, name) : document.SetAttribute(element, name, value);
-            GetDraft(current.Asset).Edit(edited.Text, $"Edit {element.Name} {name}");
+            var edit = new GraphEdit(document, FindTree(current.TreeId), fragments);
+            action(edit);
+
+            var draft = GetDraft(current.Asset);
+            var draftFragments = draft.Fragments.FindAll(fragment => fragment.TreeId != current.TreeId);
+            draftFragments.AddRange(edit.Fragments.Select(fragment => new DraftFragment { TreeId = current.TreeId, Text = fragment.Document.Text, Position = fragment.Position }));
+            draft.Edit(edit.Document.Text, draftFragments, name);
             Load(false);
         }
+
+        List<NodeTemplate> GetTemplates() => NodeTemplate.GetAll(TreeFileIndex.GetTreeIds().Union(GetTrees().Select(GetId)).Where(id => id != "").OrderBy(id => id, StringComparer.Ordinal));
+
+        IEnumerable<string> GetTreeKeys(string id)
+        {
+            var tree = FindTree(id);
+            var path = tree == null && id != null ? TreeFileIndex.FindPath(id) : null;
+            if (path != null) tree = XmlTextDocument.Parse(AssetDatabase.LoadAssetAtPath<KodamaTreeAsset>(path).Text, path).Root.Children.Find(item => GetId(item) == id);
+            return tree == null ? Array.Empty<string>() : (IEnumerable<string>)TreeKeys.Collect(tree);
+        }
+
+        void OnProjectChange() => palette?.Show(GetTemplates());
 
         void OnUndoRedo() => Load(false);
 
@@ -167,12 +204,32 @@ namespace Kodama.Editor
             if (!drafts.Exists(IsUnsaved)) base.SaveChanges();
         }
 
-        static void Save(TreeDraft draft)
+        void Save(TreeDraft draft)
         {
             if (!draft.IsDirty) return;
+            if (draft.Fragments.Count != 0)
+            {
+                ShowUnconnected(draft);
+                return;
+            }
             var path = AssetDatabase.GetAssetPath(draft.Asset);
             if (draft.IsFileChanged() && !EditorUtility.DisplayDialog("Kodama Graph", $"{path} was changed outside this window.", "Overwrite", "Cancel")) return;
             draft.Save();
+        }
+
+        // つながっていないノードは XML に書けないので、つなぐか消してもらう
+        void ShowUnconnected(TreeDraft draft)
+        {
+            var treeId = draft.Fragments[0].TreeId;
+            if (current.Asset != draft.Asset || current.TreeId != treeId)
+            {
+                MoveTo(draft.Asset, treeId);
+            }
+            else
+            {
+                graph.SelectAndFrame(fragments[0]);
+            }
+            ShowNotification(new GUIContent("Unconnected nodes"));
         }
 
         static bool IsUnsaved(TreeDraft draft) => draft.Asset != null && draft.IsDirty;
@@ -196,8 +253,8 @@ namespace Kodama.Editor
 
                 var keepsEdits = draft.IsDirty && draft.Asset.Text != draft.Text
                     && !EditorUtility.DisplayDialog("Kodama Graph", $"{AssetDatabase.GetAssetPath(draft.Asset)} was changed outside this window.", "Reload", "Keep My Edits");
-                draft.SavedText = draft.Asset.Text;
-                if (!keepsEdits) draft.Text = draft.SavedText;
+                if (keepsEdits) draft.SavedText = draft.Asset.Text;
+                else draft.Reload();
                 isReloaded = true;
             }
             if (isReloaded) Load(false);
@@ -244,7 +301,17 @@ namespace Kodama.Editor
                 tabs.Add(tab);
             }
             graph.IsReadOnly = current.Asset != null && !CanEdit(AssetDatabase.GetAssetPath(current.Asset));
-            graph.Show(tree, frames);
+            fragments = new List<GraphFragment>();
+            if (tree != null)
+            {
+                foreach (var fragment in draft.Fragments)
+                {
+                    if (fragment.TreeId == current.TreeId) fragments.Add(new GraphFragment(fragment.Text, fragment.Position));
+                }
+            }
+            graph.Show(document, tree, fragments, frames);
+            variables.Show(tree, graph.IsReadOnly);
+            if (frames) palette.Show(GetTemplates());
         }
 
         // Package Manager が入れたパッケージの中身は、変えても元に戻される

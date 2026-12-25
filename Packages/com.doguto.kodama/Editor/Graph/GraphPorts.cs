@@ -7,6 +7,18 @@ namespace Kodama.Editor
 {
     internal static class GraphPorts
     {
+        // <Variable> の属性. type は int・float・bool・string
+        public static List<GraphPort> GetForVariable(string type) => new List<GraphPort>
+        {
+            new GraphPort("name", GraphPortKind.Value) { IsRequired = true },
+            new GraphPort("type", GraphPortKind.Choice) { Choices = new[] { "int", "float", "bool", "string" }, IsRequired = true },
+            new GraphPort("initial_value", type == "bool" ? GraphPortKind.Choice : GraphPortKind.Value)
+            {
+                Choices = type == "bool" ? new[] { "true", "false" } : Array.Empty<string>(),
+                Type = type == "int" ? SlotType<long>.Instance : type == "float" ? SlotType<double>.Instance : type == "bool" ? SlotType<bool>.Instance : (SlotType)null,
+            },
+        };
+
         // element に書ける属性. 書いてあるが知らない属性も、最後に加える. タイトルに出す id と、子の上に出す case_N は含めない
         public static List<GraphPort> Get(XmlTextElement element)
         {
@@ -16,7 +28,7 @@ namespace Kodama.Editor
                 if (element.Name == "SubTree" && attribute.Name == "id") continue;
                 if (SwitchAnalyzer.IsSwitch(element.Name) && attribute.Name.StartsWith("case_", StringComparison.Ordinal)) continue;
                 if (ports.Exists(port => port.Name == attribute.Name)) continue;
-                ports.Add(new GraphPort(attribute.Name, GraphPortKind.Value) { IsRequired = true, CanBeKey = true });
+                ports.Add(CreateUnknown(element, attribute.Name));
             }
             return ports;
         }
@@ -83,6 +95,13 @@ namespace Kodama.Editor
                 CanBeKey = true,
                 Type = schema.Type,
             };
+        }
+
+        // SubTree の引数か、知らない属性. 空にすると消える
+        static GraphPort CreateUnknown(XmlTextElement element, string name)
+        {
+            if (element.Name == "SubTree" && name == "_autoremap") return new GraphPort(name, GraphPortKind.Choice) { Choices = new[] { "true", "false" } };
+            return new GraphPort(name, GraphPortKind.Value) { CanBeKey = true };
         }
 
         static GraphPort Condition() => new GraphPort("if", GraphPortKind.Condition) { IsRequired = true };

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -37,7 +38,7 @@ namespace Kodama.Tests
             Open(hasBom);
             Assert.That(draft.IsFileChanged(), Is.False);
 
-            draft.Edit(After, "Edit");
+            draft.Edit(After, new List<DraftFragment>(), "Edit");
             Assert.That(draft.IsDirty, Is.True);
             draft.Save();
 
@@ -51,7 +52,7 @@ namespace Kodama.Tests
         public void UndoRestoresTheText()
         {
             Open(false);
-            draft.Edit(After, "Edit");
+            draft.Edit(After, new List<DraftFragment>(), "Edit");
             Undo.FlushUndoRecordObjects();
             Undo.PerformUndo();
 

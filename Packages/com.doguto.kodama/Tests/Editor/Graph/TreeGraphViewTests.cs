@@ -10,8 +10,14 @@ namespace Kodama.Tests
         static GraphNodeView[] Show(string tree)
         {
             var graph = new TreeGraphView();
-            graph.Show(XmlTextDocument.Parse($"<Kodama><Tree id='Main'>{tree}</Tree></Kodama>", "t.xml").Root.Children[0], true);
+            Show(graph, tree, true);
             return graph.nodes.ToList().Cast<GraphNodeView>().ToArray();
+        }
+
+        static void Show(TreeGraphView graph, string tree, bool frames)
+        {
+            var document = XmlTextDocument.Parse($"<Kodama><Tree id='Main'>{tree}</Tree></Kodama>", "t.xml");
+            graph.Show(document, document.Root.Children[0], new GraphFragment[0], frames);
         }
 
         static string[] TextsOf(GraphNodeView node) => node.Query<PortField>().ToList().Select(field => field.Text).ToArray();
@@ -32,7 +38,7 @@ namespace Kodama.Tests
         [Test]
         public void ShowsTheRolesOfChildren()
         {
-            string[] Captions(string tree) => Show(tree).Where(node => node.Element.Parent.Name != "Tree").Select(node => node.Q<Label>(className: "kodama-caption")?.text).ToArray();
+            string[] Captions(string tree) => Show(tree).Where(node => node.Element.Parent.Name != "Tree").Select(node => node.Q<Label>(className: "kodama-caption")?.text ?? node.Q<TextField>(className: "kodama-case")?.value).ToArray();
 
             Assert.That(Captions("<Switch2 variable='{x}' case_1='a' case_2='b'><AlwaysSuccess/><AlwaysSuccess/><AlwaysFailure/></Switch2>"), Is.EquivalentTo(new[] { "a", "b", "default" }));
             Assert.That(Captions("<IfElse if='true'><AlwaysSuccess/><AlwaysFailure/></IfElse>"), Is.EquivalentTo(new[] { "then", "else" }));
@@ -63,15 +69,14 @@ namespace Kodama.Tests
         public void KeepsNodesWhenOnlyValuesChange()
         {
             var graph = new TreeGraphView();
-            XmlTextElement Parse(string tree) => XmlTextDocument.Parse($"<Kodama><Tree id='A'>{tree}</Tree></Kodama>", "t.xml").Root.Children[0];
-            graph.Show(Parse("<Sequence><Sleep milliseconds='10'/></Sequence>"), true);
+            Show(graph, "<Sequence><Sleep milliseconds='10'/></Sequence>", true);
             var before = graph.nodes.ToList();
 
-            graph.Show(Parse("<Sequence><Sleep milliseconds='20'/></Sequence>"), false);
+            Show(graph, "<Sequence><Sleep milliseconds='20'/></Sequence>", false);
             Assert.That(graph.nodes.ToList(), Is.EqualTo(before));
             Assert.That(before.Cast<GraphNodeView>().SelectMany(TextsOf), Is.EqualTo(new[] { "20" }));
 
-            graph.Show(Parse("<Sequence><Sleep milliseconds='20'/><AlwaysSuccess/></Sequence>"), false);
+            Show(graph, "<Sequence><Sleep milliseconds='20'/><AlwaysSuccess/></Sequence>", false);
             Assert.That(graph.nodes.ToList().Count, Is.EqualTo(3));
         }
 
@@ -79,14 +84,13 @@ namespace Kodama.Tests
         public void ReplacesTheShownTree()
         {
             var graph = new TreeGraphView();
-            var root = XmlTextDocument.Parse("<Kodama><Tree id='A'><Sequence><AlwaysSuccess/></Sequence></Tree><Tree id='B'><AlwaysFailure/></Tree></Kodama>", "t.xml").Root;
-            graph.Show(root.Children[0], true);
-            graph.Show(root.Children[1], true);
+            Show(graph, "<Sequence><AlwaysSuccess/></Sequence>", true);
+            Show(graph, "<AlwaysFailure/>", true);
 
             Assert.That(graph.nodes.ToList().Select(node => node.title), Is.EqualTo(new[] { "AlwaysFailure" }));
             Assert.That(graph.edges.ToList(), Is.Empty);
 
-            graph.Show(null, true);
+            graph.Show(null, null, new GraphFragment[0], true);
             Assert.That(graph.nodes.ToList(), Is.Empty);
         }
     }

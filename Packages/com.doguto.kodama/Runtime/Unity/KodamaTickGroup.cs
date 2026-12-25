@@ -26,6 +26,9 @@ namespace Kodama
             if (index >= 0) trees[index] = null;
         }
 
+        // 実行中のツリーの表示が読む. null を含む
+        internal IReadOnlyList<Tree> Trees => trees;
+
         void Update()
         {
             var count = trees.Count;

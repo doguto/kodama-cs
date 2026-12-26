@@ -272,8 +272,8 @@ L 651.069686 89.1072
    </g>
    <g id="patch_11">
     <path d="M -78269.710817 98.365091 
-L 480.54521 98.365091 
-L 480.54521 120.531872 
+L 480.806385 98.365091 
+L 480.806385 120.531872 
 L -78269.710817 120.531872 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #257de0"/>
@@ -324,7 +324,7 @@ L 413.047385 89.1072
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_22">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="484.54521" y="111.931919" transform="rotate(-0 484.54521 111.931919)">68 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="484.806385" y="111.931919" transform="rotate(-0 484.806385 111.931919)">68 ns</text>
    </g>
    <g id="text_23">
     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="504.757153" y="144.530126" transform="rotate(-0 504.757153 144.530126)">122 ns</text>

@@ -10,7 +10,7 @@ namespace Kodama
         public uint Version;
 
         // While の条件が読むスロットだけが持つ
-        public Blackboard Watcher;
+        public Blackboard Blackboard;
 
         public abstract SlotType Type { get; }
 
@@ -18,7 +18,7 @@ namespace Kodama
         public void Bump()
         {
             Version++;
-            if (Watcher != null) Watcher.WatchedVersion++;
+            if (Blackboard != null) Blackboard.WatchedVersion++;
         }
 
         // 同じ型のスロットから値だけを写す. 版は変えない
@@ -37,7 +37,7 @@ namespace Kodama
         // センサの値のように同じ値が毎 tick 書かれても、条件を評価し直さない
         public void Write(T value)
         {
-            var isSame = Watcher != null && isComparable && EqualityComparer<T>.Default.Equals(Value, value);
+            var isSame = Blackboard != null && isComparable && EqualityComparer<T>.Default.Equals(Value, value);
             Value = value;
             if (isSame) Version++;
             else Bump();

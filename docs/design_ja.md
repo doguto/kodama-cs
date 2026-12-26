@@ -146,7 +146,7 @@ Template には型付き AST を持たせ、`Instantiate` でその個体のス�
 
 `While` の条件は、読むキーの値が変わった tick だけ評価し直す.
 
-- `Generator` が条件の読むスロットを調べ、`Instantiate` で印（`Slot.Watcher`）を付ける. 印のあるスロットの値が変わると Blackboard の `WatchedVersion` が進む. `Strand` は、前に条件を確かめたときから進んでいなければ条件を飛ばす
+- `Generator` が条件の読むスロットを調べ、`Instantiate` で印（`Slot.Blackboard`）を付ける. 印のあるスロットの値が変わると Blackboard の `WatchedVersion` が進む. `Strand` は、前に条件を確かめたときから進んでいなければ条件を飛ばす
 - 版はスロットごとではなく Blackboard に1つ. 変わらない tick の確認が、条件の数によらず1回の比較で済む. 代わりに、どれか1つが変わると実行中の経路の条件をすべて評価し直す
 - bool・数値・string は、同じ値を書いても進めない（センサの値を毎 tick 書いてよい）. ほかの型は書くたびに進める
 - ScriptFunction は、`Evaluate` が `In` の値・定数・ローカル変数・組み込みの演算子・`System.Math` だけを使うと Source Generator が言い切れるときだけ飛ばす. `[KodamaInject]`・`Context`・フィールド・参照型の中身などを読むものを含む条件は、毎 tick 評価する

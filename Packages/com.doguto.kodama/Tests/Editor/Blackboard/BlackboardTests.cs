@@ -62,12 +62,12 @@ namespace Kodama.Tests
         {
             var blackboard = new Blackboard();
             var slot = (Slot<int>)blackboard.Allocate(Layout(Key<int>("hp")))[0];
-            var version = slot.Version;
+            Assert.That(slot.IsWritten, Is.False);
 
             blackboard.Set("hp", 50);
 
             Assert.That(slot.Value, Is.EqualTo(50));
-            Assert.That(slot.Version, Is.Not.EqualTo(version));
+            Assert.That(slot.IsWritten, Is.True);
         }
 
         [Test]
@@ -76,7 +76,7 @@ namespace Kodama.Tests
             var blackboard = new Blackboard();
             var slot = (Slot<int>)blackboard.Allocate(Layout(Key<int>("hp")))[0];
 
-            slot.Value = 30;
+            slot.Write(30);
 
             Assert.That(blackboard.Get<int>("hp"), Is.EqualTo(30));
         }
@@ -97,7 +97,7 @@ namespace Kodama.Tests
         {
             var blackboard = new Blackboard();
             var first = (Slot<int>)blackboard.Allocate(Layout(Key<int>("hp")))[0];
-            first.Value = 30;
+            first.Write(30);
 
             var second = blackboard.Allocate(Layout(Key<string>("name"), Key<int>("hp")));
 

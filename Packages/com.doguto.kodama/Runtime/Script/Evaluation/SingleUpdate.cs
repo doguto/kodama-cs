@@ -12,12 +12,6 @@ namespace Kodama
             this.value = value;
         }
 
-        public override void Execute()
-        {
-            var newValue = (float)default(TOperator).Apply(slot.Value, value.Evaluate());
-            if (slot.Value == newValue) return;
-            slot.Value = newValue;
-            slot.Bump();
-        }
+        public override void Execute() => slot.Write((float)default(TOperator).Apply(slot.Value, value.Evaluate()));
     }
 }

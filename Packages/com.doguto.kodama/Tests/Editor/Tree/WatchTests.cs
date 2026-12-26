@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Kodama.Tests
 {
@@ -92,6 +93,50 @@ namespace Kodama.Tests
 
             blackboard.Set("x", 0);
             Assert.That(tree.Tick(), Is.Not.EqualTo(Status.Running));
+        }
+
+        enum Mode { Idle, Attack }
+
+        struct Plain
+        {
+            public int X;
+        }
+
+        static readonly object[] valuePairs =
+        {
+            new object[] { Mode.Idle, Mode.Attack },
+            new object[] { new Vector3(1, 2, 3), new Vector3(1, 2, 4) },
+            new object[] { new Plain { X = 1 }, new Plain { X = 2 } },
+            new object[] { "a", "b" },
+            new object[] { 1.5f, 2.5f },
+        };
+
+        [TestCaseSource(nameof(valuePairs))]
+        public void EveryTypeAdvancesOnlyWhenTheValueChanges<T>(T first, T second)
+        {
+            var slot = new Slot<T>(first) { Blackboard = blackboard };
+            var version = blackboard.WatchedVersion;
+
+            slot.Write(first);
+            Assert.That(blackboard.WatchedVersion, Is.EqualTo(version));
+
+            slot.Write(second);
+            Assert.That(blackboard.WatchedVersion, Is.EqualTo(version + 1));
+            Assert.That(slot.Value, Is.EqualTo(second));
+        }
+
+        // 値が既定値と同じでも、書いたものは残す
+        [TestCase(true)]
+        [TestCase(false)]
+        public void InitialValueDoesNotOverwriteAWrittenDefault(bool isWrittenByScript)
+        {
+            const string variable = "<Variable name='n' type='int' initial_value='5'/>";
+            if (isWrittenByScript) Build("<Script code='n := 0'/>").Tick();
+            else blackboard.Set("n", 0L);
+
+            Build(variable + "<AlwaysSuccess/>");
+
+            Assert.That(blackboard.Get<long>("n"), Is.Zero);
         }
 
         [Test]

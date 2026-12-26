@@ -76,17 +76,17 @@ public static class Probe
 {
     public static object Run()
     {
-        var speed = new Slot<float> { Value = 4 };
+        var speed = new Slot<float>(4);
         var arrived = new Slot<bool>();
         var body = new Body { X = 8 };
         var node = new MoveTo();
         node.Bind(new Slot[] { speed, arrived }, new InjectTable().Add(body));
 
         node.Step();
-        return body.X + "" "" + arrived.Value + "" "" + arrived.Version;
+        return body.X + "" "" + arrived.Value;
     }
 }");
-            Assert.That(result, Is.EqualTo("12 True 1"));
+            Assert.That(result, Is.EqualTo("12 True"));
         }
 
         [Test]
@@ -133,7 +133,7 @@ public static class Probe
         foreach (var port in Patrol.KodamaPorts)
         {
             var slot = port.CreateDefaultSlot();
-            var value = slot == null ? null : slot.GetType().GetField(""Value"").GetValue(slot);
+            var value = slot == null ? null : slot.GetType().GetProperty(""Value"").GetValue(slot);
             if (value is Vector3 v) value = v.x + "","" + v.y + "","" + v.z;
             values.Add(slot == null ? ""none"" : System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
         }
@@ -169,7 +169,7 @@ public static class Probe
 {
     public static object Run()
     {
-        var value = new Slot<string> { Value = ""a"" };
+        var value = new Slot<string>(""a"");
         var result = new Slot<string>();
         var node = new Game.AI.Nodes.Hold<string>();
         node.Bind(new Slot[] { value, result }, new InjectTable());

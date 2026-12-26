@@ -53,22 +53,6 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void VersionChangesOnEveryWrite()
-        {
-            var slots = Allocate(new Blackboard(), "hp");
-            var writer = new PortBinder(slots).Out<int>(0);
-            var reader = new PortBinder(slots).In<int>(0);
-
-            var before = reader.Version;
-            writer.Set(1);
-            var afterFirst = reader.Version;
-            writer.Set(1);
-
-            Assert.That(afterFirst, Is.Not.EqualTo(before));
-            Assert.That(reader.Version, Is.Not.EqualTo(afterFirst), "changes even when the same value is written");
-        }
-
-        [Test]
         public void DefaultValueIsUsedWhenThePortIsOmitted()
         {
             var speed = PortSchema.In<float>("speed", 3.5f);

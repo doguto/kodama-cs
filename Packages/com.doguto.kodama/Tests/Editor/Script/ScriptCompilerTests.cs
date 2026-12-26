@@ -93,7 +93,7 @@ namespace Kodama.Tests
                 return context =>
                 {
                     var function = new IsPositive();
-                    function.Bind(new[] { index < 0 ? new Slot<long> { Value = literal } : context.Slots[index] }, context.InjectTable);
+                    function.Bind(new[] { index < 0 ? new Slot<long>(literal) : context.Slots[index] }, context.InjectTable);
                     function.context = context.Context;
                     Functions.Add(function);
                     return function;
@@ -293,27 +293,26 @@ namespace Kodama.Tests
         }
 
         [Test]
-        public void BumpsTheVersionOnlyWhenTheValueChanges()
+        public void AdvancesTheWatchedVersionOnlyWhenTheValueChanges()
         {
             var blackboard = new Blackboard();
             var instance = new Fixture(new string[0], new[] { "x := n; s := t" }, Key<int>("n"), Key<int>("x"), Key<string>("s"), Key<string>("t")).Instantiate(blackboard);
-            var x = blackboard.Allocate(new SlotLayout(new[] { Key<int>("x") }))[0];
-            var s = blackboard.Allocate(new SlotLayout(new[] { Key<string>("s") }))[0];
+            foreach (var slot in blackboard.Allocate(new SlotLayout(new[] { Key<int>("x"), Key<string>("s") })))
+            {
+                slot.Blackboard = blackboard;
+            }
             blackboard.Set("n", 1);
             blackboard.Set("t", "a");
 
             instance.Execute();
-            var xVersion = x.Version;
-            var sVersion = s.Version;
+            var version = blackboard.WatchedVersion;
             instance.Execute();
-            Assert.That(x.Version, Is.EqualTo(xVersion));
-            Assert.That(s.Version, Is.EqualTo(sVersion));
+            Assert.That(blackboard.WatchedVersion, Is.EqualTo(version));
 
             blackboard.Set("n", 2);
             blackboard.Set("t", "b");
             instance.Execute();
-            Assert.That(x.Version, Is.Not.EqualTo(xVersion));
-            Assert.That(s.Version, Is.Not.EqualTo(sVersion));
+            Assert.That(blackboard.WatchedVersion, Is.EqualTo(version + 2));
         }
 
         [Test]

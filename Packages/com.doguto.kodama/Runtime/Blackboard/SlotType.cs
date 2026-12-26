@@ -35,7 +35,7 @@ namespace Kodama
         {
             var parser = LiteralParserRegistry.GetParser<T>();
             if (parser == null || !parser.TryParse(text, out var value)) return null;
-            return new Slot<T> { Value = value };
+            return new Slot<T>(value);
         }
     }
 }

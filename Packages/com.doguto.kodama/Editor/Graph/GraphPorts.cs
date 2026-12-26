@@ -89,7 +89,7 @@ namespace Kodama.Editor
             return new GraphPort(schema.Name, choices == null || schema.IsOutput ? GraphPortKind.Value : GraphPortKind.Choice)
             {
                 Choices = choices ?? Array.Empty<string>(),
-                Default = slot == null ? "" : Format(slot.GetType().GetField(nameof(Slot<int>.Value)).GetValue(slot)),
+                Default = slot == null ? "" : Format(slot.GetType().GetProperty(nameof(Slot<int>.Value)).GetValue(slot)),
                 IsRequired = !schema.HasDefault,
                 CanBeLiteral = !schema.IsOutput,
                 CanBeKey = true,

@@ -39,7 +39,7 @@ namespace Kodama
             for (var i = 0; i < slots.Length; i++)
             {
                 // すでに書き込まれた値は残す
-                if (initialValues[i] != null && slots[i].Version == 0) slots[i].CopyValue(initialValues[i]);
+                if (initialValues[i] != null && !slots[i].IsWritten) slots[i].CopyValue(initialValues[i]);
             }
 
             foreach (var slot in watchedSlots)
@@ -47,7 +47,7 @@ namespace Kodama
                 slots[slot].Blackboard = blackboard;
             }
 
-            // 初期値は版を変えずに写すので、同じ Blackboard を使うほかのツリーに知らせる
+            // 初期値を写しても版は進まないので、同じ Blackboard を使うほかのツリーに知らせる
             blackboard.WatchedVersion++;
 
             var nodes = new Node[factories.Length];

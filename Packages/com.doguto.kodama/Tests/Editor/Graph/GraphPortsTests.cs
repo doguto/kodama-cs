@@ -11,6 +11,17 @@ namespace Kodama.Tests
         static GraphPort[] Get(string node) => GraphPorts.Get(Parse(node).Children[0]).ToArray();
 
         [Test]
+        public void DefaultValuesAreShownAsWrittenInTheDefinition()
+        {
+            var schemas = new[] { PortSchema.In("speed", 3.5f), PortSchema.In("loop", true), PortSchema.In<int>("count") };
+            ComponentRegistry.Add("GraphPortsDefault", ComponentCategory.Action, schemas, () => new AlwaysSuccessNode());
+
+            var ports = Get("<GraphPortsDefault/>");
+
+            Assert.That(System.Array.ConvertAll(ports, port => port.Default), Is.EqualTo(new[] { "3.5", "true", "" }));
+        }
+
+        [Test]
         public void ListsOmittedAttributesWithDefaults()
         {
             var ports = Get("<While if='x'><AlwaysSuccess/></While>");

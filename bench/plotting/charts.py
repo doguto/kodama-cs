@@ -36,8 +36,8 @@ SCALING = {
     ),
     "check": (
         "depth_check",
-        "Depth N, a condition checked every tick at each level, leaf keeps Running",
-        "1 tick, per depth. Bonsai checks a condition only when a value has changed",
+        "Depth N, a condition at each level, leaf keeps Running",
+        "1 tick, per depth. kodama and Bonsai check a condition only when a value has changed",
         "ns",
         UNOPTIMIZED,
     ),

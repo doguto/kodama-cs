@@ -7,10 +7,10 @@ namespace Kodama.Tests
         static TestTree T(Node node, params TestTree[] children) => new TestTree(node, children);
 
         static TestTree Parallel(int successThreshold, int failureThreshold, params TestTree[] children) =>
-            new TestTree((nodes, maxDepth, indices) => new ParallelNode(successThreshold, failureThreshold, nodes, maxDepth, indices), children);
+            new TestTree((nodes, maxDepth, indices) => new ParallelNode(successThreshold, failureThreshold, nodes, maxDepth, new WatchedVersion(), indices), children);
 
         static TestTree ParallelAll(int failureThreshold, params TestTree[] children) =>
-            new TestTree((nodes, maxDepth, indices) => new ParallelAllNode(failureThreshold, nodes, maxDepth, indices), children);
+            new TestTree((nodes, maxDepth, indices) => new ParallelAllNode(failureThreshold, nodes, maxDepth, new WatchedVersion(), indices), children);
 
         static ScriptedAction Returns(Status status) => new ScriptedAction { Behavior = () => status };
 

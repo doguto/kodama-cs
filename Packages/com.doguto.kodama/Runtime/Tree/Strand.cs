@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Unity.IL2CPP.CompilerServices;
 using UnityEngine.Assertions;
 
@@ -20,13 +21,20 @@ namespace Kodama
         readonly int[] checkpoints;
         int checkpointCount;
 
+        // checkpoints のうち、毎 tick Check するもの（IsWatched でないもの）の数
+        int unwatchedCount;
+
+        readonly WatchedVersion watched;
+        uint checkedVersion;
+
         // Start されてまだ積んでいない根. 入る前に Check されないよう、Start では積まない
         const int NoRoot = -1;
         int pendingRoot = NoRoot;
 
-        internal Strand(Node[] nodes, int maxDepth)
+        internal Strand(Node[] nodes, int maxDepth, WatchedVersion watched)
         {
             this.nodes = nodes;
+            this.watched = watched;
             path = new int[maxDepth];
             checkpoints = new int[maxDepth];
         }
@@ -50,16 +58,26 @@ namespace Kodama
                 var interrupted = false;
 
                 // Check するノードを根に近い順に Check する. Running でなければ、その上を外してそのノードの結果にする
-                for (var checkpoint = 0; checkpoint < checkpointCount; checkpoint++)
+                var version = watched.Value;
+                if (unwatchedCount != 0 || version != checkedVersion)
                 {
-                    var position = checkpoints[checkpoint];
-                    var status = nodes[path[position]].Check();
-                    if (status == Status.Running) continue;
+                    for (var checkpoint = 0; checkpoint < checkpointCount; checkpoint++)
+                    {
+                        var position = checkpoints[checkpoint];
+                        var node = nodes[path[position]];
+                        // 途中の Check が書き込むこともあるので、読み直して比べる
+                        if (node.IsWatched && watched.Value == checkedVersion) continue;
 
-                    Truncate(position + 1);
-                    result = (NodeResult)status;
-                    interrupted = true;
-                    break;
+                        var status = node.Check();
+                        if (status == Status.Running) continue;
+
+                        Truncate(position + 1);
+                        result = (NodeResult)status;
+                        interrupted = true;
+                        break;
+                    }
+
+                    checkedVersion = version;
                 }
 
                 if (!interrupted)
@@ -76,7 +94,12 @@ namespace Kodama
                 {
                     var child = ~(int)result;
                     var node = nodes[child];
-                    if (node.NeedCheck) checkpoints[checkpointCount++] = pathSize;
+                    if (node.NeedCheck)
+                    {
+                        checkpoints[checkpointCount++] = pathSize;
+                        if (!node.IsWatched) unwatchedCount++;
+                    }
+
                     path[pathSize++] = child;
                     node.RecordEnter();
 
@@ -102,7 +125,7 @@ namespace Kodama
                 var finished = (Status)result;
                 pathSize--;
                 nodes[path[pathSize]].RecordExit(finished);
-                if (checkpointCount != 0 && checkpoints[checkpointCount - 1] == pathSize) checkpointCount--;
+                PopCheckpoint();
                 if (pathSize == 0) return finished;
                 result = nodes[path[pathSize - 1]].Next(finished);
             }
@@ -122,8 +145,17 @@ namespace Kodama
                 nodes[path[pathSize - 1]].Halt();
                 pathSize--;
                 nodes[path[pathSize]].RecordExit(Status.Idle);
-                if (checkpointCount != 0 && checkpoints[checkpointCount - 1] == pathSize) checkpointCount--;
+                PopCheckpoint();
             }
+        }
+
+        // pathSize を減らしたあとに呼ぶ
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        void PopCheckpoint()
+        {
+            if (checkpointCount == 0 || checkpoints[checkpointCount - 1] != pathSize) return;
+            checkpointCount--;
+            if (!nodes[path[pathSize]].IsWatched) unwatchedCount--;
         }
     }
 }

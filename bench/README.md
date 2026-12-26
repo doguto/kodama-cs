@@ -39,7 +39,7 @@ The Windows clock advances in steps of 100 ns, so the scenarios tick 32 agents i
 
 One tick of a tree with a single leaf (`Noop`): the minimum cost of a tick.
 
-Active Logic takes 5.3 ns, kodama 12 ns, Fluid 61 ns, Bonsai 71 ns, Unity Behavior 439 ns and NPBehave 999 ns. Active Logic is the fastest because it has no node objects: the tree is itself a C# expression (so it cannot be changed from a definition file or an editor).
+Active Logic takes 5.5 ns, kodama 12 ns, Fluid 59 ns, Bonsai 71 ns, Unity Behavior 437 ns and NPBehave 985 ns. Active Logic is the fastest because it has no node objects: the tree is itself a C# expression (so it cannot be changed from a definition file or an editor).
 
 ![leaf, IL2CPP](results/charts/il2cpp/leaf.svg)
 ![leaf, Mono](results/charts/mono/leaf.svg)
@@ -52,7 +52,7 @@ Active Logic takes 5.3 ns, kodama 12 ns, Fluid 61 ns, Bonsai 71 ns, Unity Behavi
 
 Time until the Sequence finishes (one full pass).
 
-With optimization on, kodama groups the run of Noops into one `SyncSequence`. At N=1024, a pass takes 3.0 μs in kodama (about 3 ns per leaf), 3.7 μs in Active Logic, 15.2 μs in NPBehave, 24.7 μs in Fluid, 99 μs in Bonsai and 308 μs in Unity Behavior.
+With optimization on, kodama groups the run of Noops into one `SyncSequence`. At N=1024, a pass takes 3.0 μs in kodama (about 3 ns per leaf), 3.7 μs in Active Logic, 15.0 μs in NPBehave, 23.4 μs in Fluid, 102 μs in Bonsai and 310 μs in Unity Behavior.
 
 ![wide sequence, IL2CPP](results/charts/il2cpp/wide_sequence.svg)
 ![wide sequence, Mono](results/charts/mono/wide_sequence.svg)
@@ -66,8 +66,8 @@ With optimization on, kodama groups the run of Noops into one `SyncSequence`. At
 
 Time per tick. To measure the execution model (strands) rather than the optimizer, the kodama numbers are with optimization off (with it on, single-child Sequences are folded and `Sequence<N>` becomes a single leaf).
 
-- `Sequence<N>`: kodama resumes from the tip of the running path, so it stays at about 10 ns regardless of depth. Bonsai (31 ns) and NPBehave (192 ns) are also constant. The others walk down from the root every tick, so the cost grows with depth (at depth 200: Active Logic 1.0 μs, Unity Behavior 4.2 μs, Fluid 4.2 μs)
-- `Check<N>`: every level's condition is evaluated every tick, so kodama also grows with depth (about 5.9 ns per level, 1.2 μs at depth 200). At depth 200: Active Logic 182 ns, Fluid 3.3 μs, NPBehave 14.7 μs, Unity Behavior 76 μs. Bonsai checks a condition only when it is notified that a value has changed, so it stays at 31 ns
+- `Sequence<N>`: kodama resumes from the tip of the running path, so it stays at about 11 ns regardless of depth. Bonsai (31 ns) and NPBehave (191 ns) are also constant. The others walk down from the root every tick, so the cost grows with depth (at depth 200: Active Logic 1.0 μs, Unity Behavior 4.2 μs, Fluid 4.3 μs)
+- `Check<N>`: kodama and Bonsai check a condition only when a value it reads has changed, so they stay at 11 ns and 32 ns regardless of depth. The others evaluate every level's condition every tick, so the cost grows with depth (at depth 200: Active Logic 182 ns, Fluid 3.0 μs, NPBehave 13.9 μs, Unity Behavior 77 μs)
 
 ![depth sequence, IL2CPP](results/charts/il2cpp/depth_sequence.svg)
 ![depth sequence, Mono](results/charts/mono/depth_sequence.svg)
@@ -82,7 +82,7 @@ Time per tick. To measure the execution model (strands) rather than the optimize
 
 Time for one full pass. To show the effect of build-time optimization, kodama is measured with optimization on and off. With it on, adjacent Scripts are merged into one. In the other libraries the same work is a C# leaf, which favors them since no script is interpreted.
 
-At N=256, kodama takes 1.7 μs with optimization and 4.4 μs without (2.6x). Active Logic takes 950 ns, NPBehave 4.6 μs, Fluid 6.2 μs, Bonsai 25.1 μs and Unity Behavior 83 μs.
+At N=256, kodama takes 1.6 μs with optimization and 4.2 μs without (2.7x). Active Logic takes 950 ns, NPBehave 4.6 μs, Fluid 5.8 μs, Bonsai 25.9 μs and Unity Behavior 84 μs.
 
 ![script sequence, IL2CPP](results/charts/il2cpp/script_sequence.svg)
 ![script sequence, Mono](results/charts/mono/script_sequence.svg)
@@ -95,7 +95,7 @@ At N=256, kodama takes 1.7 μs with optimization and 4.4 μs without (2.6x). Act
 
 Time per tick. Not all of the other libraries have subtrees that take arguments, so only kodama is measured.
 
-kodama expands SubTrees at build time and resolves keys to slots, so it stays at about 12 ns regardless of depth, with or without optimization.
+kodama expands SubTrees at build time and resolves keys to slots, so it stays at about 13 ns regardless of depth, with or without optimization.
 
 ![subtree nest, IL2CPP](results/charts/il2cpp/subtree_nest.svg)
 ![subtree nest, Mono](results/charts/mono/subtree_nest.svg)
@@ -115,20 +115,20 @@ Six robot trees are run to measure the distribution of tick times (p50, p99). Af
 
 Nodes are counted with SubTrees expanded (excluding the two outer nodes that repeat the whole tree).
 
-kodama has the lowest p99 in all six. For p50, Bonsai is fastest in `sorter` and `match` with kodama second, and kodama is fastest in the other four (all the same on Mono). GC allocation per tick is 0 in all six for kodama, Fluid and Unity Behavior.
+kodama is fastest in all six, in both p50 and p99 (on Mono as well). GC allocation per tick is 0 in all six for kodama, Fluid and Unity Behavior.
 
 #### Delivery robot
 
-Uses SubTree (argument remapping), `Timeout`, `Retry`, `Script` and output ports. The only condition checked every tick is the battery.
+Uses SubTree (argument remapping), `Timeout`, `Retry`, `Script` and output ports. The only condition monitored throughout is the battery.
 
 ![delivery, IL2CPP](results/charts/il2cpp/delivery.svg)
 ![delivery, Mono](results/charts/mono/delivery.svg)
 
-p50 is 23 ns for kodama, 31 ns for Bonsai, 124 ns for Active Logic, 134 ns for Fluid, 284 ns for NPBehave and 447 ns for Unity Behavior (19x). p99 is lowest for kodama at 90 ns, followed by Fluid at 214 ns.
+p50 is 16 ns for kodama, 31 ns for Bonsai, 124 ns for Active Logic, 134 ns for Fluid, 283 ns for NPBehave and 449 ns for Unity Behavior (29x). p99 is lowest for kodama at 91 ns, followed by Fluid at 216 ns.
 
 #### Ball shooter
 
-Checks the emergency stop every tick.
+Monitors the emergency stop throughout.
 
 ```xml
 <While if="!emergency">
@@ -144,25 +144,25 @@ Checks the emergency stop every tick.
 ![shooter, IL2CPP](results/charts/il2cpp/shooter.svg)
 ![shooter, Mono](results/charts/mono/shooter.svg)
 
-p50 is 22 ns for kodama, 38 ns for Bonsai, 64 ns for Active Logic, 78 ns for Fluid, 299 ns for NPBehave and 401 ns for Unity Behavior (18x). p99 is lowest for kodama at 54 ns, followed by Active Logic at 90 ns.
+p50 is 16 ns for kodama, 39 ns for Bonsai, 64 ns for Active Logic, 78 ns for Fluid, 302 ns for NPBehave and 402 ns for Unity Behavior (26x). p99 is lowest for kodama at 45 ns, followed by Active Logic at 92 ns.
 
 #### Line-trace relay
 
-Checks the match time every tick.
+Monitors the match time throughout.
 
 ![relay, IL2CPP](results/charts/il2cpp/relay.svg)
 ![relay, Mono](results/charts/mono/relay.svg)
 
-p50 is 22 ns for kodama, 38 ns for Bonsai, 103 ns for Fluid, 128 ns for Active Logic, 300 ns for NPBehave and 419 ns for Unity Behavior (19x). p99 is lowest for kodama at 113 ns, followed by Active Logic at 264 ns.
+p50 is 15 ns for kodama, 38 ns for Bonsai, 103 ns for Fluid, 139 ns for Active Logic, 298 ns for NPBehave and 423 ns for Unity Behavior (29x). p99 is lowest for kodama at 104 ns, followed by Active Logic at 276 ns.
 
 #### Ball collector
 
-Checks the battery every tick.
+Monitors the battery throughout.
 
 ![collector, IL2CPP](results/charts/il2cpp/collector.svg)
 ![collector, Mono](results/charts/mono/collector.svg)
 
-p50 is 25 ns for kodama, 39 ns for Bonsai, 134 ns for Fluid, 166 ns for Active Logic, 300 ns for NPBehave and 444 ns for Unity Behavior (18x). p99 is lowest for kodama at 115 ns, followed by Fluid at 347 ns.
+p50 is 16 ns for kodama, 39 ns for Bonsai, 135 ns for Fluid, 171 ns for Active Logic, 299 ns for NPBehave and 446 ns for Unity Behavior (29x). p99 is lowest for kodama at 119 ns, followed by Fluid at 351 ns.
 
 #### Color sorter
 
@@ -171,16 +171,16 @@ Uses 18 SubTrees, `Switch5`, `ParallelAll`, `Fallback` + `If` and nested `While`
 ![sorter, IL2CPP](results/charts/il2cpp/sorter.svg)
 ![sorter, Mono](results/charts/mono/sorter.svg)
 
-p50 is 59 ns for Bonsai, 84 ns for kodama, 221 ns for Fluid, 264 ns for Active Logic, 413 ns for NPBehave and 683 ns for Unity Behavior. Bonsai does not check conditions every tick, so ticks where nothing changes are cheap. Ticks where a value changed are expensive: p99 is 292 ns for kodama and 2.1 μs for Bonsai.
+p50 is 30 ns for kodama, 60 ns for Bonsai, 225 ns for Fluid, 275 ns for Active Logic, 408 ns for NPBehave and 687 ns for Unity Behavior. kodama and Bonsai do not check conditions every tick, so ticks where nothing changes are cheap. Ticks where a value changed are expensive in Bonsai: p99 is 278 ns for kodama and 2.1 μs for Bonsai.
 
 #### Team match
 
-Chooses the referee's phase with `Switch3` and checks the emergency stop every tick.
+Chooses the referee's phase with `Switch3` and monitors the emergency stop throughout.
 
 ![match, IL2CPP](results/charts/il2cpp/match.svg)
 ![match, Mono](results/charts/mono/match.svg)
 
-p50 is 41 ns for Bonsai, 77 ns for kodama, 209 ns for Fluid, 274 ns for Active Logic, 482 ns for NPBehave and 867 ns for Unity Behavior. p99 is 215 ns for kodama and 2.9 μs for Bonsai. GC allocation per tick is 113 bytes for Bonsai and 136 bytes for NPBehave.
+p50 is 17 ns for kodama, 41 ns for Bonsai, 216 ns for Fluid, 281 ns for Active Logic, 468 ns for NPBehave and 869 ns for Unity Behavior. p99 is 156 ns for kodama and 3.0 μs for Bonsai. GC allocation per tick is 113 bytes for Bonsai and 136 bytes for NPBehave.
 
 ### Agents
 
@@ -191,7 +191,7 @@ Time to create one delivery robot tree.
 ![instantiate, IL2CPP](results/charts/il2cpp/instantiate.svg)
 ![instantiate, Mono](results/charts/mono/instantiate.svg)
 
-Active Logic takes 0.8 μs, Fluid 5.9 μs, kodama 8.1 μs, NPBehave 8.1 μs, Bonsai 208 μs and Unity Behavior 270 μs. kodama allocates 2.6 KB; Active Logic allocates the least, 0.4 KB.
+Active Logic takes 0.8 μs, Fluid 5.7 μs, NPBehave 8.2 μs, kodama 8.5 μs, Bonsai 210 μs and Unity Behavior 270 μs. kodama allocates 2.6 KB; Active Logic allocates the least, 0.4 KB.
 
 #### Many agents
 
@@ -200,11 +200,12 @@ p50 time to tick N delivery robots once each per frame. Their starts are spread 
 ![crowd, IL2CPP](results/charts/il2cpp/crowd.svg)
 ![crowd, Mono](results/charts/mono/crowd.svg)
 
-With 10,000 agents, kodama takes 0.96 ms, Fluid 2.0 ms, Bonsai 2.1 ms, Active Logic 2.6 ms, Unity Behavior 7.1 ms and NPBehave 41 ms.
+With 10,000 agents, kodama takes 0.88 ms, Fluid 2.0 ms, Bonsai 2.1 ms, Active Logic 2.5 ms, Unity Behavior 7.1 ms and NPBehave 41 ms.
 
 ## Differences between libraries
 
 - kodama advances only one Action per tick (same as the C++ version). In the other libraries, when a leaf finishes, the next one starts within the same tick, so the work per tick is not exactly equal in the scenarios and in the many-agents case
+- kodama evaluates a `While` condition only on ticks where a value it reads has changed. To do so it compares values when a key read by a condition is written, but writing sensor values is not included in the measured time, so that cost does not appear in the numbers
 - Values read and written by leaves and conditions are on the Blackboard in kodama and in plain fields in the other libraries (which favors them). Unity Behavior alone also uses its Blackboard, except in the five scenarios other than the delivery robot
 - Active Logic has no way to notify a node that it was interrupted. We added handling that restarts nodes that were not called on the previous tick. Cases that vary the count or depth are written with loops and recursion. `Timeout` builds a log string every tick even in Release, so `status.log` is turned off
 - Bonsai advances only one node per `Update`, so one tick here runs until the root finishes or a leaf returns Running. The built-in `TimeLimit` does not run its child, so a fixed version is used. `Retry` is our own. Its allocations include subscribing to and unsubscribing from conditions (C# events written for this benchmark)

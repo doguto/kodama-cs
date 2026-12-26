@@ -16,12 +16,16 @@ namespace Kodama
         // <Variable> の初期値. 並びは layout と同じで、無いキーは null
         readonly Slot[] initialValues;
 
-        internal TreeTemplate(NodeFactory[] factories, int maxDepth, SlotLayout layout, Slot[] initialValues)
+        // While の条件が読むスロットの番号
+        readonly int[] watchedSlots;
+
+        internal TreeTemplate(NodeFactory[] factories, int maxDepth, SlotLayout layout, Slot[] initialValues, int[] watchedSlots)
         {
             this.factories = factories;
             this.maxDepth = maxDepth;
             this.layout = layout;
             this.initialValues = initialValues;
+            this.watchedSlots = watchedSlots;
         }
 
         // 個体を 1 つ作る. injectTable は [KodamaInject] に渡すもの.
@@ -38,13 +42,21 @@ namespace Kodama
                 if (initialValues[i] != null && slots[i].Version == 0) slots[i].CopyValue(initialValues[i]);
             }
 
+            foreach (var slot in watchedSlots)
+            {
+                slots[slot].Watched = blackboard.Watched;
+            }
+
+            // 初期値は版を変えずに写すので、同じ Blackboard を使うほかのツリーに知らせる
+            blackboard.Watched.Value++;
+
             var nodes = new Node[factories.Length];
-            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(ignoreTimeScale));
+            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(ignoreTimeScale), blackboard.Watched);
             for (var i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = factories[i](context);
             }
-            return new Tree(nodes, maxDepth, context.Context);
+            return new Tree(nodes, maxDepth, context.Context, blackboard.Watched);
         }
     }
 }

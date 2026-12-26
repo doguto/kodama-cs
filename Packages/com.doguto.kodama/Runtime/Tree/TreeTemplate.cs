@@ -51,12 +51,12 @@ namespace Kodama
             blackboard.WatchedVersion++;
 
             var nodes = new Node[factories.Length];
-            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(ignoreTimeScale), blackboard);
+            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(blackboard, ignoreTimeScale));
             for (var i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = factories[i](context);
             }
-            return new Tree(nodes, maxDepth, context.Context, blackboard);
+            return new Tree(nodes, maxDepth, context.Context);
         }
     }
 }

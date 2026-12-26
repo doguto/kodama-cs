@@ -5,9 +5,9 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Kodama.SourceGenerator
 {
     // ScriptFunction の結果が入力ポートの値だけで決まるかを調べる. 決まると言い切れないものはすべて false
-    static class PortReadAnalyzer
+    static class PureFunctionAnalyzer
     {
-        public static bool ReadsOnlyPorts(INamedTypeSymbol type, Compilation compilation)
+        public static bool IsPureFunction(INamedTypeSymbol type, Compilation compilation)
         {
             if (RegistrationSource.GetCategory(type) != "ScriptFunction") return false;
 

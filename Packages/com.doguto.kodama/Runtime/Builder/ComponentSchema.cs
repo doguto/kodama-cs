@@ -10,15 +10,15 @@ namespace Kodama
         public readonly Func<KodamaComponent> Factory;
 
         // ScriptFunction の結果が、入力ポートの値だけで決まる
-        public readonly bool ReadsOnlyPorts;
+        public readonly bool IsPureFunction;
 
-        public ComponentSchema(string name, ComponentCategory category, PortSchema[] ports, Func<KodamaComponent> factory, bool readsOnlyPorts = false)
+        public ComponentSchema(string name, ComponentCategory category, PortSchema[] ports, Func<KodamaComponent> factory, bool isPureFunction = false)
         {
             Name = name;
             Category = category;
             Ports = ports;
             Factory = factory;
-            ReadsOnlyPorts = readsOnlyPorts;
+            IsPureFunction = isPureFunction;
         }
 
         // 無ければ null

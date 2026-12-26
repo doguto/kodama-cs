@@ -283,7 +283,7 @@ namespace Kodama
                 case ScriptTernaryExpression ternary:
                     return CollectSlots(ternary.Condition, slots) && CollectSlots(ternary.WhenTrue, slots) && CollectSlots(ternary.WhenFalse, slots);
                 case ScriptCallExpression call:
-                    if (!ComponentRegistry.GetSchema(call.Name).ReadsOnlyPorts) return false;
+                    if (!ComponentRegistry.GetSchema(call.Name).IsPureFunction) return false;
                     foreach (var argument in call.Arguments)
                     {
                         if (argument.IsKey) slots.Add(layout.GetIndex(argument.Text));

@@ -8,7 +8,7 @@ namespace Kodama
         internal bool NeedCheck;
 
         // Check の結果が、WatchedVersion が進むまで変わらない
-        internal bool IsWatched;
+        internal bool CanSkipCheck;
 
         private protected Node(bool usesActionSlot)
         {

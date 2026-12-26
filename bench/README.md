@@ -18,12 +18,12 @@ Each library runs trees with the same behavior, and the time per tick is compare
 ## Environment
 
 OS: Windows 11
-CPU: Intel Core i7-13700H (pinned to P-cores)
+CPU: Intel Core i7-13700H (pinned to P-cores, boost disabled)
 Unity: 6000.0.72f1 (Release build, default stripping level)
 
-Median of 3 runs, with each library in its own process. Charts are shown for IL2CPP, then Mono. Numbers in the text are for IL2CPP.
+Median of 10 runs, with each library in its own process. See [Running](#running) for how it is measured. Charts are shown for IL2CPP, then Mono. Numbers in the text are for IL2CPP.
 
-The Windows clock advances in steps of 100 ns, so the scenarios tick 32 agents in the same state in a row and divide by 32 (steps of about 3 ns). p99 and p99.9 therefore come out smaller than in the C++ version, which times every tick separately.
+The Windows clock advances in steps of 100 ns, so the scenarios tick 32 agents in the same state in a row and divide by 32. The behavior is identical in every run, so for p50 and p99 the same tick is first averaged across the 10 runs after dropping the top and bottom quarters. Interrupts, and GC that happens on a different tick each run, are therefore left out; GC allocation is measured separately in bytes per tick. p99 comes out smaller than in the C++ version, which times every tick separately.
 
 ## Cases
 
@@ -39,7 +39,7 @@ The Windows clock advances in steps of 100 ns, so the scenarios tick 32 agents i
 
 One tick of a tree with a single leaf (`Noop`): the minimum cost of a tick.
 
-Active Logic takes 2.5 ns, kodama 15 ns, Fluid 29 ns, Bonsai 33 ns, Unity Behavior 207 ns and NPBehave 536 ns. Active Logic is the fastest because it has no node objects: the tree is itself a C# expression (so it cannot be changed from a definition file or an editor).
+Active Logic takes 5.3 ns, kodama 32 ns, Fluid 61 ns, Bonsai 71 ns, Unity Behavior 439 ns and NPBehave 999 ns. Active Logic is the fastest because it has no node objects: the tree is itself a C# expression (so it cannot be changed from a definition file or an editor).
 
 ![leaf, IL2CPP](results/charts/il2cpp/leaf.svg)
 ![leaf, Mono](results/charts/mono/leaf.svg)
@@ -52,7 +52,7 @@ Active Logic takes 2.5 ns, kodama 15 ns, Fluid 29 ns, Bonsai 33 ns, Unity Behavi
 
 Time until the Sequence finishes (one full pass).
 
-With optimization on, kodama groups the run of Noops into one `SyncSequence`. At N=1024, a pass takes 1.7 μs in Active Logic, 4.2 μs in kodama (about 4 ns per leaf), 8.3 μs in NPBehave, 11.5 μs in Fluid, 48 μs in Bonsai and 151 μs in Unity Behavior.
+With optimization on, kodama groups the run of Noops into one `SyncSequence`. At N=1024, a pass takes 3.7 μs in Active Logic, 9.3 μs in kodama (about 9 ns per leaf), 15.2 μs in NPBehave, 24.7 μs in Fluid, 99 μs in Bonsai and 308 μs in Unity Behavior.
 
 ![wide sequence, IL2CPP](results/charts/il2cpp/wide_sequence.svg)
 ![wide sequence, Mono](results/charts/mono/wide_sequence.svg)
@@ -66,8 +66,8 @@ With optimization on, kodama groups the run of Noops into one `SyncSequence`. At
 
 Time per tick. To measure the execution model (strands) rather than the optimizer, the kodama numbers are with optimization off (with it on, single-child Sequences are folded and `Sequence<N>` becomes a single leaf).
 
-- `Sequence<N>`: kodama resumes from the tip of the running path, so it stays at about 7 ns regardless of depth. Bonsai (14 ns) and NPBehave (88 ns) are also constant. The others walk down from the root every tick, so the cost grows with depth (at depth 200: Active Logic 462 ns, Unity Behavior 1.9 μs, Fluid 2.3 μs)
-- `Check<N>`: every level's condition is evaluated every tick, so kodama also grows with depth (about 3.8 ns per level, 757 ns at depth 200). At depth 200: Active Logic 83 ns, Fluid 1.7 μs, NPBehave 7.2 μs, Unity Behavior 37 μs. Bonsai checks a condition only when it is notified that a value has changed, so it stays at 14 ns
+- `Sequence<N>`: kodama resumes from the tip of the running path, so it stays at about 14 ns regardless of depth. Bonsai (31 ns) and NPBehave (192 ns) are also constant. The others walk down from the root every tick, so the cost grows with depth (at depth 200: Active Logic 1.0 μs, Unity Behavior 4.2 μs, Fluid 4.2 μs)
+- `Check<N>`: every level's condition is evaluated every tick, so kodama also grows with depth (about 5.8 ns per level, 1.2 μs at depth 200). At depth 200: Active Logic 182 ns, Fluid 3.3 μs, NPBehave 14.7 μs, Unity Behavior 76 μs. Bonsai checks a condition only when it is notified that a value has changed, so it stays at 31 ns
 
 ![depth sequence, IL2CPP](results/charts/il2cpp/depth_sequence.svg)
 ![depth sequence, Mono](results/charts/mono/depth_sequence.svg)
@@ -82,7 +82,7 @@ Time per tick. To measure the execution model (strands) rather than the optimize
 
 Time for one full pass. To show the effect of build-time optimization, kodama is measured with optimization on and off. With it on, adjacent Scripts are merged into one. In the other libraries the same work is a C# leaf, which favors them since no script is interpreted.
 
-At N=256, kodama takes 820 ns with optimization and 5.3 μs without (6.4x). Active Logic takes 452 ns, NPBehave 2.2 μs, Fluid 2.8 μs, Bonsai 11.9 μs and Unity Behavior 40 μs.
+At N=256, kodama takes 1.6 μs with optimization and 10.4 μs without (6.4x). Active Logic takes 950 ns, NPBehave 4.6 μs, Fluid 6.2 μs, Bonsai 25.1 μs and Unity Behavior 83 μs.
 
 ![script sequence, IL2CPP](results/charts/il2cpp/script_sequence.svg)
 ![script sequence, Mono](results/charts/mono/script_sequence.svg)
@@ -95,14 +95,14 @@ At N=256, kodama takes 820 ns with optimization and 5.3 μs without (6.4x). Acti
 
 Time per tick. Not all of the other libraries have subtrees that take arguments, so only kodama is measured.
 
-kodama expands SubTrees at build time and resolves keys to slots, so it stays at about 8 ns regardless of depth, with or without optimization.
+kodama expands SubTrees at build time and resolves keys to slots, so it stays at about 15 ns regardless of depth, with or without optimization.
 
 ![subtree nest, IL2CPP](results/charts/il2cpp/subtree_nest.svg)
 ![subtree nest, Mono](results/charts/mono/subtree_nest.svg)
 
 ### Scenarios
 
-Six robot trees are run to measure the distribution of tick times (mean, p50, p99, p99.9). After 2,000 warm-up ticks, the delivery robot is measured for 20,000 ticks and the others for 200,000. The trees are copied from the C++ version ([`Assets/Kodama/Resources/`](Assets/Kodama/Resources/)).
+Six robot trees are run to measure the distribution of tick times (p50, p99). After 2,000 warm-up ticks, the delivery robot is measured for 20,000 ticks and the others for 200,000. The trees are copied from the C++ version ([`Assets/Kodama/Resources/`](Assets/Kodama/Resources/)).
 
 | Scenario | Tree | Nodes | Description |
 | --- | --- | ---: | --- |
@@ -115,7 +115,7 @@ Six robot trees are run to measure the distribution of tick times (mean, p50, p9
 
 Nodes are counted with SubTrees expanded (excluding the two outer nodes that repeat the whole tree).
 
-kodama has the lowest mean in all six (on Mono as well). GC allocation per tick is 0 in all six for kodama, Fluid and Unity Behavior.
+kodama is fastest or second fastest in all six, in both p50 and p99 (on Mono as well). GC allocation per tick is 0 in all six for kodama, Fluid and Unity Behavior.
 
 #### Delivery robot
 
@@ -124,7 +124,7 @@ Uses SubTree (argument remapping), `Timeout`, `Retry`, `Script` and output ports
 ![delivery, IL2CPP](results/charts/il2cpp/delivery.svg)
 ![delivery, Mono](results/charts/mono/delivery.svg)
 
-p50 is 13 ns for kodama, 16 ns for Bonsai, 66 ns for Active Logic and Fluid, 141 ns for NPBehave and 209 ns for Unity Behavior (17x).
+p50 is 25 ns for kodama, 31 ns for Bonsai, 124 ns for Active Logic, 134 ns for Fluid, 284 ns for NPBehave and 447 ns for Unity Behavior (18x). p99 is lowest for kodama at 165 ns, followed by Fluid at 214 ns.
 
 #### Ball shooter
 
@@ -144,7 +144,7 @@ Checks the emergency stop every tick.
 ![shooter, IL2CPP](results/charts/il2cpp/shooter.svg)
 ![shooter, Mono](results/charts/mono/shooter.svg)
 
-p50 is 13 ns for kodama, 19 ns for Bonsai, 31 ns for Active Logic, 41 ns for Fluid, 150 ns for NPBehave and 188 ns for Unity Behavior (15x).
+p50 is 24 ns for kodama, 38 ns for Bonsai, 64 ns for Active Logic, 78 ns for Fluid, 299 ns for NPBehave and 401 ns for Unity Behavior (16x). p99 is lowest for Active Logic at 90 ns, followed by kodama at 102 ns.
 
 #### Line-trace relay
 
@@ -153,7 +153,7 @@ Checks the match time every tick.
 ![relay, IL2CPP](results/charts/il2cpp/relay.svg)
 ![relay, Mono](results/charts/mono/relay.svg)
 
-p50 is 13 ns for kodama, 19 ns for Bonsai, 53 ns for Fluid, 63 ns for Active Logic, 147 ns for NPBehave and 197 ns for Unity Behavior (16x).
+p50 is 23 ns for kodama, 38 ns for Bonsai, 103 ns for Fluid, 128 ns for Active Logic, 300 ns for NPBehave and 419 ns for Unity Behavior (18x). p99 is lowest for kodama at 117 ns, followed by Active Logic at 264 ns.
 
 #### Ball collector
 
@@ -162,7 +162,7 @@ Checks the battery every tick.
 ![collector, IL2CPP](results/charts/il2cpp/collector.svg)
 ![collector, Mono](results/charts/mono/collector.svg)
 
-p50 is 13 ns for kodama, 19 ns for Bonsai, 66 ns for Fluid, 81 ns for Active Logic, 147 ns for NPBehave and 206 ns for Unity Behavior (17x).
+p50 is 26 ns for kodama, 39 ns for Bonsai, 134 ns for Fluid, 166 ns for Active Logic, 300 ns for NPBehave and 444 ns for Unity Behavior (17x). p99 is lowest for kodama at 146 ns, followed by Fluid at 347 ns.
 
 #### Color sorter
 
@@ -171,7 +171,7 @@ Uses 18 SubTrees, `Switch5`, `ParallelAll`, `Fallback` + `If` and nested `While`
 ![sorter, IL2CPP](results/charts/il2cpp/sorter.svg)
 ![sorter, Mono](results/charts/mono/sorter.svg)
 
-p50 is 31 ns for Bonsai, 44 ns for kodama, 119 ns for Fluid, 125 ns for Active Logic, 206 ns for NPBehave and 334 ns for Unity Behavior. Bonsai does not check conditions every tick, so ticks where nothing changes are cheap. Ticks where a value changed are expensive: p99.9 is 306 ns for kodama and 3.2 μs for Bonsai, and the mean is 48 ns against 100 ns.
+p50 is 59 ns for Bonsai, 84 ns for kodama, 221 ns for Fluid, 264 ns for Active Logic, 413 ns for NPBehave and 683 ns for Unity Behavior. Bonsai does not check conditions every tick, so ticks where nothing changes are cheap. Ticks where a value changed are expensive: p99 is 492 ns for kodama and 2.1 μs for Bonsai.
 
 #### Team match
 
@@ -180,7 +180,7 @@ Chooses the referee's phase with `Switch3` and checks the emergency stop every t
 ![match, IL2CPP](results/charts/il2cpp/match.svg)
 ![match, Mono](results/charts/mono/match.svg)
 
-p50 is 22 ns for Bonsai, 38 ns for kodama, 119 ns for Fluid, 128 ns for Active Logic, 244 ns for NPBehave and 431 ns for Unity Behavior. p99.9 is 234 ns for kodama and 6.7 μs for Bonsai, and the mean is 55 ns against 252 ns. GC allocation per tick is 113 bytes for Bonsai and 136 bytes for NPBehave.
+p50 is 41 ns for Bonsai, 77 ns for kodama, 209 ns for Fluid, 274 ns for Active Logic, 482 ns for NPBehave and 867 ns for Unity Behavior. p99 is 377 ns for kodama and 2.9 μs for Bonsai. GC allocation per tick is 113 bytes for Bonsai and 136 bytes for NPBehave.
 
 ### Agents
 
@@ -191,16 +191,16 @@ Time to create one delivery robot tree.
 ![instantiate, IL2CPP](results/charts/il2cpp/instantiate.svg)
 ![instantiate, Mono](results/charts/mono/instantiate.svg)
 
-Active Logic takes 0.4 μs, Fluid 2.9 μs, kodama 3.8 μs, NPBehave 4.3 μs, Bonsai 102 μs and Unity Behavior 128 μs. kodama allocates 2.6 KB; Active Logic allocates the least, 0.5 KB.
+Active Logic takes 0.8 μs, Fluid 5.9 μs, kodama 8.0 μs, NPBehave 8.1 μs, Bonsai 208 μs and Unity Behavior 270 μs. kodama allocates 2.6 KB; Active Logic allocates the least, 0.4 KB.
 
 #### Many agents
 
-Mean time to tick N delivery robots once each per frame. Their starts are spread over 240 frames.
+p50 time to tick N delivery robots once each per frame. Their starts are spread over 240 frames.
 
 ![crowd, IL2CPP](results/charts/il2cpp/crowd.svg)
 ![crowd, Mono](results/charts/mono/crowd.svg)
 
-With 10,000 agents, kodama takes 0.52 ms, Bonsai 1.0 ms, Active Logic 1.2 ms, Fluid 1.5 ms, Unity Behavior 4.5 ms and NPBehave 20 ms.
+With 10,000 agents, kodama takes 0.97 ms, Fluid 2.0 ms, Bonsai 2.1 ms, Active Logic 2.6 ms, Unity Behavior 7.1 ms and NPBehave 41 ms.
 
 ## Differences between libraries
 
@@ -228,12 +228,35 @@ Scores after 200,000 ticks (for the delivery robot, the number of deliveries). k
 
 ## Running
 
+Run these in Git Bash on Windows.
+
 ```
 python bench/libraries.py
-python bench/run.py <path to Unity.exe> --affinity 0xFFF
-python bench/plot.py
+bench/bench.sh
 ```
 
 - `libraries.py`: fetches the source of the libraries to compare (except Unity Behavior; they are not included in the repository). Without it, only kodama and Unity Behavior are measured. Active Logic is AGPL-3.0, so do not distribute the fetched source or the Players built with it
-- `run.py`: builds Mono and IL2CPP Players, runs them, and writes `results/results.csv` and `results/summary.md` (Windows only). `--affinity` is a mask of the logical cores to use; on CPUs that mix P-cores and E-cores, select only the P-cores. Pass names such as `kodama` to measure only those engines again, and `--no-build` to use the Players built before
-- `plot.py`: draws the charts from `results/results.csv` (requires matplotlib)
+- `bench.sh`: builds Mono and IL2CPP Players, runs them, and writes `results/results.csv`, `results/summary.md` and the charts (which require matplotlib). Pass names such as `kodama` to measure only those engines again
+
+| Option / variable | Meaning |
+| --- | --- |
+| `--runs N` | How many times each Player is restarted and measured (default 10) |
+| `--no-build` | Use the Players built before |
+| `--force` | Measure even if other processes are using the CPU or the machine is on battery |
+| `UNITY` | Path to `Unity.exe` (default: the standard Unity Hub location) |
+| `AFFINITY` | Mask of the logical cores the Player may use (default `0xFDF`). On CPUs that mix P-cores and E-cores, select only the P-cores |
+| `CORE` | Logical core the measuring thread is pinned to (default 4). Leave the other half of the same physical core out of `AFFINITY` |
+
+To reduce measurement error:
+
+- The power plan is switched to one with boost disabled while measuring. If it was not restored because the script was killed, running `bench.sh` again restores it
+- Each round measures every engine once, in a different order, and the median of all rounds is used
+- A fixed computation is timed before and after each measurement, and the measurement is repeated if it became slower. After 5 attempts the last value is kept and counted in `unstable measurements`
+
+### Comparing two versions
+
+```
+bench/bench.sh compare <Bench.exe before> <Bench.exe after>
+```
+
+Measures the two Players alternately and prints the ratio of the times with a 95% confidence interval. Rows whose interval does not contain 1 are marked with `*`. The first Player is measured twice per round to show how much the same Player differs from itself (`A/A difference`); treat smaller differences as noise.

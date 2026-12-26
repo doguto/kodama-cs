@@ -8,7 +8,7 @@
 
 ![Tick latency on a delivery robot tree](bench/results/tick_latency.svg)
 
-配達ロボットのツリーの tick 時間（p50、IL2CPP）で、Unity Behavior の **約17倍**、NPBehave の約11倍の速さ.
+配達ロボットのツリーの tick 時間（p50、IL2CPP）で、Unity Behavior の **約18倍**、NPBehave の約11倍の速さ.
 
 詳細: [bench/README_ja.md](bench/README_ja.md)
 
@@ -247,8 +247,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
 ```bash
 python bench/libraries.py
-python bench/run.py <Unity.exe のパス> --affinity 0xFFF
-python bench/plot.py
+bench/bench.sh
 ```
 
 ## 開発

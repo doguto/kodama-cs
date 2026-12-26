@@ -18,12 +18,12 @@ kodama-cs と他の Unity 用 BT ライブラリの比較ベンチマーク
 ## 計測環境
 
 OS: Windows 11
-CPU: Intel Core i7-13700H（P コアに固定）
+CPU: Intel Core i7-13700H（P コアに固定、ブーストなし）
 Unity: 6000.0.72f1（Release ビルド、Stripping は既定値）
 
-ライブラリごとに別のプロセスで 3 回実行した中での中央値. 図は IL2CPP、Mono の順. 本文の数値は IL2CPP のもの.
+ライブラリごとに別のプロセスで 10 回実行した中での中央値. 測り方は[実行](#実行)を参照. 図は IL2CPP、Mono の順. 本文の数値は IL2CPP のもの.
 
-Windows の時計は 100 ns 刻みのため、シナリオ系は同じ状態の 32 体を続けて tick し、32 で割る（約 3 ns 刻み）. 1 tick ずつ測る C++ 版より、p99・p99.9 は小さく出る.
+Windows の時計は 100 ns 刻みのため、シナリオ系は同じ状態の 32 体を続けて tick し、32 で割る. 動きは毎回同じなので、p50・p99 は、10 回の同じ tick どうしで上下 1/4 を除いて平均してから求める. 割り込みや、毎回違う tick で起きる GC の時間は入らない. GC の確保量は、1 tick あたりの byte 数として別に測る. 1 tick ずつ測る C++ 版より、p99 は小さく出る.
 
 ## 計測ケース
 
@@ -39,7 +39,7 @@ Windows の時計は 100 ns 刻みのため、シナリオ系は同じ状態の 
 
 葉（`Noop`）1個だけのツリーの 1 tick. tick 1回にかかる最小のコスト.
 
-Active Logic 2.5 ns、kodama 15 ns、Fluid 29 ns、Bonsai 33 ns、Unity Behavior 207 ns、NPBehave 536 ns. Active Logic はノードのオブジェクトを持たず、ツリーがそのまま C# の式になるため最も速い（定義ファイルやエディタでツリーを変えることはできない）.
+Active Logic 5.3 ns、kodama 32 ns、Fluid 61 ns、Bonsai 71 ns、Unity Behavior 439 ns、NPBehave 999 ns. Active Logic はノードのオブジェクトを持たず、ツリーがそのまま C# の式になるため最も速い（定義ファイルやエディタでツリーを変えることはできない）.
 
 ![leaf, IL2CPP](results/charts/il2cpp/leaf.svg)
 ![leaf, Mono](results/charts/mono/leaf.svg)
@@ -52,7 +52,7 @@ Active Logic 2.5 ns、kodama 15 ns、Fluid 29 ns、Bonsai 33 ns、Unity Behavior
 
 Sequence が最後まで終わるまで（1周）の時間.
 
-最適化ありの kodama は、続く Noop を1つの `SyncSequence` にまとめる. N=1024 の1周は Active Logic 1.7 μs、kodama 4.2 μs（葉1つあたり約 4 ns）、NPBehave 8.3 μs、Fluid 11.5 μs、Bonsai 48 μs、Unity Behavior 151 μs.
+最適化ありの kodama は、続く Noop を1つの `SyncSequence` にまとめる. N=1024 の1周は Active Logic 3.7 μs、kodama 9.3 μs（葉1つあたり約 9 ns）、NPBehave 15.2 μs、Fluid 24.7 μs、Bonsai 99 μs、Unity Behavior 308 μs.
 
 ![wide sequence, IL2CPP](results/charts/il2cpp/wide_sequence.svg)
 ![wide sequence, Mono](results/charts/mono/wide_sequence.svg)
@@ -66,8 +66,8 @@ Sequence が最後まで終わるまで（1周）の時間.
 
 1 tick の時間. 最適化ではなく実行方式（ストランド）の効果を見るため、kodama は最適化を切った数値（最適化ありでは単一子の Sequence が畳まれ、`Sequence<N>` は葉1個になる）.
 
-- `Sequence<N>`: kodama は実行中経路の先端から再開するため、深さによらず約 7 ns で一定. Bonsai（14 ns）・NPBehave（88 ns）も一定. ほかは毎 tick 根からたどり直すため深さに比例（深さ 200 で Active Logic 462 ns、Unity Behavior 1.9 μs、Fluid 2.3 μs）
-- `Check<N>`: 毎 tick 全段の条件を評価するため kodama も深さに比例（1段あたり約 3.8 ns、深さ 200 で 757 ns）. 深さ 200 で Active Logic 83 ns、Fluid 1.7 μs、NPBehave 7.2 μs、Unity Behavior 37 μs. Bonsai は値が変わったと知らされたときだけ条件を確かめるため、14 ns で一定
+- `Sequence<N>`: kodama は実行中経路の先端から再開するため、深さによらず約 14 ns で一定. Bonsai（31 ns）・NPBehave（192 ns）も一定. ほかは毎 tick 根からたどり直すため深さに比例（深さ 200 で Active Logic 1.0 μs、Unity Behavior 4.2 μs、Fluid 4.2 μs）
+- `Check<N>`: 毎 tick 全段の条件を評価するため kodama も深さに比例（1段あたり約 5.8 ns、深さ 200 で 1.2 μs）. 深さ 200 で Active Logic 182 ns、Fluid 3.3 μs、NPBehave 14.7 μs、Unity Behavior 76 μs. Bonsai は値が変わったと知らされたときだけ条件を確かめるため、31 ns で一定
 
 ![depth sequence, IL2CPP](results/charts/il2cpp/depth_sequence.svg)
 ![depth sequence, Mono](results/charts/mono/depth_sequence.svg)
@@ -82,7 +82,7 @@ Sequence が最後まで終わるまで（1周）の時間.
 
 1周の時間. ビルド時の最適化の効果を見るため、kodama は最適化あり・なしの両方を計測. 最適化ありでは隣り合う Script を1つにまとめる. 他のライブラリは、同じ処理を C# の葉で記述（スクリプトの解釈がない分、これらに有利）.
 
-N=256 で kodama は最適化あり 820 ns、なし 5.3 μs（6.4倍）. Active Logic 452 ns、NPBehave 2.2 μs、Fluid 2.8 μs、Bonsai 11.9 μs、Unity Behavior 40 μs.
+N=256 で kodama は最適化あり 1.6 μs、なし 10.4 μs（6.4倍）. Active Logic 950 ns、NPBehave 4.6 μs、Fluid 6.2 μs、Bonsai 25.1 μs、Unity Behavior 83 μs.
 
 ![script sequence, IL2CPP](results/charts/il2cpp/script_sequence.svg)
 ![script sequence, Mono](results/charts/mono/script_sequence.svg)
@@ -95,14 +95,14 @@ N=256 で kodama は最適化あり 820 ns、なし 5.3 μs（6.4倍）. Active 
 
 1 tick の時間. 引数を渡せる部分ツリーが他のライブラリではそろわないため、kodama だけを計測.
 
-kodama は SubTree を構築時に展開し、キーもスロットに解決するため、最適化の有無にも深さにもよらず約 8 ns で一定.
+kodama は SubTree を構築時に展開し、キーもスロットに解決するため、最適化の有無にも深さにもよらず約 15 ns で一定.
 
 ![subtree nest, IL2CPP](results/charts/il2cpp/subtree_nest.svg)
 ![subtree nest, Mono](results/charts/mono/subtree_nest.svg)
 
 ### シナリオ系
 
-ロボットを想定した6種のツリーを実行し、tick 時間の分布（平均・p50・p99・p99.9）を計測. 2,000 tick 動かしてから、配達ロボットは 2 万 tick、ほかは 20 万 tick を測る. ツリーは C++ 版の写し（[`Assets/Kodama/Resources/`](Assets/Kodama/Resources/)）.
+ロボットを想定した6種のツリーを実行し、tick 時間の分布（p50・p99）を計測. 2,000 tick 動かしてから、配達ロボットは 2 万 tick、ほかは 20 万 tick を測る. ツリーは C++ 版の写し（[`Assets/Kodama/Resources/`](Assets/Kodama/Resources/)）.
 
 | シナリオ | ツリー | ノード数 | 内容 |
 | --- | --- | ---: | --- |
@@ -115,7 +115,7 @@ kodama は SubTree を構築時に展開し、キーもスロットに解決す�
 
 ノード数は SubTree を展開して数えたもの（ツリー全体を繰り返す外側の2個を除く）.
 
-平均は6種とも kodama が最も速い（Mono でも同じ）. 1 tick あたりの GC の確保は、kodama・Fluid・Unity Behavior が6種とも 0.
+kodama は6種とも、p50・p99 の両方で 1 番目か 2 番目に速い（Mono でも同じ）. 1 tick あたりの GC の確保は、kodama・Fluid・Unity Behavior が6種とも 0.
 
 #### 配達ロボット
 
@@ -124,7 +124,7 @@ SubTree（引数リマップ）・`Timeout`・`Retry`・`Script`・出力ポー�
 ![delivery, IL2CPP](results/charts/il2cpp/delivery.svg)
 ![delivery, Mono](results/charts/mono/delivery.svg)
 
-p50 は kodama 13 ns、Bonsai 16 ns、Active Logic・Fluid 66 ns、NPBehave 141 ns、Unity Behavior 209 ns（17倍）.
+p50 は kodama 25 ns、Bonsai 31 ns、Active Logic 124 ns、Fluid 134 ns、NPBehave 284 ns、Unity Behavior 447 ns（18倍）. p99 は kodama が最も小さく 165 ns、次が Fluid の 214 ns.
 
 #### 玉入れシューター
 
@@ -144,7 +144,7 @@ p50 は kodama 13 ns、Bonsai 16 ns、Active Logic・Fluid 66 ns、NPBehave 141 
 ![shooter, IL2CPP](results/charts/il2cpp/shooter.svg)
 ![shooter, Mono](results/charts/mono/shooter.svg)
 
-p50 は kodama 13 ns、Bonsai 19 ns、Active Logic 31 ns、Fluid 41 ns、NPBehave 150 ns、Unity Behavior 188 ns（15倍）.
+p50 は kodama 24 ns、Bonsai 38 ns、Active Logic 64 ns、Fluid 78 ns、NPBehave 299 ns、Unity Behavior 401 ns（16倍）. p99 は Active Logic が最も小さく 90 ns、次が kodama の 102 ns.
 
 #### ライントレース配送
 
@@ -153,7 +153,7 @@ p50 は kodama 13 ns、Bonsai 19 ns、Active Logic 31 ns、Fluid 41 ns、NPBehav
 ![relay, IL2CPP](results/charts/il2cpp/relay.svg)
 ![relay, Mono](results/charts/mono/relay.svg)
 
-p50 は kodama 13 ns、Bonsai 19 ns、Fluid 53 ns、Active Logic 63 ns、NPBehave 147 ns、Unity Behavior 197 ns（16倍）.
+p50 は kodama 23 ns、Bonsai 38 ns、Fluid 103 ns、Active Logic 128 ns、NPBehave 300 ns、Unity Behavior 419 ns（18倍）. p99 は kodama が最も小さく 117 ns、次が Active Logic の 264 ns.
 
 #### 玉拾い
 
@@ -162,7 +162,7 @@ p50 は kodama 13 ns、Bonsai 19 ns、Fluid 53 ns、Active Logic 63 ns、NPBehav
 ![collector, IL2CPP](results/charts/il2cpp/collector.svg)
 ![collector, Mono](results/charts/mono/collector.svg)
 
-p50 は kodama 13 ns、Bonsai 19 ns、Fluid 66 ns、Active Logic 81 ns、NPBehave 147 ns、Unity Behavior 206 ns（17倍）.
+p50 は kodama 26 ns、Bonsai 39 ns、Fluid 134 ns、Active Logic 166 ns、NPBehave 300 ns、Unity Behavior 444 ns（17倍）. p99 は kodama が最も小さく 146 ns、次が Fluid の 347 ns.
 
 #### 色分け
 
@@ -171,7 +171,7 @@ SubTree 18個・`Switch5`・`ParallelAll`・`Fallback` + `If`・入れ子の `Wh
 ![sorter, IL2CPP](results/charts/il2cpp/sorter.svg)
 ![sorter, Mono](results/charts/mono/sorter.svg)
 
-p50 は Bonsai 31 ns、kodama 44 ns、Fluid 119 ns、Active Logic 125 ns、NPBehave 206 ns、Unity Behavior 334 ns. Bonsai は条件を毎 tick 確かめないため、何も変わらない tick が軽い. 値が変わった tick は重く、p99.9 は kodama 306 ns に対し 3.2 μs、平均は 48 ns に対し 100 ns.
+p50 は Bonsai 59 ns、kodama 84 ns、Fluid 221 ns、Active Logic 264 ns、NPBehave 413 ns、Unity Behavior 683 ns. Bonsai は条件を毎 tick 確かめないため、何も変わらない tick が軽い. 値が変わった tick は重く、p99 は kodama 492 ns に対し 2.1 μs.
 
 #### 総合チーム戦
 
@@ -180,7 +180,7 @@ p50 は Bonsai 31 ns、kodama 44 ns、Fluid 119 ns、Active Logic 125 ns、NPBeh
 ![match, IL2CPP](results/charts/il2cpp/match.svg)
 ![match, Mono](results/charts/mono/match.svg)
 
-p50 は Bonsai 22 ns、kodama 38 ns、Fluid 119 ns、Active Logic 128 ns、NPBehave 244 ns、Unity Behavior 431 ns. p99.9 は kodama 234 ns、Bonsai 6.7 μs、平均は kodama 55 ns、Bonsai 252 ns. 1 tick の GC の確保は Bonsai 113 byte、NPBehave 136 byte.
+p50 は Bonsai 41 ns、kodama 77 ns、Fluid 209 ns、Active Logic 274 ns、NPBehave 482 ns、Unity Behavior 867 ns. p99 は kodama 377 ns、Bonsai 2.9 μs. 1 tick の GC の確保は Bonsai 113 byte、NPBehave 136 byte.
 
 ### 個体
 
@@ -191,16 +191,16 @@ p50 は Bonsai 22 ns、kodama 38 ns、Fluid 119 ns、Active Logic 128 ns、NPBeh
 ![instantiate, IL2CPP](results/charts/il2cpp/instantiate.svg)
 ![instantiate, Mono](results/charts/mono/instantiate.svg)
 
-Active Logic 0.4 μs、Fluid 2.9 μs、kodama 3.8 μs、NPBehave 4.3 μs、Bonsai 102 μs、Unity Behavior 128 μs. 確保は kodama 2.6 KB、最も少ない Active Logic が 0.5 KB.
+Active Logic 0.8 μs、Fluid 5.9 μs、kodama 8.0 μs、NPBehave 8.1 μs、Bonsai 208 μs、Unity Behavior 270 μs. 確保は kodama 2.6 KB、最も少ない Active Logic が 0.4 KB.
 
 #### 多数の個体
 
-配達ロボット N 体を 1 フレームに 1 回ずつ tick する時間の平均. 開始は 240 フレームに散らす.
+配達ロボット N 体を 1 フレームに 1 回ずつ tick する時間の p50. 開始は 240 フレームに散らす.
 
 ![crowd, IL2CPP](results/charts/il2cpp/crowd.svg)
 ![crowd, Mono](results/charts/mono/crowd.svg)
 
-10,000 体で kodama 0.52 ms、Bonsai 1.0 ms、Active Logic 1.2 ms、Fluid 1.5 ms、Unity Behavior 4.5 ms、NPBehave 20 ms.
+10,000 体で kodama 0.97 ms、Fluid 2.0 ms、Bonsai 2.1 ms、Active Logic 2.6 ms、Unity Behavior 7.1 ms、NPBehave 41 ms.
 
 ## ライブラリ毎の違い
 
@@ -228,12 +228,35 @@ Active Logic 0.4 μs、Fluid 2.9 μs、kodama 3.8 μs、NPBehave 4.3 μs、Bonsa
 
 ## 実行
 
+Windows の Git Bash で実行する.
+
 ```
 python bench/libraries.py
-python bench/run.py <Unity.exe のパス> --affinity 0xFFF
-python bench/plot.py
+bench/bench.sh
 ```
 
 - `libraries.py`: 比べるライブラリのソースを取得（Unity Behavior のほかは、リポジトリに含めない）. 実行しなければ kodama と Unity Behavior だけを測る. Active Logic は AGPL-3.0 なので、取得したソースもビルドした Player も配らないこと
-- `run.py`: Mono と IL2CPP の Player をビルドして計測し、`results/results.csv` と `results/summary.md` を書く（Windows 用）. `--affinity` は使う論理コアのマスクで、P コアと E コアが混ざる CPU では P コアだけにする. `kodama` などの名前を渡すとそのエンジンだけを測り直し、`--no-build` で前にビルドした Player を使う
-- `plot.py`: `results/results.csv` からグラフを描く（matplotlib が必要）
+- `bench.sh`: Mono と IL2CPP の Player をビルドして計測し、`results/results.csv`・`results/summary.md` とグラフを書く（グラフには matplotlib が必要）. `kodama` などの名前を渡すとそのエンジンだけを測り直す
+
+| オプション・環境変数 | 内容 |
+| --- | --- |
+| `--runs N` | Player を起動し直して測る回数（既定は 10） |
+| `--no-build` | 前にビルドした Player を使う |
+| `--force` | ほかのプロセスが CPU を使っていても、電源につながっていなくても測る |
+| `UNITY` | `Unity.exe` のパス（既定は Unity Hub の標準の場所） |
+| `AFFINITY` | Player が使う論理コアのマスク（既定は `0xFDF`）. P コアと E コアが混ざる CPU では P コアだけにする |
+| `CORE` | 計測するスレッドを固定する論理コア（既定は 4）. 同じ物理コアのもう片方は `AFFINITY` から除く |
+
+計測の誤差を減らすため、次のようにしている.
+
+- 計測の間だけ、ブーストを切った電源プランに変える. 強制終了で戻らなかったときは、次に `bench.sh` を実行すると戻る
+- エンジンを 1 回ずつ、毎回順番を変えて測り、全回の中央値を取る
+- 計測の前後に決まった計算の時間を測り、遅くなっていれば測り直す. 5 回測っても収まらなければ、最後の値を採用して `unstable measurements` に数える
+
+### 変更前後の比較
+
+```
+bench/bench.sh compare <変更前の Bench.exe> <変更後の Bench.exe>
+```
+
+2 つの Player を交互に測り、時間の比と 95% 信頼区間を出す. 区間に 1 が入らない行に `*` が付く. 変更前の Player は 1 周に 2 回測り、同じ Player どうしの差（`A/A difference`）も出すので、それより小さい差は誤差とみなす.

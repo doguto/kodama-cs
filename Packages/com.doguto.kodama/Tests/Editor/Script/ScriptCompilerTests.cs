@@ -102,7 +102,7 @@ namespace Kodama.Tests
 
             public Instance Instantiate(Blackboard blackboard)
             {
-                var context = new InstantiateContext(new Node[0], 0, blackboard.Allocate(layout), new InjectTable(), new Context(false), new WatchedVersion());
+                var context = new InstantiateContext(new Node[0], 0, blackboard.Allocate(layout), new InjectTable(), new Context(false), blackboard);
                 return new Instance(
                     context.Context,
                     conditions.Select(factory => factory(context)).ToArray(),

@@ -121,7 +121,7 @@ namespace Kodama.Tests
         [Test]
         public void SyncActionCannotReturnRunning()
         {
-            var single = new Tree(new Node[] { new RunningSync() }, 1, new Context(false), new WatchedVersion());
+            var single = new Tree(new Node[] { new RunningSync() }, 1, new Context(false), new Blackboard());
             Assert.Throws<AssertionException>(() => single.Tick());
 
             var grouped = new SyncSequenceNode { Children = new Node[] { new RunningSync() } };

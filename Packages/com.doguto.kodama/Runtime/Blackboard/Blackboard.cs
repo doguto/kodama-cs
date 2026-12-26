@@ -7,7 +7,10 @@ namespace Kodama
     // ツリーと同じくメインスレッドから使う. ロックはしない
     public sealed class Blackboard
     {
-        internal readonly WatchedVersion Watched = new WatchedVersion();
+        // While の条件が読むスロットの値が変わるたびに進む.
+        // 前に条件を確かめたときと同じなら、条件の結果も同じ
+        internal uint WatchedVersion;
+
         readonly Dictionary<string, Slot> slots = new Dictionary<string, Slot>();
 
         // 無いキーは T の型で作る

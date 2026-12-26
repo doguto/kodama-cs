@@ -24,17 +24,17 @@ namespace Kodama
         // checkpoints のうち、毎 tick Check するもの（IsWatched でないもの）の数
         int unwatchedCount;
 
-        readonly WatchedVersion watched;
+        readonly Blackboard blackboard;
         uint checkedVersion;
 
         // Start されてまだ積んでいない根. 入る前に Check されないよう、Start では積まない
         const int NoRoot = -1;
         int pendingRoot = NoRoot;
 
-        internal Strand(Node[] nodes, int maxDepth, WatchedVersion watched)
+        internal Strand(Node[] nodes, int maxDepth, Blackboard blackboard)
         {
             this.nodes = nodes;
-            this.watched = watched;
+            this.blackboard = blackboard;
             path = new int[maxDepth];
             checkpoints = new int[maxDepth];
         }
@@ -58,7 +58,7 @@ namespace Kodama
                 var interrupted = false;
 
                 // Check するノードを根に近い順に Check する. Running でなければ、その上を外してそのノードの結果にする
-                var version = watched.Value;
+                var version = blackboard.WatchedVersion;
                 if (unwatchedCount != 0 || version != checkedVersion)
                 {
                     for (var checkpoint = 0; checkpoint < checkpointCount; checkpoint++)
@@ -66,7 +66,7 @@ namespace Kodama
                         var position = checkpoints[checkpoint];
                         var node = nodes[path[position]];
                         // 途中の Check が書き込むこともあるので、読み直して比べる
-                        if (node.IsWatched && watched.Value == checkedVersion) continue;
+                        if (node.IsWatched && blackboard.WatchedVersion == checkedVersion) continue;
 
                         var status = node.Check();
                         if (status == Status.Running) continue;

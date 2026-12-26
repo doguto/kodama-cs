@@ -28,8 +28,8 @@ namespace Kodama.SourceGenerator
                 var category = GetCategory(node);
                 var type = NodeSource.GetName(node);
                 var name = NodeSource.ToLiteral(NodeSource.GetNodeName(node));
-                var readsOnlyPorts = PortReadAnalyzer.ReadsOnlyPorts(node, compilation) ? ", readsOnlyPorts: true" : "";
-                source.AppendLine($"            global::Kodama.ComponentRegistry.Add({name}, global::Kodama.ComponentCategory.{category}, {type}.KodamaPorts, static () => new {type}(){readsOnlyPorts});");
+                var isPureFunction = PureFunctionAnalyzer.IsPureFunction(node, compilation) ? ", isPureFunction: true" : "";
+                source.AppendLine($"            global::Kodama.ComponentRegistry.Add({name}, global::Kodama.ComponentCategory.{category}, {type}.KodamaPorts, static () => new {type}(){isPureFunction});");
             }
             foreach (var literalParser in literalParsers)
             {

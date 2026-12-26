@@ -124,7 +124,7 @@ public static class Probe
         [TestCase("[Port] In<int> x; static int limit = 1; public override bool Evaluate() => x.Value > limit;", false)]
         [TestCase("[Port] In<int> x; public override bool Evaluate() => IsOver(); bool IsOver() => x.Value > 1;", false)]
         [TestCase("[Port] In<int> x; public override bool Evaluate() => new System.Random().Next() > x.Value;", false)]
-        public void ScriptFunction_ReadsOnlyPorts(string members, bool expected)
+        public void ScriptFunction_IsRegisteredAsPure(string members, bool expected)
         {
             var result = NodeCompilation.Run($@"
 using Kodama;
@@ -138,7 +138,7 @@ public static class Probe
     public static object Run()
     {{
         Kodama.Generated.KodamaRegistration.Register();
-        return ComponentRegistry.GetSchema(""Probed"").ReadsOnlyPorts;
+        return ComponentRegistry.GetSchema(""Probed"").IsPureFunction;
     }}
 }}");
             Assert.That(result, Is.EqualTo(expected));

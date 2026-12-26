@@ -9,7 +9,7 @@ namespace Kodama.Tests
             public int Count;
         }
 
-        // 評価の回数を数えるために、readsOnlyPorts を偽って登録する
+        // 評価の回数を数えるために、isPureFunction を偽って登録する
         sealed class IsPositive : ScriptFunction
         {
             internal static readonly PortSchema[] KodamaPorts = { PortSchema.In<int>("x") };

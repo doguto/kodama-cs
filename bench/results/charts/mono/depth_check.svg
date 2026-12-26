@@ -128,10 +128,10 @@ L 592.704 304.128
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="line2d_15">
-    <path d="M 86.833212 279.441094 
-L 267.037667 244.475596 
-L 357.139895 216.84164 
-L 431.197447 192.951419 
+    <path d="M 86.833212 286.253545 
+L 267.037667 286.246469 
+L 357.139895 286.338636 
+L 431.197447 286.303141 
 " clip-path="url(#pa33a437389)" style="fill: none; stroke: #92bdf0; stroke-width: 2; stroke-linecap: square"/>
     <defs>
      <path id="me6737744bd" d="M 0 3 
@@ -147,10 +147,10 @@ z
 " style="stroke: #92bdf0"/>
     </defs>
     <g clip-path="url(#pa33a437389)">
-     <use xlink:href="#me6737744bd" x="86.833212" y="279.441094" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="267.037667" y="244.475596" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="357.139895" y="216.84164" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="431.197447" y="192.951419" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="86.833212" y="286.253545" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="267.037667" y="286.246469" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="357.139895" y="286.338636" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="431.197447" y="286.303141" style="fill: #92bdf0; stroke: #92bdf0"/>
     </g>
    </g>
    <g id="line2d_16">
@@ -265,13 +265,13 @@ z
     </g>
    </g>
    <g id="text_11">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="266.571072" transform="rotate(-0 445.700666 266.571072)">Bonsai  43 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="288.786579" transform="rotate(-0 445.700666 288.786579)">kodama, no optimization  15 ns</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="196.137627" transform="rotate(-0 445.700666 196.137627)">Active Logic  1.1 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="266.571072" transform="rotate(-0 445.700666 266.571072)">Bonsai  43 ns</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="183.592347" transform="rotate(-0 445.700666 183.592347)">kodama, no optimization  1.1 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="196.137627" transform="rotate(-0 445.700666 196.137627)">Active Logic  1.1 μs</text>
    </g>
    <g id="text_14">
     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="445.700666" y="161.353609" transform="rotate(-0 445.700666 161.353609)">Fluid Behavior Tree  5.3 μs</text>
@@ -284,10 +284,10 @@ z
    </g>
   </g>
   <g id="text_17">
-   <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="6.048" y="14.682047" transform="rotate(-0 6.048 14.682047)">Depth N, a condition checked every tick at each level, leaf keeps Running</text>
+   <text style="font-size: 12.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="6.048" y="14.682047" transform="rotate(-0 6.048 14.682047)">Depth N, a condition at each level, leaf keeps Running</text>
   </g>
   <g id="text_18">
-   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">Mono: 1 tick, per depth. Bonsai checks a condition only when a value has changed</text>
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #666666" x="6.048" y="31.104" transform="rotate(-0 6.048 31.104)">Mono: 1 tick, per depth. kodama and Bonsai check a condition only when a value has changed</text>
   </g>
   <g id="legend_1">
    <g id="line2d_21">

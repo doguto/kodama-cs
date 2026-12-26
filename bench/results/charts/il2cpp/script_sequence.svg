@@ -128,10 +128,10 @@ L 592.704 304.128
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="line2d_15">
-    <path d="M 86.030434 251.143851 
-L 260.745457 230.960783 
-L 348.102968 207.433041 
-L 435.46048 182.141882 
+    <path d="M 86.030434 266.207399 
+L 260.745457 231.271312 
+L 348.102968 206.771291 
+L 435.46048 181.710358 
 " clip-path="url(#p64cb945b30)" style="fill: none; stroke: #257de0; stroke-width: 2; stroke-linecap: square"/>
     <defs>
      <path id="m3a35dbf5ab" d="M 0 3 
@@ -147,17 +147,17 @@ z
 " style="stroke: #257de0"/>
     </defs>
     <g clip-path="url(#p64cb945b30)">
-     <use xlink:href="#m3a35dbf5ab" x="86.030434" y="251.143851" style="fill: #257de0; stroke: #257de0"/>
-     <use xlink:href="#m3a35dbf5ab" x="260.745457" y="230.960783" style="fill: #257de0; stroke: #257de0"/>
-     <use xlink:href="#m3a35dbf5ab" x="348.102968" y="207.433041" style="fill: #257de0; stroke: #257de0"/>
-     <use xlink:href="#m3a35dbf5ab" x="435.46048" y="182.141882" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="86.030434" y="266.207399" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="260.745457" y="231.271312" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="348.102968" y="206.771291" style="fill: #257de0; stroke: #257de0"/>
+     <use xlink:href="#m3a35dbf5ab" x="435.46048" y="181.710358" style="fill: #257de0; stroke: #257de0"/>
     </g>
    </g>
    <g id="line2d_16">
-    <path d="M 86.030434 242.04314 
-L 260.745457 199.354984 
-L 348.102968 173.539399 
-L 435.46048 146.560917 
+    <path d="M 86.030434 257.103895 
+L 260.745457 214.208826 
+L 348.102968 189.743552 
+L 435.46048 163.051901 
 " clip-path="url(#p64cb945b30)" style="fill: none; stroke: #92bdf0; stroke-width: 2; stroke-linecap: square"/>
     <defs>
      <path id="me6737744bd" d="M 0 3 
@@ -173,10 +173,10 @@ z
 " style="stroke: #92bdf0"/>
     </defs>
     <g clip-path="url(#p64cb945b30)">
-     <use xlink:href="#me6737744bd" x="86.030434" y="242.04314" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="260.745457" y="199.354984" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="348.102968" y="173.539399" style="fill: #92bdf0; stroke: #92bdf0"/>
-     <use xlink:href="#me6737744bd" x="435.46048" y="146.560917" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="86.030434" y="257.103895" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="260.745457" y="214.208826" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="348.102968" y="189.743552" style="fill: #92bdf0; stroke: #92bdf0"/>
+     <use xlink:href="#me6737744bd" x="435.46048" y="163.051901" style="fill: #92bdf0; stroke: #92bdf0"/>
     </g>
    </g>
    <g id="line2d_17">
@@ -294,19 +294,19 @@ z
     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="194.972096" transform="rotate(-0 449.521898 194.972096)">Active Logic  950 ns</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="183.377216" transform="rotate(-0 449.521898 183.377216)">kodama  1.6 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="183.377216" transform="rotate(-0 449.521898 183.377216)">kodama  1.7 μs</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="164.743755" transform="rotate(-0 449.521898 164.743755)">NPBehave  4.6 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="165.535338" transform="rotate(-0 449.521898 165.535338)">kodama, no optimization  4.4 μs</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="153.148875" transform="rotate(-0 449.521898 153.148875)">Fluid Behavior Tree  6.2 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="153.940458" transform="rotate(-0 449.521898 153.940458)">NPBehave  4.6 μs</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="141.553995" transform="rotate(-0 449.521898 141.553995)">kodama, no optimization  10.4 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="142.345578" transform="rotate(-0 449.521898 142.345578)">Fluid Behavior Tree  6.2 μs</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="129.959115" transform="rotate(-0 449.521898 129.959115)">Bonsai  25.1 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="130.750698" transform="rotate(-0 449.521898 130.750698)">Bonsai  25.1 μs</text>
    </g>
    <g id="text_17">
     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="449.521898" y="109.101682" transform="rotate(-0 449.521898 109.101682)">Unity Behavior  83.3 μs</text>

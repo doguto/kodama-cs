@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Bench
 {
-    // run.py が Player を起動する. -engine の1つだけを測り、-output に CSV を書いて終わる. -engine がなければ名前の一覧を書く
+    // run.py が Player を起動する. -engine の1つだけを測り、-output に CSV を書いて終わる. -engine がなければ、基準の計算の時間と名前の一覧を書く
     static class BenchRunner
     {
         static readonly (Case Case, int[] Sizes)[] cases =
@@ -24,6 +24,8 @@ namespace Bench
 
         static readonly List<string> rows = new List<string>();
         static Engine engine;
+        static double reference;
+        static int unstableCount;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Run()
@@ -34,25 +36,31 @@ namespace Bench
             var isSucceeded = false;
             try
             {
+                var core = GetArgument("-core");
+                if (core != null) MeasuringThread.Pin(int.Parse(core, CultureInfo.InvariantCulture));
+
                 var name = GetArgument("-engine");
                 if (name == null)
                 {
+                    rows.Add(Reference.MeasureFastest().ToString("R", CultureInfo.InvariantCulture));
                     rows.AddRange(Engine.All.Select(each => each.Name).OrderBy(each => each, StringComparer.Ordinal));
                 }
                 else
                 {
                     engine = Engine.All.Single(each => each.Name == name);
+                    reference = double.Parse(GetArgument("-reference"), CultureInfo.InvariantCulture);
                     MeasureCases();
-                    MeasureDelivery();
+                    MeasureStably(MeasureDelivery);
                     foreach (Rule rule in Enum.GetValues(typeof(Rule)))
                     {
-                        MeasureScenario(rule);
+                        MeasureStably(() => MeasureScenario(rule));
                     }
-                    MeasureInstantiate();
+                    MeasureStably(MeasureInstantiate);
                     foreach (var count in new[] { 100, 1000, 10000 })
                     {
-                        MeasureCrowd(count, count == 10000 ? 240 : 960);
+                        MeasureStably(() => MeasureCrowd(count, count == 10000 ? 240 : 960));
                     }
+                    Write("environment", 1, "unstable", unstableCount);
                 }
                 File.WriteAllLines(GetArgument("-output"), rows);
                 isSucceeded = true;
@@ -74,22 +82,41 @@ namespace Bench
         static void Write(string group, int size, string metric, double value)
             => rows.Add(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4:0.##}", engine.Name, group, size, metric, value));
 
+        // 前後に測る基準の計算が遅ければ、外乱があったとみて測り直す. ライブラリの結果を見て捨てると偏るので、結果は見ない
+        static void MeasureStably(Action measure)
+        {
+            const int attempts = 5;
+            var start = rows.Count;
+            for (var attempt = 0; attempt < attempts; attempt++)
+            {
+                rows.RemoveRange(start, rows.Count - start);
+                var wasStable = Reference.IsStable(reference);
+                measure();
+                if (wasStable && Reference.IsStable(reference)) return;
+            }
+            unstableCount++;
+        }
+
         static void MeasureCases()
         {
             foreach (var (benchCase, sizes) in cases)
             {
                 foreach (var size in sizes)
                 {
-                    var tree = engine.Create(benchCase, size);
-                    if (tree == null) continue;
-
-                    var group = benchCase.ToString().ToLowerInvariant();
-                    var nanoseconds = Measurement.MeasureTick(tree);
-                    Write(group, size, "ns", nanoseconds);
-                    Write(group, size, "bytes", Measurement.MeasureTickAllocation(tree, 20000));
-                    tree.Destroy();
+                    MeasureStably(() => MeasureCase(benchCase, size));
                 }
             }
+        }
+
+        static void MeasureCase(Case benchCase, int size)
+        {
+            var tree = engine.Create(benchCase, size);
+            if (tree == null) return;
+
+            var group = benchCase.ToString().ToLowerInvariant();
+            Write(group, size, "ns", Measurement.MeasureTick(tree));
+            Write(group, size, "bytes", Measurement.MeasureTickAllocation(tree, 20000));
+            tree.Destroy();
         }
 
         static void MeasureDelivery()
@@ -281,10 +308,22 @@ namespace Bench
 
         static void WriteDistribution(string group, int size, List<double> samples)
         {
-            Write(group, size, "mean", samples.Average());
+            SaveSamples($"{group}-{size}", samples);
             Write(group, size, "p50", Measurement.Percentile(samples, 0.5));
             Write(group, size, "p99", Measurement.Percentile(samples, 0.99));
-            Write(group, size, "p99.9", Measurement.Percentile(samples, 0.999));
+        }
+
+        // 動きは毎回同じなので、run.py が起動をまたいで同じ tick どうしを集計する
+        static void SaveSamples(string name, List<double> samples)
+        {
+            var directory = GetArgument("-samples");
+            if (directory == null) return;
+
+            using var writer = new BinaryWriter(File.Create(Path.Combine(directory, name)));
+            foreach (var sample in samples)
+            {
+                writer.Write((float)sample);
+            }
         }
 
         static void Tick(BenchTree tree, int count)

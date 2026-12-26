@@ -8,7 +8,7 @@ The C# / Unity version of [kodama](https://github.com/doguto/kodama) (C++).
 
 ![Tick latency on a delivery robot tree](bench/results/tick_latency.svg)
 
-On a delivery robot tree, about **17x** faster ticks (p50, IL2CPP) than Unity Behavior, and about 11x faster than NPBehave.
+On a delivery robot tree, about **18x** faster ticks (p50, IL2CPP) than Unity Behavior, and about 11x faster than NPBehave.
 
 Details: [bench/README.md](bench/README.md)
 
@@ -247,8 +247,7 @@ An `int` used only in scripts is a `long` in C# (`blackboard.Set("ammo", 10L)`).
 
 ```bash
 python bench/libraries.py
-python bench/run.py <path to Unity.exe> --affinity 0xFFF
-python bench/plot.py
+bench/bench.sh
 ```
 
 ## Development

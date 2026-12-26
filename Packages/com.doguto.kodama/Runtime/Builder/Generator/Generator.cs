@@ -204,14 +204,14 @@ namespace Kodama
                     var success = parallel.SuccessThreshold;
                     var failure = parallel.FailureThreshold;
                     var children = AddChildren(parallel.Children, depth);
-                    factory = context => new ParallelNode(success, failure, context.Nodes, context.MaxDepth, context.Watched, children);
+                    factory = context => new ParallelNode(success, failure, context.Nodes, context.MaxDepth, context.Blackboard, children);
                     break;
                 }
                 case IrParallelAll parallel:
                 {
                     var failure = parallel.FailureThreshold;
                     var children = AddChildren(parallel.Children, depth);
-                    factory = context => new ParallelAllNode(failure, context.Nodes, context.MaxDepth, context.Watched, children);
+                    factory = context => new ParallelAllNode(failure, context.Nodes, context.MaxDepth, context.Blackboard, children);
                     break;
                 }
                 case IrCustomControl control:

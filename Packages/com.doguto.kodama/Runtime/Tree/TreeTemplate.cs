@@ -44,19 +44,19 @@ namespace Kodama
 
             foreach (var slot in watchedSlots)
             {
-                slots[slot].Watched = blackboard.Watched;
+                slots[slot].Watcher = blackboard;
             }
 
             // 初期値は版を変えずに写すので、同じ Blackboard を使うほかのツリーに知らせる
-            blackboard.Watched.Value++;
+            blackboard.WatchedVersion++;
 
             var nodes = new Node[factories.Length];
-            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(ignoreTimeScale), blackboard.Watched);
+            var context = new InstantiateContext(nodes, maxDepth, slots, injectTable, new Context(ignoreTimeScale), blackboard);
             for (var i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = factories[i](context);
             }
-            return new Tree(nodes, maxDepth, context.Context, blackboard.Watched);
+            return new Tree(nodes, maxDepth, context.Context, blackboard);
         }
     }
 }

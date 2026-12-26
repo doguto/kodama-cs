@@ -58,8 +58,8 @@ SCALING = {
     "crowd": (
         "crowd",
         "N delivery robots",
-        "mean time per frame to tick all of them, per N",
-        "mean",
+        "p50 time per frame to tick all of them, per N",
+        "p50",
         OPTIMIZED,
     ),
 }
@@ -224,7 +224,7 @@ def charts(rows, backend: str, output_directory: str) -> None:
         bars(
             title,
             f"{backend}: tick latency percentiles",
-            [(percentile, times(group, percentile)) for percentile in ("p50", "p99.9")],
+            [(metric, times(group, metric)) for metric in ("p50", "p99")],
             f"{output_directory}/{group}.svg",
             OPTIMIZED,
         )
@@ -237,7 +237,7 @@ def tick_latency_chart(rows, destination: str) -> None:
         "lower is better",
         [
             (metric, {row["engine"]: float(row["value"]) for row in rows if row["group"] == "delivery" and row["metric"] == metric})
-            for metric in ("p50", "p99", "p99.9")
+            for metric in ("p50", "p99")
         ],
         destination,
         OPTIMIZED,

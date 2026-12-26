@@ -4,12 +4,16 @@ namespace Kodama
 {
     public sealed class Context
     {
+        // 自作のノードから見えると、ポートを通さずに読み書きできてしまう
+        internal readonly Blackboard Blackboard;
+
         readonly bool ignoreTimeScale;
         double now;
         bool hasNow;
 
-        internal Context(bool ignoreTimeScale)
+        internal Context(Blackboard blackboard, bool ignoreTimeScale)
         {
+            Blackboard = blackboard;
             this.ignoreTimeScale = ignoreTimeScale;
         }
 

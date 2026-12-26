@@ -122,8 +122,8 @@ L 389.853608 89.1072
    </g>
    <g id="patch_3">
     <path d="M -77155.158124 98.365091 
-L 150.986309 98.365091 
-L 150.986309 120.531872 
+L 150.101579 98.365091 
+L 150.101579 120.531872 
 L -77155.158124 120.531872 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #257de0"/>
@@ -174,7 +174,7 @@ L 119.952 89.1072
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_11">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="154.986309" y="111.931919" transform="rotate(-0 154.986309 111.931919)">80 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="154.101579" y="111.931919" transform="rotate(-0 154.101579 111.931919)">78 ns</text>
    </g>
    <g id="text_12">
     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="197.459674" y="144.530126" transform="rotate(-0 197.459674 144.530126)">285 ns</text>
@@ -272,8 +272,8 @@ L 682.948993 89.1072
    </g>
    <g id="patch_11">
     <path d="M -76862.062739 98.365091 
-L 516.428106 98.365091 
-L 516.428106 120.531872 
+L 494.337449 98.365091 
+L 494.337449 120.531872 
 L -76862.062739 120.531872 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #257de0"/>
@@ -324,7 +324,7 @@ L 413.047385 89.1072
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_22">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="520.428106" y="111.931919" transform="rotate(-0 520.428106 111.931919)">695 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="498.337449" y="111.931919" transform="rotate(-0 498.337449 111.931919)">359 ns</text>
    </g>
    <g id="text_23">
     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="524.581053" y="144.530126" transform="rotate(-0 524.581053 144.530126)">786 ns</text>

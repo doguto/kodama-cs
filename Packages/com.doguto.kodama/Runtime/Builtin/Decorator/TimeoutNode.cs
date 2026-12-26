@@ -13,13 +13,13 @@ namespace Kodama
 
         public override NodeResult Tick()
         {
-            if (duration <= 0) return Done(Status.Failure);
+            if (duration <= 0) return NodeResult.Failure;
             deadline = Context.Now + duration;
             return EnterChild();
         }
 
         public override Status Check() => Context.Now < deadline ? Status.Running : Status.Failure;
 
-        public override NodeResult Next(Status child) => Done(child);
+        public override NodeResult Next(Status child) => (NodeResult)child;
     }
 }

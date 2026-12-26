@@ -18,7 +18,7 @@ namespace Kodama
 
         public override NodeResult Tick()
         {
-            if (!condition.Evaluate()) return Done(otherwise);
+            if (!condition.Evaluate()) return (NodeResult)otherwise;
             count = 0;
             return EnterChild();
         }
@@ -27,10 +27,10 @@ namespace Kodama
 
         public override NodeResult Next(Status child)
         {
-            if (child == Status.Failure) return Done(Status.Failure);
+            if (child == Status.Failure) return NodeResult.Failure;
             count++;
-            if (loopCount >= 0 && count >= loopCount) return Done(Status.Success);
-            if (!condition.Evaluate()) return Done(otherwise);
+            if (loopCount >= 0 && count >= loopCount) return NodeResult.Success;
+            if (!condition.Evaluate()) return (NodeResult)otherwise;
             return EnterChild();
         }
     }

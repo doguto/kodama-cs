@@ -43,7 +43,7 @@ namespace Kodama.Tests
             recorder = injectTable.Require<FuzzRecorder>("FuzzSyncAction", "recorder");
         }
 
-        public override NodeResult Tick() => Done(recorder.Tick(id.Value, pattern.Value, ref step));
+        public override NodeResult Tick() => (NodeResult)recorder.Tick(id.Value, pattern.Value, ref step);
     }
 
     sealed class FuzzWriter : ActionNode

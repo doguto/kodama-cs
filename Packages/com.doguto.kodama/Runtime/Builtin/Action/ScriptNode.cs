@@ -13,7 +13,7 @@ namespace Kodama
             {
                 assigner.Execute();
             }
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 }

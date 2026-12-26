@@ -12,6 +12,6 @@ namespace Kodama
             this.otherwise = otherwise;
         }
 
-        public override NodeResult Tick() => condition.Evaluate() ? EnterChild() : Done(otherwise);
+        public override NodeResult Tick() => condition.Evaluate() ? EnterChild() : (NodeResult)otherwise;
     }
 }

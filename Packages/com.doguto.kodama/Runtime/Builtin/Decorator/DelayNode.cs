@@ -20,7 +20,7 @@ namespace Kodama
                 waiting = true;
             }
 
-            if (Context.Now < deadline) return Stay();
+            if (Context.Now < deadline) return NodeResult.Running;
             waiting = false;
             return EnterChild();
         }

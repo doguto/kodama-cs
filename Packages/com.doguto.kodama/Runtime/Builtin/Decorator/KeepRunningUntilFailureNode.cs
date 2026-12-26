@@ -5,6 +5,6 @@ namespace Kodama
     {
         public override NodeResult Tick() => EnterChild();
 
-        public override NodeResult Next(Status child) => child == Status.Success ? Stay() : Done(Status.Failure);
+        public override NodeResult Next(Status child) => child == Status.Success ? NodeResult.Running : NodeResult.Failure;
     }
 }

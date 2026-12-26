@@ -40,11 +40,11 @@ namespace Kodama
                 if (successes >= successThreshold || failures >= failureThreshold) break;
             }
 
-            if (successes < successThreshold && failures < failureThreshold) return Stay();
+            if (successes < successThreshold && failures < failureThreshold) return NodeResult.Running;
 
-            var status = successes >= successThreshold ? Status.Success : Status.Failure;
+            var finalResult = successes >= successThreshold ? NodeResult.Success : NodeResult.Failure;
             Halt();
-            return Done(status);
+            return finalResult;
         }
 
         public override void Halt()

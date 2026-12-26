@@ -15,7 +15,7 @@ namespace Kodama.Tests
         {
             log.Add(text.Value);
             result.Set(number.Value);
-            return Done(Status.Success);
+            return NodeResult.Success;
         }
     }
 }

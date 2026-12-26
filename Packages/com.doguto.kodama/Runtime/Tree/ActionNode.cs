@@ -27,10 +27,8 @@ namespace Kodama
             }
 
             var status = OnTick();
-            if (status == Status.Running) return NodeResult.Stay();
-
-            running = false;
-            return Done(status);
+            if (status != Status.Running) running = false;
+            return (NodeResult)status;
         }
 
         public sealed override void Halt()

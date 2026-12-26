@@ -19,9 +19,9 @@ namespace Kodama
 
         public override NodeResult Next(Status child)
         {
-            if (child == Status.Failure) return Done(Status.Failure);
+            if (child == Status.Failure) return NodeResult.Failure;
             count++;
-            if (limit >= 0 && count >= limit) return Done(Status.Success);
+            if (limit >= 0 && count >= limit) return NodeResult.Success;
             return EnterChild();
         }
     }

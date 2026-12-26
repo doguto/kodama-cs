@@ -1,0 +1,23 @@
+<Project>
+  <!-- Packages/ のソースを IDE で読むための設定. 実際のビルドは Unity がするので、kodama-cs.sln ではビルドしない.
+       Unity が標準の場所にないときは、環境変数 UNITY_EDITOR_DATA に Editor/Data（macOS は Unity.app/Contents）を入れる -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_INCLUDE_TESTS</DefineConstants>
+    <RepositoryRoot>$(MSBuildThisFileDirectory)../</RepositoryRoot>
+    <PackageRoot>$(RepositoryRoot)Packages/com.doguto.kodama/</PackageRoot>
+    <UnityVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(RepositoryRoot)Sandbox/ProjectSettings/ProjectVersion.txt')), 'm_EditorVersion: (\S+)').Groups[1].Value)</UnityVersion>
+    <UnityData Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(ProgramFiles)/Unity/Hub/Editor/$(UnityVersion)/Editor/Data</UnityData>
+    <UnityData Condition="$([MSBuild]::IsOSPlatform('OSX'))">/Applications/Unity/Hub/Editor/$(UnityVersion)/Unity.app/Contents</UnityData>
+    <UnityData Condition="$([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/Unity/Hub/Editor/$(UnityVersion)/Editor/Data</UnityData>
+    <UnityData Condition="'$(UNITY_EDITOR_DATA)' != ''">$(UNITY_EDITOR_DATA)</UnityData>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(UnityData)/Managed/UnityEngine/*.dll" Private="false" />
+  </ItemGroup>
+</Project>

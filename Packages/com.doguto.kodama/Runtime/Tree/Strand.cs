@@ -21,7 +21,7 @@ namespace Kodama
         readonly int[] checkpoints;
         int checkpointCount;
 
-        // checkpoints のうち、毎 tick Check するもの（IsWatched でないもの）の数
+        // checkpoints のうち、毎 tick Check するもの（CanSkipCheck でないもの）の数
         int unwatchedCount;
 
         readonly Blackboard blackboard;
@@ -66,7 +66,7 @@ namespace Kodama
                         var position = checkpoints[checkpoint];
                         var node = nodes[path[position]];
                         // 途中の Check が書き込むこともあるので、読み直して比べる
-                        if (node.IsWatched && blackboard.WatchedVersion == checkedVersion) continue;
+                        if (node.CanSkipCheck && blackboard.WatchedVersion == checkedVersion) continue;
 
                         var status = node.Check();
                         if (status == Status.Running) continue;
@@ -97,7 +97,7 @@ namespace Kodama
                     if (node.NeedCheck)
                     {
                         checkpoints[checkpointCount++] = pathSize;
-                        if (!node.IsWatched) unwatchedCount++;
+                        if (!node.CanSkipCheck) unwatchedCount++;
                     }
 
                     path[pathSize++] = child;
@@ -155,7 +155,7 @@ namespace Kodama
         {
             if (checkpointCount == 0 || checkpoints[checkpointCount - 1] != pathSize) return;
             checkpointCount--;
-            if (!nodes[path[pathSize]].IsWatched) unwatchedCount--;
+            if (!nodes[path[pathSize]].CanSkipCheck) unwatchedCount--;
         }
     }
 }

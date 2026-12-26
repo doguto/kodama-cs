@@ -126,11 +126,11 @@ namespace Kodama
                 case IrWhile whileNode:
                 {
                     var createCondition = CompileCondition(whileNode.Condition);
-                    var isWatched = Watch(whileNode.Condition);
+                    var canSkipCheck = Watch(whileNode.Condition);
                     var otherwise = whileNode.Otherwise;
                     var loopCount = whileNode.LoopCount;
                     var child = Add(whileNode.Child, depth + 1);
-                    factory = context => new WhileNode(createCondition(context), otherwise, loopCount) { Child = child, IsWatched = isWatched };
+                    factory = context => new WhileNode(createCondition(context), otherwise, loopCount) { Child = child, CanSkipCheck = canSkipCheck };
                     break;
                 }
                 case IrCustomDecorator decorator:

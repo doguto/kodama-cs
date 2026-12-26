@@ -44,7 +44,7 @@ namespace Kodama
 
             foreach (var slot in watchedSlots)
             {
-                slots[slot].Watcher = blackboard;
+                slots[slot].Blackboard = blackboard;
             }
 
             // 初期値は版を変えずに写すので、同じ Blackboard を使うほかのツリーに知らせる

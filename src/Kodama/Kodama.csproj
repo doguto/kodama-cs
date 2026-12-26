@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Unity.props" />
+  <ItemGroup>
+    <Compile Include="$(PackageRoot)Runtime/**/*.cs" LinkBase="Runtime" />
+    <ProjectReference Include="../../src/Kodama.SourceGenerator/Kodama.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

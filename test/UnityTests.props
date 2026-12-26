@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="../src/Unity.props" />
+  <ItemGroup>
+    <Reference Include="$(UnityData)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll" Private="false" />
+    <!-- Sandbox を一度 Unity で開くとできる -->
+    <Reference Include="$(RepositoryRoot)Sandbox/Library/ScriptAssemblies/*.TestRunner.dll" Private="false" />
+  </ItemGroup>
+</Project>

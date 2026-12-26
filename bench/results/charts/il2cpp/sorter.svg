@@ -39,35 +39,35 @@ z
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
      <g id="line2d_1">
-      <path d="M 180.480159 292.7808 
-L 180.480159 89.1072 
+      <path d="M 180.417794 292.7808 
+L 180.417794 89.1072 
 " clip-path="url(#pd4c8b5336d)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_2"/>
      <g id="text_1">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="180.480159" y="303.119394" transform="rotate(-0 180.480159 303.119394)">100 ns</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="180.417794" y="303.119394" transform="rotate(-0 180.417794 303.119394)">100 ns</text>
      </g>
     </g>
     <g id="xtick_2">
      <g id="line2d_3">
-      <path d="M 253.544757 292.7808 
-L 253.544757 89.1072 
+      <path d="M 253.407109 292.7808 
+L 253.407109 89.1072 
 " clip-path="url(#pd4c8b5336d)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_4"/>
      <g id="text_2">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="253.544757" y="303.119394" transform="rotate(-0 253.544757 303.119394)">1.0 μs</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="253.407109" y="303.119394" transform="rotate(-0 253.407109 303.119394)">1.0 μs</text>
      </g>
     </g>
     <g id="xtick_3">
      <g id="line2d_5">
-      <path d="M 326.609355 292.7808 
-L 326.609355 89.1072 
+      <path d="M 326.396424 292.7808 
+L 326.396424 89.1072 
 " clip-path="url(#pd4c8b5336d)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_6"/>
      <g id="text_3">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="326.609355" y="303.119394" transform="rotate(-0 326.609355 303.119394)">10.0 μs</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="326.396424" y="303.119394" transform="rotate(-0 326.396424 303.119394)">10.0 μs</text>
      </g>
     </g>
    </g>
@@ -110,50 +110,50 @@ L 326.609355 89.1072
     </g>
    </g>
    <g id="patch_3">
-    <path d="M -73030.246884 98.365091 
-L 141.946636 98.365091 
-L 141.946636 120.531872 
-L -73030.246884 120.531872 
+    <path d="M -72954.875849 98.365091 
+L 142.474351 98.365091 
+L 142.474351 120.531872 
+L -72954.875849 120.531872 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #257de0"/>
    </g>
    <g id="patch_4">
-    <path d="M -73030.246884 130.963298 
-L 211.291692 130.963298 
-L 211.291692 153.130079 
-L -73030.246884 153.130079 
+    <path d="M -72954.875849 130.963298 
+L 212.484386 130.963298 
+L 212.484386 153.130079 
+L -72954.875849 153.130079 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #f2a600"/>
    </g>
    <g id="patch_5">
-    <path d="M -73030.246884 163.561506 
-L 163.941271 163.561506 
-L 163.941271 185.728287 
-L -73030.246884 185.728287 
+    <path d="M -72954.875849 163.561506 
+L 164.17233 163.561506 
+L 164.17233 185.728287 
+L -72954.875849 185.728287 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #00b894"/>
    </g>
    <g id="patch_6">
-    <path d="M -73030.246884 196.159713 
-L 205.618624 196.159713 
-L 205.618624 218.326494 
-L -73030.246884 218.326494 
+    <path d="M -72954.875849 196.159713 
+L 206.123354 196.159713 
+L 206.123354 218.326494 
+L -72954.875849 218.326494 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #ee7fac"/>
    </g>
    <g id="patch_7">
-    <path d="M -73030.246884 228.757921 
-L 225.485839 228.757921 
-L 225.485839 250.924702 
-L -73030.246884 250.924702 
+    <path d="M -72954.875849 228.757921 
+L 224.974695 228.757921 
+L 224.974695 250.924702 
+L -72954.875849 250.924702 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #008a17"/>
    </g>
    <g id="patch_8">
-    <path d="M -73030.246884 261.356128 
-L 241.4621 261.356128 
-L 241.4621 283.522909 
-L -73030.246884 283.522909 
+    <path d="M -72954.875849 261.356128 
+L 241.50577 261.356128 
+L 241.50577 283.522909 
+L -72954.875849 283.522909 
 z
 " clip-path="url(#pd4c8b5336d)" style="fill: #f47230"/>
    </g>
@@ -163,22 +163,22 @@ L 119.952 89.1072
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_10">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="145.946636" y="111.931919" transform="rotate(-0 145.946636 111.931919)">30 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="146.474351" y="111.931919" transform="rotate(-0 146.474351 111.931919)">30 ns</text>
    </g>
    <g id="text_11">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="215.291692" y="144.530126" transform="rotate(-0 215.291692 144.530126)">264 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="216.484386" y="144.530126" transform="rotate(-0 216.484386 144.530126)">275 ns</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="167.941271" y="177.128334" transform="rotate(-0 167.941271 177.128334)">59 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="168.17233" y="177.128334" transform="rotate(-0 168.17233 177.128334)">60 ns</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="209.618624" y="209.726541" transform="rotate(-0 209.618624 209.726541)">221 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="210.123354" y="209.726541" transform="rotate(-0 210.123354 209.726541)">225 ns</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="229.485839" y="242.324749" transform="rotate(-0 229.485839 242.324749)">413 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="228.974695" y="242.324749" transform="rotate(-0 228.974695 242.324749)">408 ns</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="245.4621" y="274.922956" transform="rotate(-0 245.4621 274.922956)">683 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="245.50577" y="274.922956" transform="rotate(-0 245.50577 274.922956)">687 ns</text>
    </g>
    <g id="text_16">
     <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="119.952" y="83.1072" transform="rotate(-0 119.952 83.1072)">p50</text>
@@ -196,35 +196,35 @@ z
    <g id="matplotlib.axis_3">
     <g id="xtick_4">
      <g id="line2d_13">
-      <path d="M 473.575544 292.7808 
-L 473.575544 89.1072 
+      <path d="M 473.513178 292.7808 
+L 473.513178 89.1072 
 " clip-path="url(#pb3608ffc21)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_14"/>
      <g id="text_17">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="473.575544" y="303.119394" transform="rotate(-0 473.575544 303.119394)">100 ns</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="473.513178" y="303.119394" transform="rotate(-0 473.513178 303.119394)">100 ns</text>
      </g>
     </g>
     <g id="xtick_5">
      <g id="line2d_15">
-      <path d="M 546.640142 292.7808 
-L 546.640142 89.1072 
+      <path d="M 546.502493 292.7808 
+L 546.502493 89.1072 
 " clip-path="url(#pb3608ffc21)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_16"/>
      <g id="text_18">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="546.640142" y="303.119394" transform="rotate(-0 546.640142 303.119394)">1.0 μs</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="546.502493" y="303.119394" transform="rotate(-0 546.502493 303.119394)">1.0 μs</text>
      </g>
     </g>
     <g id="xtick_6">
      <g id="line2d_17">
-      <path d="M 619.70474 292.7808 
-L 619.70474 89.1072 
+      <path d="M 619.491808 292.7808 
+L 619.491808 89.1072 
 " clip-path="url(#pb3608ffc21)" style="fill: none; stroke: #e7e7e7; stroke-linecap: square"/>
      </g>
      <g id="line2d_18"/>
      <g id="text_19">
-      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="619.70474" y="303.119394" transform="rotate(-0 619.70474 303.119394)">10.0 μs</text>
+      <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #666666" x="619.491808" y="303.119394" transform="rotate(-0 619.491808 303.119394)">10.0 μs</text>
      </g>
     </g>
    </g>
@@ -249,50 +249,50 @@ L 619.70474 89.1072
     </g>
    </g>
    <g id="patch_11">
-    <path d="M -72737.1515 98.365091 
-L 505.735155 98.365091 
-L 505.735155 120.531872 
-L -72737.1515 120.531872 
+    <path d="M -72661.780464 98.365091 
+L 505.937384 98.365091 
+L 505.937384 120.531872 
+L -72661.780464 120.531872 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #257de0"/>
    </g>
    <g id="patch_12">
-    <path d="M -72737.1515 130.963298 
-L 534.942422 130.963298 
-L 534.942422 153.130079 
-L -72737.1515 153.130079 
+    <path d="M -72661.780464 130.963298 
+L 535.172749 130.963298 
+L 535.172749 153.130079 
+L -72661.780464 153.130079 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #f2a600"/>
    </g>
    <g id="patch_13">
-    <path d="M -72737.1515 163.561506 
-L 569.490825 163.561506 
-L 569.490825 185.728287 
-L -72737.1515 185.728287 
+    <path d="M -72661.780464 163.561506 
+L 570.620649 163.561506 
+L 570.620649 185.728287 
+L -72661.780464 185.728287 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #00b894"/>
    </g>
    <g id="patch_14">
-    <path d="M -72737.1515 196.159713 
-L 548.20404 196.159713 
-L 548.20404 218.326494 
-L -72737.1515 218.326494 
+    <path d="M -72661.780464 196.159713 
+L 547.717081 196.159713 
+L 547.717081 218.326494 
+L -72661.780464 218.326494 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #ee7fac"/>
    </g>
    <g id="patch_15">
-    <path d="M -72737.1515 228.757921 
-L 575.702265 228.757921 
-L 575.702265 250.924702 
-L -72737.1515 250.924702 
+    <path d="M -72661.780464 228.757921 
+L 575.255906 228.757921 
+L 575.255906 250.924702 
+L -72661.780464 250.924702 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #008a17"/>
    </g>
    <g id="patch_16">
-    <path d="M -72737.1515 261.356128 
-L 627.576692 261.356128 
-L 627.576692 283.522909 
-L -72737.1515 283.522909 
+    <path d="M -72661.780464 261.356128 
+L 627.635273 261.356128 
+L 627.635273 283.522909 
+L -72661.780464 283.522909 
 z
 " clip-path="url(#pb3608ffc21)" style="fill: #f47230"/>
    </g>
@@ -302,22 +302,22 @@ L 413.047385 89.1072
 " style="fill: none; stroke: #c2c2c2; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_20">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="509.735155" y="111.931919" transform="rotate(-0 509.735155 111.931919)">276 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="509.937384" y="111.931919" transform="rotate(-0 509.937384 111.931919)">278 ns</text>
    </g>
    <g id="text_21">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="538.942422" y="144.530126" transform="rotate(-0 538.942422 144.530126)">692 ns</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="539.172749" y="144.530126" transform="rotate(-0 539.172749 144.530126)">699 ns</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="573.490825" y="177.128334" transform="rotate(-0 573.490825 177.128334)">2.1 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="574.620649" y="177.128334" transform="rotate(-0 574.620649 177.128334)">2.1 μs</text>
    </g>
    <g id="text_23">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="552.20404" y="209.726541" transform="rotate(-0 552.20404 209.726541)">1.1 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="551.717081" y="209.726541" transform="rotate(-0 551.717081 209.726541)">1.0 μs</text>
    </g>
    <g id="text_24">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="579.702265" y="242.324749" transform="rotate(-0 579.702265 242.324749)">2.5 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="579.255906" y="242.324749" transform="rotate(-0 579.255906 242.324749)">2.5 μs</text>
    </g>
    <g id="text_25">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="631.576692" y="274.922956" transform="rotate(-0 631.576692 274.922956)">12.8 μs</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="631.635273" y="274.922956" transform="rotate(-0 631.635273 274.922956)">12.9 μs</text>
    </g>
    <g id="text_26">
     <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #191919" x="413.047385" y="83.1072" transform="rotate(-0 413.047385 83.1072)">p99</text>

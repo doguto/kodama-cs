@@ -8,7 +8,7 @@ The C# / Unity version of [kodama](https://github.com/doguto/kodama) (C++).
 
 ![Tick latency on a delivery robot tree](bench/results/tick_latency.svg)
 
-On a delivery robot tree, about **28x** faster ticks (p50, IL2CPP) than Unity Behavior, and about 18x faster than NPBehave.
+On a delivery robot tree, about **29x** faster ticks (p50, IL2CPP) than Unity Behavior, and about 18x faster than NPBehave.
 
 Details: [bench/README.md](bench/README.md)
 

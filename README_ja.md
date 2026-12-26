@@ -8,7 +8,7 @@
 
 ![Tick latency on a delivery robot tree](bench/results/tick_latency.svg)
 
-配達ロボットのツリーの tick 時間（p50、IL2CPP）で、Unity Behavior の **約28倍**、NPBehave の約18倍の速さ.
+配達ロボットのツリーの tick 時間（p50、IL2CPP）で、Unity Behavior の **約29倍**、NPBehave の約18倍の速さ.
 
 詳細: [bench/README_ja.md](bench/README_ja.md)
 

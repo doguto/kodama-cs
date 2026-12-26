@@ -40,6 +40,6 @@ namespace Kodama
 
         internal override bool HasDefault => hasDefault;
 
-        internal override Slot CreateDefaultSlot() => hasDefault ? new Slot<T> { Value = defaultValue } : null;
+        internal override Slot CreateDefaultSlot() => hasDefault ? new Slot<T>(defaultValue) : null;
     }
 }

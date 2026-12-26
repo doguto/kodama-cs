@@ -13,7 +13,7 @@ namespace Kodama.Tests
         static SleepNode Sleep(int milliseconds)
         {
             var sleep = new SleepNode();
-            sleep.Bind(new Slot[] { new Slot<int> { Value = milliseconds } }, null);
+            sleep.Bind(new Slot[] { new Slot<int>(milliseconds) }, null);
             return sleep;
         }
 

@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
@@ -109,6 +110,28 @@ namespace Kodama.Tests
         {
             AssertDoesNotAllocate(() => new TestTree(new SyncSequenceNode { Children = new Node[] { new AlwaysSuccessNode(), new AlwaysFailureNode() } }).Build());
             AssertDoesNotAllocate(() => new TestTree(new SyncFallbackNode { Children = new Node[] { new AlwaysFailureNode(), new AlwaysSuccessNode() } }).Build());
+        }
+
+        enum Mode { Idle, Attack }
+
+        [Test]
+        public void WritesDoNotAllocate()
+        {
+            AssertWriteDoesNotAllocate(Mode.Idle, Mode.Attack);
+            AssertWriteDoesNotAllocate(1, 2);
+            AssertWriteDoesNotAllocate("a", "b");
+            AssertWriteDoesNotAllocate(Vector3.zero, Vector3.one);
+        }
+
+        static void AssertWriteDoesNotAllocate<T>(T first, T second)
+        {
+            var slot = new Slot<T> { Blackboard = new Blackboard() };
+            slot.Write(first);
+            Assert.That(() =>
+            {
+                slot.Write(first);
+                slot.Write(second);
+            }, Is.Not.AllocatingGCMemory());
         }
 
         [TestCase("i := 7; i += 1; i -= 2; i *= 3; i /= 4; j := -i % 5 + 2 * i")]

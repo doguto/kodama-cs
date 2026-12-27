@@ -114,7 +114,7 @@ public sealed partial class PickPatrolPoint : SyncActionNode
 }
 ```
 
-Only one `ActionNode` advances per tick. To write a node with children, derive from `DecoratorNode` or `ControlNode` ([examples, in Japanese](docs/design_ja.md#例)).
+Only one `ActionNode` advances per tick. To write a node with children, derive from `DecoratorNode` or `ControlNode` ([examples](guide/nodes.md#decoratornode-and-controlnode)).
 
 ### Tree definition file
 
@@ -192,7 +192,7 @@ public sealed class EnemySpawner : MonoBehaviour
     // Checking and optimizing the definition all happen here. Later calls return the same template
     void Awake() => template = KodamaBuilder.Build(asset, "Enemy");
 
-    public Tree Spawn(Vector3 position)
+    public Kodama.Tree Spawn(Vector3 position)
     {
         var agent = Instantiate(prefab, position, Quaternion.identity);
         var blackboard = new Blackboard();
@@ -203,7 +203,7 @@ public sealed class EnemySpawner : MonoBehaviour
     }
 
     // Call this before destroying the GameObject
-    public void Despawn(Tree tree)
+    public void Despawn(Kodama.Tree tree)
     {
         group.Remove(tree);
         tree.Halt();
@@ -270,6 +270,8 @@ tools/                        checks for generated files and IL2CPP
 CI runs the source generator tests and checks the DLL and .meta files. Unity tests run on [GameCI](https://game.ci/docs/github/activation) only when the secrets `UNITY_LICENSE` (the content of the `.ulf` file), `UNITY_EMAIL` and `UNITY_PASSWORD` are set.
 
 ## Documentation
+
+Usage: [guide/](guide/README.md).
 
 Design and internals: [docs/design_ja.md](docs/design_ja.md) (Japanese).
 

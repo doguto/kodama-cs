@@ -27,7 +27,7 @@ kodama（C++）の C# / Unity 版の設計. C++ 版の設計（[design_ja.md](ht
 | 式から呼ぶ部品 | `Condition` | `ScriptFunction`（ノードではないので `Node` を付けない. スクリプトから関数として呼ぶ） |
 | 時刻 | 時計を読む（差し替え可） | ツリーが `Time` を読む（差し替えなし）. `double` 秒. 期限も `double` 秒で持つ（XML の属性は C++ と同じ `milliseconds`） |
 | スレッド | 他スレッドから `post`・`wake` | メインスレッドのみ |
-| async | なし | 保留. 入れるなら Awaitable（本体）・UniTask（あるときだけ） |
+| async | なし | なし. 予定は [#100](https://github.com/doguto/kodama-cs/issues/100)（Awaitable）・[#101](https://github.com/doguto/kodama-cs/issues/101)（UniTask） |
 
 ### C++ 版から外すもの
 
@@ -66,9 +66,9 @@ flowchart LR
 
 | アセンブリ | 依存 | 有効になる条件 | 内容 |
 | --- | --- | --- | --- |
-| `Kodama` | UnityEngine | 常に | 実行系・ビルダー・`TreeTemplate`・`KodamaTreeAsset`・`KodamaRunner`・`KodamaTickGroup`・Awaitable 版の async（保留） |
+| `Kodama` | UnityEngine | 常に | 実行系・ビルダー・`TreeTemplate`・`KodamaTreeAsset`・`KodamaRunner`・`KodamaTickGroup` |
 | `Kodama.Editor` | `Kodama`・UnityEditor | Editor のみ | Importer・ビルド前検査・XSD の書き出し・実行中のツリーの表示 |
-| `Kodama.UniTask` | `Kodama`・`UniTask` | UniTask があるとき | UniTask 版の async（保留. 今は asmdef だけ） |
+| `Kodama.UniTask` | `Kodama`・`UniTask` | UniTask があるとき | UniTask 版の async（[#101](https://github.com/doguto/kodama-cs/issues/101). 今は asmdef だけ） |
 | `Kodama.SourceGenerator` | Roslyn 4.3（`netstandard2.0`. Unity の要件） | `Kodama` を参照するアセンブリ | ポートのスキーマ・`Bind`・`[KodamaInject]`・登録コード・診断 |
 
 `Kodama.UniTask` は asmdef の `versionDefines` と `defineConstraints` で、UniTask があるときだけコンパイルする.
@@ -86,8 +86,7 @@ flowchart LR
 
 - UPM で UniTask が入っていれば `KODAMA_UNITASK` が定義され、なければアセンブリごとコンパイルされない（存在しない参照でもエラーにならない）
 - `versionDefines` はパッケージにしか効かない. UniTask を `.unitypackage` で Assets に入れた場合は、Scripting Define Symbols に `KODAMA_UNITASK` を手で追加
-- Awaitable は Unity 6 に標準であるので、本体に入れる
-- Source Generator の DLL は `Kodama` の asmdef の下に置き、`Kodama` を参照するアセンブリにだけ効かせる. async の基底クラスを継承するユーザーのアセンブリも `Kodama` を参照するので、同じく生成される
+- Source Generator の DLL は `Kodama` の asmdef の下に置き、`Kodama` を参照するアセンブリにだけ効かせる
 
 ## 構築と実行
 
@@ -264,7 +263,7 @@ Unity では 1 tick がおおむね1フレームなので、「Action の切り�
 ```xml
 <Tree id="Enemy">
   <Fallback>
-    <While if="CanSee(target: {player}, range: 15.0)">
+    <While if="CanSee(target: player, range: 15.0)">
       <Sequence>
         <MoveTo target="{player_pos}" speed="5.0" arrived="{arrived}"/>
         <Attack damage="10"/>
@@ -350,13 +349,12 @@ public sealed partial class Cooldown : DecoratorNode
 [KodamaNode("RandomFallback")]
 public sealed partial class RandomFallback : ControlNode
 {
-    int[] order;   // Initialize で確保. tick 中に確保しない
+    int[] order;   // 最初の Tick で1回だけ確保
     int cursor;
-
-    protected override void Initialize() => order = new int[ChildCount];
 
     public override NodeResult Tick()
     {
+        order ??= new int[ChildCount];
         Shuffle(order);
         cursor = 0;
         return EnterChild(order[cursor]);
@@ -370,74 +368,13 @@ public sealed partial class RandomFallback : ControlNode
 }
 ```
 
-## async
-
-**保留. 今後のアップデートで入れる.** それまで、時間のかかる処理は `ActionNode` の `OnTick` で終わったかを聞き、ツリーの終わりは `Tick()` の戻り値で見る. 以下は入れるときの設計.
-
-BT の tick は毎 tick 状態を聞きに行く方式、async は終わったら知らせてくる方式. 境界は「開始する・終わったか聞く・キャンセルする」に落とす.
-
-### 層の分け方
-
-- `Kodama` の `AsyncActionBase`（`ActionNode` の派生）が、世代番号・キャンセル・例外の投げ直しを持つ
-- その上に、タスクの開始と完了の確認だけを実装する薄い基底クラスを置く. 両方入っていても紛れないよう名前を分ける
-
-| 基底クラス | アセンブリ | `RunAsync` の戻り値 |
-| --- | --- | --- |
-| `AwaitableActionNode` | `Kodama` | `Awaitable<Status>` |
-| `UniTaskActionNode` | `Kodama.UniTask` | `UniTask<Status>` |
-
-```csharp
-[KodamaNode("PlayCutscene")]
-public sealed partial class PlayCutscene : UniTaskActionNode
-{
-    [Port] In<string> clip;
-    [KodamaInject] CutscenePlayer player;
-
-    protected override async UniTask<Status> RunAsync(CancellationToken cancellation)
-    {
-        await player.Play(clip.Value, cancellation);
-        return Status.Success;
-    }
-}
-```
-
-| フック | 動作 |
-| --- | --- |
-| `OnStart` | `RunAsync` を開始 |
-| `OnTick` | 終わっていなければ Running、終わっていればその Status |
-| `OnHalt` | キャンセルを要求（完了は待たない） |
-
-### 規則
-
-| 項目 | 規則 | 理由 |
-| --- | --- | --- |
-| 継続の実行場所 | 継続ではツリーに触らない. 完了は次の tick で拾う | 実行順を決定的に. 代わりに最大1フレーム遅れる |
-| `Out` への書き込み | 結果は `RunAsync` の戻り値で返し、tick の中で書く. 継続からの `Out.Set` は禁止 | tick の外で値が変わると条件の評価順が崩れる |
-| halt と古いタスク | halt はキャンセルを投げるだけ. 巻き戻り中に同じノードが再び開始したら、世代番号で古い完了を無視 | halt は同期で、片付けを await できない |
-| 例外 | 例外で終わったタスクは tick で投げ直す（`Tick()` の外へ）. halt による `OperationCanceledException` は捨てる | C++ 版と同じく、例外は握りつぶさない |
-| GC | UniTask・Awaitable とも状態機械をプールするので、ウォームアップ後はほぼゼロ. `CancellationTokenSource` はキャンセルしたときだけ作り直す（.NET Standard 2.1 に `TryReset` がない） | 毎 tick の経路では確保しない. 開始ごとはゼロにならない |
-
-### ツリー自体を await
-
-インゲームのフロー用に、ゲーム側の async コードからツリーを流して待てるようにする.
-
-```csharp
-var status = await tutorial.RunAsync(cancellation);          // Awaitable<Status>. 毎フレーム tick し、終わった Status を返す
-var status = await tutorial.RunUniTaskAsync(cancellation);   // Kodama.UniTask
-```
-
-### async にしないもの
-
-- イベント待ち: `WaitUntil` は毎フレームのポーリングで確保も増える. 組み込みの `<WaitSignal name="door_opened"/>` と `tree.Signal("door_opened")` を使う
-- ScriptFunction: 式は同期のみ
-
 ## セーブ／ロード
 
 ライブラリは実行状態の保存・復元を持たない. 使う側が `Blackboard.Get` / `Set` で必要な値を読み書きして保存する.
 
 - 実行位置（strand）・各ノードの内部状態は保存しない. ロード後はツリーを根からやり直す
 - フローの進み具合は Blackboard のキー（`<Variable name="tutorial_step">` など）に持たせ、終わった段階は `If` で飛ばすように書く
-- 実行位置まで保存しない理由: 全ノードに保存・復元を持たせると実装と tick の両方が重くなり、async で書いた Action は保存できず、アップデートで XML が変わると保存した実行位置が新しいツリーと合わなくなるため
+- 実行位置まで保存しない理由: 全ノードに保存・復元を持たせると実装と tick の両方が重くなり、アップデートで XML が変わると保存した実行位置が新しいツリーと合わなくなるため
 
 ## Unity 連携
 
@@ -483,7 +420,6 @@ public sealed class KodamaTreeImporter : ScriptedImporter { ... }
 - 時刻: ツリーが自分で読み、`Context` に入れる. C++ 版と同じく、tick 中に `Context.Now` が初めて読まれたときだけ1回読み、以降はその tick の間キャッシュ. 時刻を使うノード（`Delay`・`Timeout`・`Sleep` など）がないツリーは時計を読まない
 - 読む時計は `Time.timeAsDouble`（既定. timeScale の影響あり）か `Time.unscaledTimeAsDouble`. `Instantiate` の `ignoreTimeScale`（`KodamaRunner` ではインスペクターの Ignore Time Scale）で個体ごとに選ぶ. 一時停止は timeScale か tick を止めることで表す
 - Edit Mode のテストでは `Time` が進まないので、時間の経過が要るテストは Play Mode でフレームを進めて書く. `Time.captureDeltaTime` で 1 フレームに進む時刻を固定する（`Tests/Runtime`. `TestTree` とテスト用のノードもここに置き、Edit Mode のテストから参照する）
-- ホットリロード（保留）: Play 中に定義ファイルを読み直したら Template を作り直し、それを使う Runner が同じ Blackboard で `Instantiate` し直す. Editor のみ. 壊れた定義ファイルなら前のツリーのまま
 
 ### 開発フロー
 
@@ -497,7 +433,7 @@ flowchart LR
 ```
 
 - XML のみの変更: Play 中に変えると、その後の `Build` から新しい内容になる. 実行中のツリーは変わらない. Unity は既定でウィンドウにフォーカスが戻ったときに変更を検知
-- 実行中のツリーの差し替え（保留）: Blackboard（位置・HP・目標など）は引き継ぐ. 実行位置は根からやり直し、実行中だった Action には `OnHalt`. 構造が変わったツリーの「同じ位置」は一般には決められないため. 保存のたびに長い `Sequence` が最初からになるのは不便なので、自動で差し替えるか、手動にするかは決めていない
+- 実行中のツリーの差し替えは [#102](https://github.com/doguto/kodama-cs/issues/102)
 - ノードの C# の変更: Unity の再コンパイル（Play 中なら停止）. ポートのスキーマが変わったら、それを使う定義ファイルを自動で検査し直し、XML 側の不一致を Play 前に Console に出す
 
 ### 編集と観察の支援
@@ -598,10 +534,9 @@ tick 中はボックス化・クロージャ・構造体でない列挙子の `f
 | 種類 | 実行場所 | 内容 |
 | --- | --- | --- |
 | 実行系・ビルダーの単体テスト | Edit Mode | C++ の `test/` を移植 |
-| 適合テスト | C++（ctest）と Edit Mode | 同じ XML から同じイベント列が出ること |
+| 適合テスト（[#104](https://github.com/doguto/kodama-cs/issues/104)） | C++（ctest）と Edit Mode | 同じ XML から同じイベント列が出ること |
 | ファジング | Edit Mode | 最適化なし・ありでイベント列が一致すること |
 | GC | Edit Mode | tick の確保が 0（`Is.Not.AllocatingGCMemory()`） |
-| async（保留） | Play Mode | halt・再開始・例外・GC. UniTask 版は UniTask を入れたテスト用プロジェクトで |
 | Unity の結合テスト | Edit Mode・Play Mode | Importer・Runner・`[KodamaInject]` |
 | IL2CPP | Player ビルド | ストリッピング High で全組み込みノードと生成コードが動くこと |
 | Source Generator | `dotnet test` | 生成コードと診断 |

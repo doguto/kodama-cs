@@ -114,7 +114,7 @@ public sealed partial class PickPatrolPoint : SyncActionNode
 }
 ```
 
-`ActionNode` は 1 tick に1つだけ進む. 子を持つノードは `DecoratorNode`・`ControlNode` を継承して作る（[例](docs/design_ja.md#例)）.
+`ActionNode` は 1 tick に1つだけ進む. 子を持つノードは `DecoratorNode`・`ControlNode` を継承して作る（[例](guide/nodes_ja.md#decoratornode-と-controlnode)）.
 
 ### ツリー定義ファイル
 
@@ -192,7 +192,7 @@ public sealed class EnemySpawner : MonoBehaviour
     // 定義ファイルの検査と最適化は、ここですべて終わる. 2回目からは同じものが返る
     void Awake() => template = KodamaBuilder.Build(asset, "Enemy");
 
-    public Tree Spawn(Vector3 position)
+    public Kodama.Tree Spawn(Vector3 position)
     {
         var agent = Instantiate(prefab, position, Quaternion.identity);
         var blackboard = new Blackboard();
@@ -203,7 +203,7 @@ public sealed class EnemySpawner : MonoBehaviour
     }
 
     // GameObject を破棄する前に呼ぶ
-    public void Despawn(Tree tree)
+    public void Despawn(Kodama.Tree tree)
     {
         group.Remove(tree);
         tree.Halt();
@@ -271,7 +271,9 @@ CI は Source Generator のテストと、DLL・.meta の検査を行う. Unity 
 
 ## ドキュメント
 
-設計と内部構造は [docs/design_ja.md](docs/design_ja.md)、タスクの一覧は [docs/tasks_ja.md](docs/tasks_ja.md).
+使い方は [guide/](guide/README_ja.md).
+
+設計と内部構造は [docs/design_ja.md](docs/design_ja.md).
 
 ## ライセンス
 

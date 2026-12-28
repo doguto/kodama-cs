@@ -146,8 +146,3 @@ var template = KodamaBuilder.Build(new[] { new KodamaSource("enemy.xml", text) }
 ## Changes during Play Mode
 
 When you save a definition file during Play Mode, the next `Build` uses the new content. `TreeTemplate`s and `Tree`s already created do not change.
-
-## Performance tips
-
-- Run many agents with `KodamaTickGroup`
-- Use `SyncActionNode` instead of `ActionNode` for work that finishes immediately

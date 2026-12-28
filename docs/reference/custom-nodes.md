@@ -47,7 +47,7 @@ public sealed partial class MoveTo : ActionNode
 
 - The same node can be entered again, so initialize state in `OnStart()`
 - If cleanup is needed both on finishing and on halting, write it in both `OnTick()` and `OnHalt()`
-- At most one ActionNode runs per tick. See [Execution model](execution.md#one-actionnode-per-tick)
+- At most one ActionNode runs per tick. The next one starts on the next tick
 
 ## SyncActionNode
 
@@ -95,15 +95,6 @@ public sealed partial class IsInRange : ScriptFunction
 It cannot be written as an element. [Call it in expressions](script.md#calling-a-scriptfunction) of `If`, `While` and so on.
 
 **It must not have side effects.** How often and when it is evaluated is not fixed. It may not be called on the right side of `&&`, or may be removed by optimization.
-
-### Conditions that skip evaluation
-
-While the child of a `While` is running, a `ScriptFunction` whose result depends only on its port values is not evaluated until they change. This is decided at compile time when all of these hold:
-
-- `Evaluate()` uses only `Value` of `In`, constants, local variables, built-in operators and `System.Math` / `System.MathF`
-- The class has no members other than `Evaluate()` and private fields
-
-Functions that read `[KodamaInject]`, `Context` or the content of objects such as `Transform` (including `IsInRange` above) are evaluated every tick. The result is the same either way; only the speed differs.
 
 ## [KodamaInject]
 

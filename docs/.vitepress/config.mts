@@ -16,7 +16,6 @@ const reference: Page[] = [
   ['script', 'Script', 'スクリプト'],
   ['custom-nodes', 'Writing nodes', 'ノードを作る'],
   ['running', 'Running', '実行'],
-  ['optimization', 'Optimization', '最適化'],
   ['graph-editor', 'Graph editor', 'グラフエディタ'],
   ['errors', 'Errors', 'エラー'],
   ['api', 'API', 'API'],

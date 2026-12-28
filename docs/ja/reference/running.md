@@ -146,3 +146,8 @@ var template = KodamaBuilder.Build(new[] { new KodamaSource("enemy.xml", text) }
 ## Play 中の変更
 
 Play 中に定義ファイルを保存すると、次の `Build` から新しい内容になる. すでに作った `TreeTemplate` と `Tree` は変わらない.
+
+## 速くするには
+
+- 多数の個体は `KodamaTickGroup` で動かす
+- すぐ終わる仕事は `ActionNode` ではなく `SyncActionNode` にする

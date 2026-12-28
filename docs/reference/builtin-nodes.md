@@ -53,7 +53,7 @@ Tries its children in order. `Success` as soon as one succeeds; `Failure` if all
 </Fallback>
 ```
 
-It does not go back even if the condition of an earlier child becomes true later. To switch by priority, [wrap each child in `While`](../tutorial/enemy-ai.md#step-5-chase).
+It does not go back even if the condition of an earlier child becomes true later. To switch by priority, [wrap each child in `While`](../tutorial/enemy-ai.md#step-4-chase).
 
 ## Parallel
 

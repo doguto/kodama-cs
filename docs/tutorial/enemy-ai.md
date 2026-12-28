@@ -4,17 +4,7 @@ In this tutorial you implement a simple enemy AI step by step. The enemy patrols
 
 Finish the [installation](./installation.md) first.
 
-## Step 1: Set up the scene
-
-Add these three from `3D Object`.
-
-| Kind | Name | Position | Scale |
-| --- | --- | --- | --- |
-| Plane | `Floor` | `(0, 0, 0)` | `(3, 1, 3)` |
-| Capsule | `Enemy` | `(0, 1, 0)` | `(1, 1, 1)` |
-| Sphere | `Player` | `(12, 1, 0)` | `(1, 1, 1)` |
-
-## Step 2: Design the tree
+## Step 1: Design the tree
 
 This is the finished tree.
 
@@ -34,7 +24,7 @@ Fallback
 
 `Fallback`, `While`, `Sequence` and `Sleep` are built-in nodes. You write the rest in C#: `MoveTo`, `PickPatrolPoint`, `Chase`, `Attack`, and the range check.
 
-## Step 3: Move
+## Step 2: Move
 
 Write a node that moves to a given position.
 
@@ -103,13 +93,11 @@ public sealed class Enemy : MonoBehaviour
 
 `KodamaRunner` is a component that creates the tree in `Start` and runs it every frame. An object added to `InjectTable` goes into the `[KodamaInject]` fields of the same type. Add it in `Awake`, before the tree is created.
 
-1. Add the `Enemy` component to `Enemy`. `KodamaRunner` is added with it
-2. On `KodamaRunner`, set `Asset` to `Enemy.kodama.xml` and `Tree Id` to `Enemy`
-3. Play
+On `KodamaRunner`, set `Asset` to `Enemy.kodama.xml` and `Tree Id` to `Enemy`.
 
-The enemy moves to `(3, 1, 0)` and stops.
+Press Play, and the enemy moves to `(3, 1, 0)` and stops.
 
-## Step 4: Patrol
+## Step 3: Patrol
 
 Add a node that picks a random patrol point.
 
@@ -164,9 +152,9 @@ Change the tree to repeat: pick a point, move to it, wait one second.
 - `KeepRunningUntilFailure`: starts its child over each time it finishes with `Success`
 - `{goal}`: a key of the **Blackboard**, a table of keys and values that each agent has. `MoveTo` reads the position written by `PickPatrolPoint`
 
-Press Play, and the enemy patrols around the origin.
+Press Play, and the enemy patrols around `(0, 1, 0)`.
 
-## Step 5: Chase
+## Step 4: Chase
 
 Write a condition that checks whether the player is in range, and a node that chases.
 
@@ -238,8 +226,6 @@ public sealed class Enemy : MonoBehaviour
 
 :::
 
-In the Inspector, set `Player` of the `Enemy` component to `Player`.
-
 Add chasing to the tree: chase while in range, patrol while out of range.
 
 ::: code-group
@@ -275,13 +261,13 @@ Add chasing to the tree: chase while in range, patrol while out of range.
 
 Inside an expression, write `player` without the braces.
 
-Press Play and move `Player` in the Scene view. The enemy chases when it is close, and goes back to patrolling when it is far.
+Press Play. The enemy chases when the player comes close, and goes back to patrolling when the player moves away.
 
 ::: tip
 `While` checks its condition again every time, so it switches immediately even in the middle of a move. `If` checks its condition only once, when it is entered.
 :::
 
-## Step 6: Attack
+## Step 5: Attack
 
 Write a node that attacks. Here it only prints a log.
 
@@ -343,11 +329,11 @@ After the chase, add the attack and a one-second wait.
 
 `Chase` returns `Success` when the distance to the player is `distance` (default `1.5`) or less. `Sequence` then moves on to `Attack`.
 
-Press Play and move `Player` close. The enemy catches up, and `Attack` appears in the Console about once a second.
+Press Play. Once the enemy catches up with the player, it logs `Attack` about once a second.
 
 The enemy AI is now complete.
 
-## Step 7: Split into SubTrees
+## Step 6: Split into SubTrees
 
 Move combat and patrol into their own trees, and call them with `SubTree`.
 
@@ -402,14 +388,14 @@ Move combat and patrol into their own trees, and call them with `SubTree`.
 - Blackboard keys are separate for each call of a tree. Pass what it needs as arguments
 - `target="{player}"` connects a key, and `speed="2"` passes a value
 
-It behaves the same as Step 6. Other enemies can call `Patrol` with a different `center` and `speed`.
+It behaves the same as Step 5. Other enemies can call `Patrol` with a different `center` and `speed`.
 
-## Step 8: Debug
+## Step 7: Debug
 
 ### Watch the running tree
 
 1. Right-click `Enemy.kodama.xml` and choose `Open in Kodama Graph`
-2. Press Play and select `Enemy` in the Hierarchy
+2. Press Play and select the enemy in the Hierarchy
 
 `Running` nodes are yellow, `Success` is green, and `Failure` is red. Double-click a `SubTree` to open it.
 

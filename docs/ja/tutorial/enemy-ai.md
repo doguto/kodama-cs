@@ -4,17 +4,7 @@
 
 先に[インストール](./installation.md)を済ませておく.
 
-## Step 1: シーンを用意する
-
-`3D Object` から次の3つを置く.
-
-| 種類 | 名前 | Position | Scale |
-| --- | --- | --- | --- |
-| Plane | `Floor` | `(0, 0, 0)` | `(3, 1, 3)` |
-| Capsule | `Enemy` | `(0, 1, 0)` | `(1, 1, 1)` |
-| Sphere | `Player` | `(12, 1, 0)` | `(1, 1, 1)` |
-
-## Step 2: ツリーを設計する
+## Step 1: ツリーを設計する
 
 完成形は次のツリー.
 
@@ -34,7 +24,7 @@ Fallback
 
 `Fallback`・`While`・`Sequence`・`Sleep` は組み込みノード. 残りの `MoveTo`・`PickPatrolPoint`・`Chase`・`Attack` と、範囲の判定を C# で書く.
 
-## Step 3: 移動する
+## Step 2: 移動する
 
 指定した位置へ移動するノードを書く.
 
@@ -103,13 +93,11 @@ public sealed class Enemy : MonoBehaviour
 
 `KodamaRunner` は `Start` でツリーを作り、毎フレーム実行するコンポーネント. `InjectTable` に足したオブジェクトは、型の合う `[KodamaInject]` のフィールドに入る. ツリーができる前の `Awake` で足しておく.
 
-1. `Enemy` に `Enemy` コンポーネントを付ける. `KodamaRunner` も一緒に付く
-2. `KodamaRunner` の `Asset` に `Enemy.kodama.xml`、`Tree Id` に `Enemy` を指定
-3. Play
+`KodamaRunner` の `Asset` に `Enemy.kodama.xml`、`Tree Id` に `Enemy` を指定する.
 
-敵が `(3, 1, 0)` まで移動して止まる.
+Play すると、敵が `(3, 1, 0)` まで移動して止まる.
 
-## Step 4: 巡回する
+## Step 3: 巡回する
 
 巡回先をランダムに選ぶノードを足す.
 
@@ -164,9 +152,9 @@ public sealed partial class PickPatrolPoint : SyncActionNode
 - `KeepRunningUntilFailure`: 子が `Success` で終わるたびに、最初からやり直す
 - `{goal}`: **Blackboard** のキー. Blackboard は個体ごとに持つキーと値の表で、`PickPatrolPoint` が書いた位置を `MoveTo` が読む
 
-Play すると、敵が原点の周りを巡回する.
+Play すると、敵が `(0, 1, 0)` の周りを巡回する.
 
-## Step 5: 追跡する
+## Step 4: 追跡する
 
 プレイヤーが範囲内にいるかの条件と、追跡するノードを書く.
 
@@ -238,8 +226,6 @@ public sealed class Enemy : MonoBehaviour
 
 :::
 
-インスペクターで、`Enemy` コンポーネントの `Player` に `Player` を指定する.
-
 ツリーに追跡を足し、範囲内なら追跡、範囲外なら巡回に切り替える.
 
 ::: code-group
@@ -275,13 +261,13 @@ public sealed class Enemy : MonoBehaviour
 
 `{player}` の波括弧は、式の中では付けない.
 
-Play して、Scene ビューで `Player` を敵に近づけると追跡し、離すと巡回に戻る.
+Play すると、プレイヤーが近づけば追跡し、離れれば巡回に戻る.
 
 ::: tip
 `While` は条件を毎回見直すので、移動の途中でもすぐに切り替わる. `If` が条件を見るのは、入ったときの1回だけ.
 :::
 
-## Step 6: 攻撃する
+## Step 5: 攻撃する
 
 攻撃するノードを書く. ここではログを出すだけにする.
 
@@ -343,11 +329,11 @@ public sealed partial class Attack : SyncActionNode
 
 `Chase` は、プレイヤーまでの距離が `distance`（既定値 `1.5`）以下になると `Success` を返す. そこで `Sequence` が `Attack` に進む.
 
-Play して `Player` を近づけると、敵が追いつき、約1秒ごとに Console に `Attack` と出る.
+Play すると、プレイヤーに追いついた敵が、約1秒ごとに `Attack` とログを出す.
 
 これで敵AIは完成.
 
-## Step 7: SubTree に分割する
+## Step 6: SubTree に分割する
 
 戦闘と巡回を別のツリーに分け、`SubTree` で呼ぶ.
 
@@ -402,14 +388,14 @@ Play して `Player` を近づけると、敵が追いつき、約1秒ごとに 
 - Blackboard のキーは、ツリーの呼び出しごとに独立している. 必要なものは引数で渡す
 - `target="{player}"` はキーをつなぎ、`speed="2"` は値を渡す
 
-動きは Step 6 と同じ. `Patrol` は `center` と `speed` を変えて、ほかの敵からも呼べる.
+動きは Step 5 と同じ. `Patrol` は `center` と `speed` を変えて、ほかの敵からも呼べる.
 
-## Step 8: デバッグする
+## Step 7: デバッグする
 
 ### 実行中のツリーを見る
 
 1. `Enemy.kodama.xml` を右クリックし、`Open in Kodama Graph`
-2. Play して、Hierarchy で `Enemy` を選ぶ
+2. Play して、Hierarchy で敵を選ぶ
 
 `Running` のノードが黄、`Success` が緑、`Failure` が赤で表示される. `SubTree` はダブルクリックで中が開く.
 

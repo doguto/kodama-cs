@@ -53,7 +53,7 @@
 </Fallback>
 ```
 
-前の子の条件が後から真になっても戻らない. 優先順位で切り替えるには、[それぞれを `While` で囲む](../tutorial/enemy-ai.md#step-5-追跡する).
+前の子の条件が後から真になっても戻らない. 優先順位で切り替えるには、[それぞれを `While` で囲む](../tutorial/enemy-ai.md#step-4-追跡する).
 
 ## Parallel
 

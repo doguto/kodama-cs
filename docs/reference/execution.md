@@ -34,33 +34,10 @@ Nodes are halted when:
 
 Halting goes from the leaf toward the root. An `ActionNode` gets `OnHalt()` if it has returned `Running`. It is not called when the node finished by returning `Success` or `Failure` itself.
 
-## When While evaluates its condition
-
-The condition of `While` is evaluated on entry, when the child succeeds and is about to be entered again, and while the child is running.
-
-While the child is running, it is evaluated only on ticks where a key it reads has changed. A condition with a `ScriptFunction` whose result may depend on more than its ports is evaluated every tick. See [ScriptFunction](custom-nodes.md#scriptfunction).
-
-On the tick of entry, it is evaluated only once.
-
-## Time
-
-`Sleep`, `Delay`, `Timeout` and your own nodes share `Context.Now`. It is `Time.timeAsDouble` (seconds) and does not change within a tick. With `Ignore Time Scale`, it is `Time.unscaledTimeAsDouble`.
-
-Time is only checked during a tick, so things happen on the first tick after the time has passed.
-
 ## Exceptions
 
 Exceptions thrown by nodes come out of `Tick()` as is. With `KodamaRunner` and `KodamaTickGroup` they appear in the Console, and other trees keep running.
 
 The tree does not stop. The next tick runs the node that threw again.
 
-- If `OnTick()` threw, `OnStart()` is not called again
-- If `OnStart()` threw, it starts from `OnStart()`
-
 To treat it as a failure, catch the exception in the node and return `Failure`.
-
-## GC and threads
-
-- Built-in nodes and expressions do not allocate on the heap during a tick
-- The exception is writing a struct without `IEquatable<T>` to a key read by a `While` condition. Comparing the values boxes them
-- Trees and the Blackboard are for the main thread only

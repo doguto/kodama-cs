@@ -34,33 +34,10 @@
 
 中断は葉から根の順に伝わる. `ActionNode` では、`Running` を返したことがある場合に `OnHalt()` が呼ばれる. 自分で `Success`・`Failure` を返して終わったときは呼ばれない.
 
-## While の条件を評価するとき
-
-`While` の条件は、入ったとき・子が `Success` して入り直すとき・実行中に確かめるときに評価される.
-
-実行中の確認は、条件が読むキーの値が変わった tick だけ行う. ただし、結果がポートの値だけで決まるとは言えない `ScriptFunction` を含む条件は、毎 tick 評価する. 詳細は [ScriptFunction](custom-nodes.md#scriptfunction).
-
-入った tick では、入るときの1回だけ.
-
-## 時刻
-
-`Sleep`・`Delay`・`Timeout` と自作のノードは、同じ `Context.Now` を使う. 値は `Time.timeAsDouble`（秒）で、1 tick の間は変わらない. `Ignore Time Scale` を有効にすると `Time.unscaledTimeAsDouble` になる.
-
-時間が来たかは tick のときにしか調べないので、実際に進むのは、時間を過ぎて最初の tick.
-
 ## 例外
 
 ノードが投げた例外は、`Tick()` からそのまま出る. `KodamaRunner`・`KodamaTickGroup` で動かしていれば Console に出て、ほかのツリーは動き続ける.
 
 ツリーは止まらず、次の tick で例外を投げたノードをもう一度実行する.
 
-- `OnTick()` で投げた場合、`OnStart()` は呼び直さない
-- `OnStart()` で投げた場合は `OnStart()` から
-
 失敗として扱うなら、ノードの中で捕まえて `Failure` を返す.
-
-## GC とスレッド
-
-- 組み込みのノードと式は、tick 中にヒープを確保しない
-- 例外は、`IEquatable<T>` のない struct を `While` の条件が読むキーに書いたとき. 値の比較でボックス化する
-- ツリーと Blackboard はメインスレッド専用

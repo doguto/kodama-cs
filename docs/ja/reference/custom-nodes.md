@@ -96,15 +96,6 @@ public sealed partial class IsInRange : ScriptFunction
 
 **副作用を持たせない.** 評価される回数とタイミングは決まっていない. `&&` の右にあれば呼ばれないことも、最適化で消えることもある.
 
-### 評価を省く条件
-
-`While` の実行中の確認は、結果がポートの値だけで決まる `ScriptFunction` なら、値が変わるまで省かれる. 次をすべて満たすと、コンパイル時にそう判断される.
-
-- `Evaluate()` が使うのは、`In` の `Value`・定数・ローカル変数・組み込みの演算子・`System.Math` / `System.MathF` だけ
-- クラスに、`Evaluate()` と private なフィールド以外のメンバーがない
-
-`[KodamaInject]`・`Context`・`Transform` などの中身を読むもの（上の `IsInRange` も）は、毎 tick 評価される. どちらでも結果は同じで、違うのは速さだけ.
-
 ## [KodamaInject]
 
 `NavMeshAgent` のような個体ごとのオブジェクトを受け取るフィールド. `InjectTable` に足したものが、ツリーを作るときに型で引かれて入る.

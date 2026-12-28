@@ -96,15 +96,6 @@ It cannot be written as an element. [Call it in expressions](script.md#calling-a
 
 **It must not have side effects.** How often and when it is evaluated is not fixed. It may not be called on the right side of `&&`, or may be removed by optimization.
 
-### Conditions that skip evaluation
-
-While the child of a `While` is running, a `ScriptFunction` whose result depends only on its port values is not evaluated until they change. This is decided at compile time when all of these hold:
-
-- `Evaluate()` uses only `Value` of `In`, constants, local variables, built-in operators and `System.Math` / `System.MathF`
-- The class has no members other than `Evaluate()` and private fields
-
-Functions that read `[KodamaInject]`, `Context` or the content of objects such as `Transform` (including `IsInRange` above) are evaluated every tick. The result is the same either way; only the speed differs.
-
 ## [KodamaInject]
 
 A field that receives an object belonging to each agent, such as a `NavMeshAgent`. When the tree is created, it is looked up by type from what you added to `InjectTable`.

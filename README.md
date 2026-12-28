@@ -114,7 +114,7 @@ public sealed partial class PickPatrolPoint : SyncActionNode
 }
 ```
 
-Only one `ActionNode` advances per tick. To write a node with children, derive from `DecoratorNode` or `ControlNode` ([examples](guide/nodes.md#decoratornode-and-controlnode)).
+Only one `ActionNode` advances per tick. To write a node with children, derive from `DecoratorNode` or `ControlNode` ([examples](https://doguto.github.io/kodama-cs/reference/custom-nodes#decoratornode-controlnode)).
 
 ### Tree definition file
 
@@ -258,6 +258,7 @@ Sandbox/                      Unity project for tests (refers to the package wit
 bench/                        comparison benchmark
 src/Kodama.SourceGenerator/   source generator
 test/                         source generator tests
+docs/                         documentation site (VitePress)
 tools/                        checks for generated files and IL2CPP
 ```
 
@@ -265,15 +266,16 @@ tools/                        checks for generated files and IL2CPP
 - Source generator tests: `dotnet test kodama-cs.sln`
 - After changing the source generator (`src/`), rebuild the DLL with `python tools/generator.py` and commit it together
 - After adding files to the package without opening Unity, create the .meta files with `python tools/meta.py`
+- Preview the documentation: `npm install && npm run dev` in `docs/`
 - Check on IL2CPP: `python tools/player.py <path to Unity.exe>` (Windows)
 
 CI runs the source generator tests and checks the DLL and .meta files. Unity tests run on [GameCI](https://game.ci/docs/github/activation) only when the secrets `UNITY_LICENSE` (the content of the `.ulf` file), `UNITY_EMAIL` and `UNITY_PASSWORD` are set.
 
 ## Documentation
 
-Usage: [guide/](guide/README.md).
-
-Design and internals: [docs/design_ja.md](docs/design_ja.md) (Japanese).
+- [Tutorial](https://doguto.github.io/kodama-cs/tutorial/first-tree)
+- [Reference](https://doguto.github.io/kodama-cs/reference/execution)
+- [Design and internals](docs/design_ja.md) (Japanese)
 
 ## License
 

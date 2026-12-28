@@ -114,7 +114,7 @@ public sealed partial class PickPatrolPoint : SyncActionNode
 }
 ```
 
-`ActionNode` は 1 tick に1つだけ進む. 子を持つノードは `DecoratorNode`・`ControlNode` を継承して作る（[例](guide/nodes_ja.md#decoratornode-と-controlnode)）.
+`ActionNode` は 1 tick に1つだけ進む. 子を持つノードは `DecoratorNode`・`ControlNode` を継承して作る（[例](https://doguto.github.io/kodama-cs/ja/reference/custom-nodes#decoratornode-・-controlnode)）.
 
 ### ツリー定義ファイル
 
@@ -258,6 +258,7 @@ Sandbox/                      テスト用の Unity プロジェクト（パッ�
 bench/                        比較ベンチ
 src/Kodama.SourceGenerator/   Source Generator
 test/                         Source Generator のテスト
+docs/                         ドキュメントのサイト（VitePress）
 tools/                        生成物の検査・IL2CPP での確認
 ```
 
@@ -265,15 +266,16 @@ tools/                        生成物の検査・IL2CPP での確認
 - Source Generator のテスト: `dotnet test kodama-cs.sln`
 - Source Generator（`src/`）を変えたら `python tools/generator.py` で DLL を作り直し、一緒にコミットする
 - Unity を開かずにパッケージへファイルを足したら `python tools/meta.py` で .meta を作る
+- ドキュメントの確認: `docs/` で `npm install && npm run dev`
 - IL2CPP での確認: `python tools/player.py <Unity.exe のパス>`（Windows）
 
 CI は Source Generator のテストと、DLL・.meta の検査を行う. Unity のテストは、Secret に `UNITY_LICENSE`（`.ulf` の中身）・`UNITY_EMAIL`・`UNITY_PASSWORD` があるときだけ [GameCI](https://game.ci/docs/github/activation) で実行する.
 
 ## ドキュメント
 
-使い方は [guide/](guide/README_ja.md).
-
-設計と内部構造は [docs/design_ja.md](docs/design_ja.md).
+- [チュートリアル](https://doguto.github.io/kodama-cs/ja/tutorial/first-tree)
+- [リファレンス](https://doguto.github.io/kodama-cs/ja/reference/execution)
+- [設計と内部構造](docs/design_ja.md)
 
 ## ライセンス
 

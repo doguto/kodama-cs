@@ -163,7 +163,7 @@ Repeats its child while the condition is true.
 | The child succeeds | `Success` if the count is reached. Otherwise evaluates the condition and, if true, enters the child again within the same tick |
 | The child fails | `Failure` |
 
-If the child has no `ActionNode`, [the tick may never end](execution.md#repeating-within-a-tick).
+While the condition stays true, if the child has only `Script` and `SyncActionNode` leaves, the tick never ends and Unity freezes. To repeat forever, use [`KeepRunningUntilFailure`](#keeprunninguntilfailure).
 
 ## Repeat
 
@@ -173,7 +173,7 @@ Repeats while its child succeeds.
 | --- | --- | --- |
 | `cycles` | Required | `Success` after this many successes. Negative values are infinite |
 
-`Failure` as soon as the child fails. The child runs at least once (`0` is the same as `1`). It is entered again within the same tick.
+`Failure` as soon as the child fails. The child runs at least once (`0` is the same as `1`). It is entered again within the same tick. When repeating infinitely, if the child has only `Script` and `SyncActionNode` leaves, the tick never ends and Unity freezes.
 
 ## Retry
 
@@ -183,7 +183,7 @@ Repeats while its child fails.
 | --- | --- | --- |
 | `attempts` | Required | `Failure` after this many failures. Negative values are infinite |
 
-`Success` as soon as the child succeeds. The child runs at least once. It is entered again within the same tick; to leave an interval, put a `Sleep` or `Delay` in the child.
+`Success` as soon as the child succeeds. The child runs at least once. It is entered again within the same tick; to leave an interval, put a `Sleep` or `Delay` in the child. When repeating infinitely, if the child has only `Script` and `SyncActionNode` leaves, the tick never ends and Unity freezes.
 
 `RetryUntilSuccessful` is an alias.
 

@@ -24,42 +24,6 @@ Siblings before the running node, and the decisions of `Sequence`, `Fallback` an
 
 After the root finishes, the tree does nothing and keeps returning `Idle` until `Reset()`.
 
-## One ActionNode per tick
-
-At most one `ActionNode` has `OnTick()` called per tick. When an `ActionNode` finishes and execution moves to the next `ActionNode`, the next one starts on the next tick. This limits the work per tick.
-
-```xml
-<Sequence>
-  <Script code="n := 0"/>
-  <MoveTo goal="1,0,0"/>
-  <Script code="n := 1"/>
-  <MoveTo goal="2,0,0"/>
-</Sequence>
-```
-
-| Tick | What runs |
-| --- | --- |
-| 1 | `n := 0`, the first `MoveTo` |
-| … | The first `MoveTo` |
-| N (the first succeeds) | The first `MoveTo`, `n := 1` |
-| N + 1 | The second `MoveTo` |
-
-| Counted | Not counted |
-| --- | --- |
-| Nodes derived from `ActionNode` | Nodes derived from `SyncActionNode` |
-| `Sleep`, `Wait` | `Script`, `AlwaysSuccess`, `AlwaysFailure` |
-| `Parallel`, `ParallelAll` | Other control nodes, decorators and conditions |
-
-`Parallel` and `ParallelAll` themselves count as one. Inside them, each child is counted separately: at most one per child per tick.
-
-## Repeating within a tick
-
-When the child finishes, `Repeat`, `Retry` and `While` enter it again within the same tick. If the child contains an `ActionNode`, the limit above ends the tick there.
-
-::: danger
-If the count is infinite and the child has only `Script` and `SyncActionNode` leaves, the tick never ends and Unity freezes. To repeat forever, use `KeepRunningUntilFailure`, which waits for the next tick.
-:::
-
 ## Halting
 
 Nodes are halted when:
@@ -69,8 +33,6 @@ Nodes are halted when:
 - `Tree.Halt()` or `Tree.Reset()` is called, or `KodamaRunner` is disabled
 
 Halting goes from the leaf toward the root. An `ActionNode` gets `OnHalt()` if it has returned `Running`. It is not called when the node finished by returning `Success` or `Failure` itself.
-
-If execution moves to another `ActionNode` after a halt, that node starts within the same tick.
 
 ## When While evaluates its condition
 

@@ -163,7 +163,7 @@
 | 子が `Success` | 回数に達していれば `Success`. それ以外は条件を評価し、真なら同じ tick で入り直す |
 | 子が `Failure` | `Failure` |
 
-子が `ActionNode` を含まないと、[tick が終わらないことがある](execution.md#同じ-tick-での繰り返し).
+条件が真のままで、子が `Script` や `SyncActionNode` だけだと、tick が終わらず Unity が固まる. ずっと繰り返すなら [`KeepRunningUntilFailure`](#keeprunninguntilfailure) を使う.
 
 ## Repeat
 
@@ -173,7 +173,7 @@
 | --- | --- | --- |
 | `cycles` | 必須 | この回数 `Success` したら `Success`. 負の値は無限 |
 
-子が `Failure` なら、そこで `Failure`. 子は少なくとも1回実行する（`0` は `1` と同じ）. 入り直しは同じ tick.
+子が `Failure` なら、そこで `Failure`. 子は少なくとも1回実行する（`0` は `1` と同じ）. 入り直しは同じ tick. 無限に繰り返すとき、子が `Script` や `SyncActionNode` だけだと、tick が終わらず Unity が固まる.
 
 ## Retry
 
@@ -183,7 +183,7 @@
 | --- | --- | --- |
 | `attempts` | 必須 | この回数 `Failure` したら `Failure`. 負の値は無限 |
 
-子が `Success` なら、そこで `Success`. 子は少なくとも1回実行する. 入り直しは同じ tick. 間を空けるなら、子の中に `Sleep` や `Delay` を置く.
+子が `Success` なら、そこで `Success`. 子は少なくとも1回実行する. 入り直しは同じ tick. 間を空けるなら、子の中に `Sleep` や `Delay` を置く. 無限に繰り返すとき、子が `Script` や `SyncActionNode` だけだと、tick が終わらず Unity が固まる.
 
 `RetryUntilSuccessful` は別名.
 

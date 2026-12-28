@@ -47,7 +47,7 @@ public sealed partial class MoveTo : ActionNode
 
 - The same node can be entered again, so initialize state in `OnStart()`
 - If cleanup is needed both on finishing and on halting, write it in both `OnTick()` and `OnHalt()`
-- At most one ActionNode runs per tick. See [Execution model](execution.md#one-actionnode-per-tick)
+- At most one ActionNode runs per tick. The next one starts on the next tick
 
 ## SyncActionNode
 

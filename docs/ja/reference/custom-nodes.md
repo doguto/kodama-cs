@@ -47,7 +47,7 @@ public sealed partial class MoveTo : ActionNode
 
 - 同じノードに入り直すこともあるので、状態は `OnStart()` で初期化する
 - 終わったときと中断されたときの両方で後始末が要るなら、`OnTick()` と `OnHalt()` の両方に書く
-- 1 tick に実行される ActionNode は1つまで. [実行モデル](execution.md#_1-tick-に-actionnode-は1つ)
+- 1 tick に実行される ActionNode は1つまで. 次の ActionNode は次の tick に始まる
 
 ## SyncActionNode
 

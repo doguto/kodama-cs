@@ -9,10 +9,25 @@ namespace Kodama.Tests
         static TestTree Parallel(int successThreshold, int failureThreshold, params TestTree[] children) =>
             new TestTree((nodes, maxDepth, indices) => new ParallelNode(successThreshold, failureThreshold, nodes, maxDepth, new Context(new Blackboard(), false), indices), children);
 
+        static TestTree ChainedParallelAll(params TestTree[] children) =>
+            new TestTree((nodes, maxDepth, indices) => new ParallelAllNode(1, nodes, maxDepth, new Context(new Blackboard(), false, true), indices), children);
+
         static TestTree ParallelAll(int failureThreshold, params TestTree[] children) =>
             new TestTree((nodes, maxDepth, indices) => new ParallelAllNode(failureThreshold, nodes, maxDepth, new Context(new Blackboard(), false), indices), children);
 
         static ScriptedAction Returns(Status status) => new ScriptedAction { Behavior = () => status };
+
+        [Test]
+        public void ChainActionsAppliesInsideAndAfterParallel()
+        {
+            var inside = new[] { new ScriptedAction(), new ScriptedAction() };
+            var after = new ScriptedAction();
+            var tree = T(new TestSequence(), ChainedParallelAll(T(new TestSequence(), T(inside[0]), T(inside[1]))), T(after)).Build(true);
+
+            Assert.That(tree.Tick(), Is.EqualTo(Status.Success));
+            Assert.That(inside[1].Ticks, Is.EqualTo(1));
+            Assert.That(after.Ticks, Is.EqualTo(1));
+        }
 
         [Test]
         public void ParallelSucceedsWhenTheSuccessThresholdIsReached()

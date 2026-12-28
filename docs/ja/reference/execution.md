@@ -52,6 +52,12 @@
 
 `Parallel`・`ParallelAll` は、自身が1つと数えられる. 中の子は子ごとに別に数え、子1つにつき 1 tick に1つまで.
 
+### Chain Actions
+
+`KodamaRunner` の `Chain Actions` か `Instantiate` の `chainActions` を有効にすると、上の制限がなくなり、`ActionNode` が終わった tick のうちに次の `ActionNode` が始まる. `Parallel` の中と後も同じ. 弾幕や音楽との同期のように、切り替えの1フレームの遅れが積み重なると困るときに使う.
+
+すぐ終わる `ActionNode` だけを無限に繰り返すと、`Script` と同じように tick が終わらなくなる.
+
 ## 同じ tick での繰り返し
 
 `Repeat`・`Retry`・`While` は、子が終わると同じ tick の中で入り直す. 子に `ActionNode` があれば、上の制限でそこで tick が終わる.

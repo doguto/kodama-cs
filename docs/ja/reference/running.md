@@ -13,6 +13,7 @@
 | `Asset` | 定義ファイル |
 | `Tree Id` | 入口のツリーの id |
 | `Ignore Time Scale` | `Sleep`・`Timeout` などの時間を `Time.timeScale` に関係なく進める |
+| `Chain Actions` | [`ActionNode` が終わった tick のうちに次の `ActionNode` を始める](execution.md#chain-actions) |
 
 | Unity のイベント | 動き |
 | --- | --- |

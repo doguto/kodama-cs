@@ -23,13 +23,13 @@ namespace Kodama.Tests
             this.children = children;
         }
 
-        public Tree Build()
+        public Tree Build(bool chainActions = false)
         {
             var nodes = new Node[Count()];
             var maxDepth = GetDepth();
             var next = 0;
             Fill(nodes, maxDepth, ref next);
-            return new Tree(nodes, maxDepth, new Context(new Blackboard(), false));
+            return new Tree(nodes, maxDepth, new Context(new Blackboard(), false, chainActions));
         }
 
         int Count()

@@ -7,14 +7,18 @@ namespace Kodama
         // 自作のノードから見えると、ポートを通さずに読み書きできてしまう
         internal readonly Blackboard Blackboard;
 
+        // ActionNode が終わったら、同じ tick のうちに次の ActionNode へ進む
+        internal readonly bool ChainActions;
+
         readonly bool ignoreTimeScale;
         double now;
         bool hasNow;
 
-        internal Context(Blackboard blackboard, bool ignoreTimeScale)
+        internal Context(Blackboard blackboard, bool ignoreTimeScale, bool chainActions = false)
         {
             Blackboard = blackboard;
             this.ignoreTimeScale = ignoreTimeScale;
+            ChainActions = chainActions;
         }
 
         // 秒. 時計は tick ごとに、読まれたときだけ1回読む

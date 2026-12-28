@@ -256,7 +256,7 @@ var tree = template.Instantiate(blackboard, injectTable);
 | Running | 返せる | 返さない | 返さない | 子を積む・留まる |
 | 1 tick に1つの制限 | 対象 | 対象外 | 対象外 | 対象外 |
 
-Unity では 1 tick がおおむね1フレームなので、「Action の切り替えは1フレームに1回」.
+Unity では 1 tick がおおむね1フレームなので、「Action の切り替えは1フレームに1回」. この遅れが積み重なると困るツリー（弾幕・音楽との同期など）のために、`Instantiate` の `chainActions` で個体ごとに制限を外せる.
 
 ### 例
 

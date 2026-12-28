@@ -54,7 +54,7 @@ public readonly struct Location
 ```csharp
 public sealed class TreeTemplate
 {
-    public Tree Instantiate(Blackboard blackboard, InjectTable injectTable, bool ignoreTimeScale = false);
+    public Tree Instantiate(Blackboard blackboard, InjectTable injectTable, bool ignoreTimeScale = false, bool chainActions = false);
 }
 ```
 
@@ -110,7 +110,7 @@ public sealed class KodamaRunner : MonoBehaviour
 }
 ```
 
-`Asset`, `Tree Id` and `Ignore Time Scale` can only be set in the Inspector. To specify them from code, use `KodamaBuilder`.
+`Asset`, `Tree Id`, `Ignore Time Scale` and `Chain Actions` can only be set in the Inspector. To specify them from code, use `KodamaBuilder`.
 
 ### KodamaTickGroup
 

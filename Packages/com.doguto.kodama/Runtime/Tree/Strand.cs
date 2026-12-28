@@ -25,16 +25,18 @@ namespace Kodama
         int unwatchedCount;
 
         readonly Blackboard blackboard;
+        readonly bool chainActions;
         uint checkedVersion;
 
         // Start されてまだ積んでいない根. 入る前に Check されないよう、Start では積まない
         const int NoRoot = -1;
         int pendingRoot = NoRoot;
 
-        internal Strand(Node[] nodes, int maxDepth, Blackboard blackboard)
+        internal Strand(Node[] nodes, int maxDepth, Context context)
         {
             this.nodes = nodes;
-            this.blackboard = blackboard;
+            blackboard = context.Blackboard;
+            chainActions = context.ChainActions;
             path = new int[maxDepth];
             checkpoints = new int[maxDepth];
         }
@@ -106,7 +108,7 @@ namespace Kodama
                     if (node.UsesActionSlot)
                     {
                         // 次の tick に先端として Tick する
-                        if (isActionTicked) return Status.Running;
+                        if (isActionTicked && !chainActions) return Status.Running;
                         isActionTicked = true;
                     }
 

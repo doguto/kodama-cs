@@ -27,7 +27,7 @@ namespace Kodama
                 node.context = context;
             }
 
-            main = new Strand(nodes, maxDepth, context.Blackboard);
+            main = new Strand(nodes, maxDepth, context);
             main.Start(0);
         }
 

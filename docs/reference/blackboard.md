@@ -134,26 +134,4 @@ If a key read by a `While` condition holds your own struct, implement `IEquatabl
 
 ## Saving and loading
 
-Save the keys you need with `Get`, and restore them with `Set` after loading, before creating the tree. The running position cannot be saved; after loading, the tree starts from the root. Keep progress in a key too, and skip finished steps with `If`.
-
-```xml
-<Kodama>
-  <Tree id="Tutorial">
-    <Variable name="step" type="int" initial_value="0"/>
-    <Sequence>
-      <If if="step == 0">
-        <Sequence>
-          <SubTree id="TeachMove"/>
-          <Script code="step := 1"/>
-        </Sequence>
-      </If>
-      <If if="step == 1">
-        <Sequence>
-          <SubTree id="TeachAttack"/>
-          <Script code="step := 2"/>
-        </Sequence>
-      </If>
-    </Sequence>
-  </Tree>
-</Kodama>
-```
+Save the keys you need with `Get`, and restore them with `Set` after loading, before creating the tree. The running position cannot be saved; after loading, the tree starts from the root.

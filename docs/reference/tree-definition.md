@@ -120,7 +120,7 @@ For keys connected by an argument, `initial_value` of the called tree's `<Variab
     <SubTree id="Aim" target="{@player}"/>
   </Tree>
   <Tree id="Aim">
-    <Shoot target="{target}"/>
+    <Attack target="{target}"/>
   </Tree>
 </Kodama>
 ```

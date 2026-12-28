@@ -81,8 +81,8 @@ A condition that returns true or false from `Evaluate()`. Only `In` ports are al
 using Kodama;
 using UnityEngine;
 
-[KodamaNode("CanSee")]
-public sealed partial class CanSee : ScriptFunction
+[KodamaNode("IsInRange")]
+public sealed partial class IsInRange : ScriptFunction
 {
     [Port] In<Transform> target;
     [Port] In<float> range;
@@ -103,7 +103,7 @@ While the child of a `While` is running, a `ScriptFunction` whose result depends
 - `Evaluate()` uses only `Value` of `In`, constants, local variables, built-in operators and `System.Math` / `System.MathF`
 - The class has no members other than `Evaluate()` and private fields
 
-Functions that read `[KodamaInject]`, `Context` or the content of objects such as `Transform` (including `CanSee` above) are evaluated every tick. The result is the same either way; only the speed differs.
+Functions that read `[KodamaInject]`, `Context` or the content of objects such as `Transform` (including `IsInRange` above) are evaluated every tick. The result is the same either way; only the speed differs.
 
 ## [KodamaInject]
 

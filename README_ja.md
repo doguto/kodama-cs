@@ -273,7 +273,7 @@ CI は Source Generator のテストと、DLL・.meta の検査を行う. Unity 
 
 ## ドキュメント
 
-- [チュートリアル](https://doguto.github.io/kodama-cs/ja/tutorial/first-tree)
+- [チュートリアル](https://doguto.github.io/kodama-cs/ja/tutorial/installation)
 - [リファレンス](https://doguto.github.io/kodama-cs/ja/reference/execution)
 - [設計と内部構造](docs/design_ja.md)
 

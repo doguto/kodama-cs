@@ -93,7 +93,7 @@ x := 1; y += 2
 自作の条件は `名前(ポート: 値, ...)` で呼ぶ. 結果は bool.
 
 ```xml
-<While if="!CanSee(target: player, range: 15.0)">
+<While if="!IsInRange(target: player, range: 15.0)">
   <SubTree id="Patrol"/>
 </While>
 ```

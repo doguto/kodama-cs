@@ -45,14 +45,14 @@ Wrap a tree that should run forever in `KeepRunningUntilFailure` and `ForceSucce
 using Kodama;
 using UnityEngine;
 
-public sealed class Guard : MonoBehaviour
+public sealed class Enemy : MonoBehaviour
 {
     [SerializeField] KodamaTreeAsset asset;
     Kodama.Tree tree;
 
     void Start()
     {
-        var template = KodamaBuilder.Build(asset, "Guard");
+        var template = KodamaBuilder.Build(asset, "Enemy");
         tree = template.Instantiate(new Blackboard(), new InjectTable().Add(transform));
     }
 
@@ -83,17 +83,53 @@ For object pooling, call `Halt()` when returning an agent, and set the Blackboar
 `Add` a tree created with `Instantiate`, and it is ticked every frame in the order added.
 
 ```csharp
-group.Add(tree);
+using System.Collections.Generic;
+using Kodama;
+using UnityEngine;
 
-// Before destroying the GameObject
-group.Remove(tree);
-tree.Halt();
+[RequireComponent(typeof(KodamaTickGroup))]
+public sealed class EnemySpawner : MonoBehaviour
+{
+    [SerializeField] KodamaTreeAsset asset;
+    [SerializeField] Transform prefab;
+    [SerializeField] Transform player;
+
+    readonly Dictionary<Transform, Kodama.Tree> trees = new Dictionary<Transform, Kodama.Tree>();
+    KodamaTickGroup group;
+    TreeTemplate template;
+
+    void Awake()
+    {
+        group = GetComponent<KodamaTickGroup>();
+        template = KodamaBuilder.Build(asset, "Enemy");
+    }
+
+    public Transform Spawn(Vector3 position)
+    {
+        var enemy = Instantiate(prefab, position, Quaternion.identity);
+        var blackboard = new Blackboard();
+        blackboard.Set("player", player);
+
+        var tree = template.Instantiate(blackboard, new InjectTable().Add(enemy));
+        trees.Add(enemy, tree);
+        group.Add(tree);
+        return enemy;
+    }
+
+    public void Despawn(Transform enemy)
+    {
+        trees.Remove(enemy, out var tree);
+        group.Remove(tree);
+        tree.Halt();
+        Destroy(enemy.gameObject);
+    }
+}
 ```
 
-- `Remove` does not halt. Also call `Halt()` to stop the tree
+- `Remove` does not halt. Before destroying a GameObject, remove its tree and call `Halt()`
+- Do not put `KodamaRunner` on the prefab. Adding the tree of a runner makes it advance twice per frame
 - A tree added during a tick runs from the next frame. A removed tree does not run from that frame on
 - If one tree throws an exception, the others continue
-- Do not add the tree of a `KodamaRunner`. The runner ticks it too, so it would advance twice per frame
 
 ## XML that is not an asset
 

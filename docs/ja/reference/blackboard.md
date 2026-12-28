@@ -134,26 +134,4 @@ var isDone = runner.Blackboard.Get<bool>("done");
 
 ## セーブとロード
 
-必要なキーを `Get` で保存し、ロード後、ツリーを作る前に `Set` で戻す. 実行中の位置は保存できず、ロード後は根から始まる. 進み具合もキーに持たせ、済んだ段階は `If` で飛ばす.
-
-```xml
-<Kodama>
-  <Tree id="Tutorial">
-    <Variable name="step" type="int" initial_value="0"/>
-    <Sequence>
-      <If if="step == 0">
-        <Sequence>
-          <SubTree id="TeachMove"/>
-          <Script code="step := 1"/>
-        </Sequence>
-      </If>
-      <If if="step == 1">
-        <Sequence>
-          <SubTree id="TeachAttack"/>
-          <Script code="step := 2"/>
-        </Sequence>
-      </If>
-    </Sequence>
-  </Tree>
-</Kodama>
-```
+必要なキーを `Get` で保存し、ロード後、ツリーを作る前に `Set` で戻す. 実行中の位置は保存できず、ロード後は根から始まる.

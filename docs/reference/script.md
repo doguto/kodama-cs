@@ -93,7 +93,7 @@ A key with no port and no `<Variable>` gets its type from the values assigned wi
 Call your own conditions as `Name(port: value, ...)`. The result is bool.
 
 ```xml
-<While if="!CanSee(target: player, range: 15.0)">
+<While if="!IsInRange(target: player, range: 15.0)">
   <SubTree id="Patrol"/>
 </While>
 ```

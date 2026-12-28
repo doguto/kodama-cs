@@ -120,7 +120,7 @@
     <SubTree id="Aim" target="{@player}"/>
   </Tree>
   <Tree id="Aim">
-    <Shoot target="{target}"/>
+    <Attack target="{target}"/>
   </Tree>
 </Kodama>
 ```

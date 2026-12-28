@@ -53,7 +53,7 @@ Tries its children in order. `Success` as soon as one succeeds; `Failure` if all
 </Fallback>
 ```
 
-It does not go back even if the condition of an earlier child becomes true later. To switch by priority, [wrap each child in `While`](../tutorial/chase.md#switch-between-them).
+It does not go back even if the condition of an earlier child becomes true later. To switch by priority, [wrap each child in `While`](../tutorial/enemy-ai.md#step-5-chase).
 
 ## Parallel
 
@@ -97,7 +97,7 @@ Evaluates the condition on entry and runs the first child if true, the second if
 
 ```xml
 <IfElse if="ammo &gt; 0">
-  <Shoot target="{player}"/>
+  <Attack target="{player}"/>
   <Reload/>
 </IfElse>
 ```

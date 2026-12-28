@@ -273,7 +273,7 @@ CI runs the source generator tests and checks the DLL and .meta files. Unity tes
 
 ## Documentation
 
-- [Tutorial](https://doguto.github.io/kodama-cs/tutorial/first-tree)
+- [Tutorial](https://doguto.github.io/kodama-cs/tutorial/installation)
 - [Reference](https://doguto.github.io/kodama-cs/reference/execution)
 - [Design and internals](docs/design_ja.md) (Japanese)
 

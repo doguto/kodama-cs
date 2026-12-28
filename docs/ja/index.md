@@ -6,7 +6,7 @@ hero:
   actions:
     - theme: brand
       text: チュートリアル
-      link: /ja/tutorial/first-tree
+      link: /ja/tutorial/installation
     - theme: alt
       text: リファレンス
       link: /ja/reference/execution

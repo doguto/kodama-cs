@@ -53,7 +53,7 @@
 </Fallback>
 ```
 
-前の子の条件が後から真になっても戻らない. 優先順位で切り替えるには、[それぞれを `While` で囲む](../tutorial/chase.md#切り替える).
+前の子の条件が後から真になっても戻らない. 優先順位で切り替えるには、[それぞれを `While` で囲む](../tutorial/enemy-ai.md#step-5-追跡する).
 
 ## Parallel
 
@@ -97,7 +97,7 @@
 
 ```xml
 <IfElse if="ammo &gt; 0">
-  <Shoot target="{player}"/>
+  <Attack target="{player}"/>
   <Reload/>
 </IfElse>
 ```

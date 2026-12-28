@@ -81,8 +81,8 @@ public sealed partial class PickPatrolPoint : SyncActionNode
 using Kodama;
 using UnityEngine;
 
-[KodamaNode("CanSee")]
-public sealed partial class CanSee : ScriptFunction
+[KodamaNode("IsInRange")]
+public sealed partial class IsInRange : ScriptFunction
 {
     [Port] In<Transform> target;
     [Port] In<float> range;
@@ -103,7 +103,7 @@ public sealed partial class CanSee : ScriptFunction
 - `Evaluate()` が使うのは、`In` の `Value`・定数・ローカル変数・組み込みの演算子・`System.Math` / `System.MathF` だけ
 - クラスに、`Evaluate()` と private なフィールド以外のメンバーがない
 
-`[KodamaInject]`・`Context`・`Transform` などの中身を読むもの（上の `CanSee` も）は、毎 tick 評価される. どちらでも結果は同じで、違うのは速さだけ.
+`[KodamaInject]`・`Context`・`Transform` などの中身を読むもの（上の `IsInRange` も）は、毎 tick 評価される. どちらでも結果は同じで、違うのは速さだけ.
 
 ## [KodamaInject]
 

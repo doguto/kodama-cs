@@ -4,13 +4,8 @@ import { defineConfig } from 'vitepress'
 type Page = [path: string, en: string, ja: string]
 
 const tutorial: Page[] = [
-  ['first-tree', 'Your first tree', '最初のツリー'],
-  ['patrol', 'Patrolling', '見回り'],
-  ['chase', 'Chasing the player', '見つけたら追いかける'],
-  ['attack', 'Counting ammo', '弾数を数える'],
-  ['subtree', 'Splitting the tree', 'ツリーを分ける'],
-  ['debug', 'Watching and fixing', '見る・直す'],
-  ['spawn', 'Spawning many', 'たくさん出す'],
+  ['installation', 'Installation', 'インストール'],
+  ['enemy-ai', 'Build an enemy AI', '敵AIを作る'],
 ]
 
 const reference: Page[] = [
@@ -36,7 +31,7 @@ function createTheme(isJapanese: boolean) {
 
   return {
     nav: [
-      { text: tutorialText, link: `${root}/tutorial/first-tree`, activeMatch: `^${root}/tutorial/` },
+      { text: tutorialText, link: `${root}/tutorial/installation`, activeMatch: `^${root}/tutorial/` },
       { text: referenceText, link: `${root}/reference/execution`, activeMatch: `^${root}/reference/` },
     ],
     sidebar: [

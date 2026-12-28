@@ -45,14 +45,14 @@
 using Kodama;
 using UnityEngine;
 
-public sealed class Guard : MonoBehaviour
+public sealed class Enemy : MonoBehaviour
 {
     [SerializeField] KodamaTreeAsset asset;
     Kodama.Tree tree;
 
     void Start()
     {
-        var template = KodamaBuilder.Build(asset, "Guard");
+        var template = KodamaBuilder.Build(asset, "Enemy");
         tree = template.Instantiate(new Blackboard(), new InjectTable().Add(transform));
     }
 
@@ -83,17 +83,53 @@ public sealed class Guard : MonoBehaviour
 `Instantiate` で作ったツリーを `Add` すると、毎フレーム、足した順に tick する.
 
 ```csharp
-group.Add(tree);
+using System.Collections.Generic;
+using Kodama;
+using UnityEngine;
 
-// GameObject を破棄する前に
-group.Remove(tree);
-tree.Halt();
+[RequireComponent(typeof(KodamaTickGroup))]
+public sealed class EnemySpawner : MonoBehaviour
+{
+    [SerializeField] KodamaTreeAsset asset;
+    [SerializeField] Transform prefab;
+    [SerializeField] Transform player;
+
+    readonly Dictionary<Transform, Kodama.Tree> trees = new Dictionary<Transform, Kodama.Tree>();
+    KodamaTickGroup group;
+    TreeTemplate template;
+
+    void Awake()
+    {
+        group = GetComponent<KodamaTickGroup>();
+        template = KodamaBuilder.Build(asset, "Enemy");
+    }
+
+    public Transform Spawn(Vector3 position)
+    {
+        var enemy = Instantiate(prefab, position, Quaternion.identity);
+        var blackboard = new Blackboard();
+        blackboard.Set("player", player);
+
+        var tree = template.Instantiate(blackboard, new InjectTable().Add(enemy));
+        trees.Add(enemy, tree);
+        group.Add(tree);
+        return enemy;
+    }
+
+    public void Despawn(Transform enemy)
+    {
+        trees.Remove(enemy, out var tree);
+        group.Remove(tree);
+        tree.Halt();
+        Destroy(enemy.gameObject);
+    }
+}
 ```
 
-- `Remove` は中断しない. 止めるなら `Halt()` も呼ぶ
+- `Remove` は中断しない. GameObject を破棄するときは、外して `Halt()` してから
+- Prefab に `KodamaRunner` は付けない. `KodamaRunner` のツリーを `Add` すると、1フレームに2回進む
 - tick 中に足したツリーは次のフレームから動く. 外したツリーはそのフレームから動かない
 - 1つのツリーが例外を投げても、残りのツリーは続ける
-- `KodamaRunner` のツリーは入れない. Runner も tick するので、1フレームに2回進む
 
 ## アセット以外の XML
 

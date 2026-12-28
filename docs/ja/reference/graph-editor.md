@@ -1,7 +1,5 @@
 # グラフエディタ
 
-[English](graph_editor.md) | 日本語
-
 `.kodama.xml` をノードグラフで編集するウィンドウ. 保存先は XML のままで、手で書いたファイルも開ける. 変えた所以外のテキストは、空白やコメントも含めてそのまま残る.
 
 `Tools > Kodama > Graph Editor` か、定義ファイルの右クリックの `Open in Kodama Graph` で開く.

@@ -1,7 +1,5 @@
 # Graph editor
 
-English | [日本語](graph_editor_ja.md)
-
 A window for editing `.kodama.xml` as a node graph. It still saves to XML, and files written by hand can be opened too. Text other than what you changed is kept as is, including whitespace and comments.
 
 Open it with `Tools > Kodama > Graph Editor`, or right-click a definition file and choose `Open in Kodama Graph`.

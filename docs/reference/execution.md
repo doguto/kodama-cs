@@ -52,6 +52,12 @@ At most one `ActionNode` has `OnTick()` called per tick. When an `ActionNode` fi
 
 `Parallel` and `ParallelAll` themselves count as one. Inside them, each child is counted separately: at most one per child per tick.
 
+### Chain Actions
+
+With `Chain Actions` on `KodamaRunner`, or `chainActions` on `Instantiate`, the limit above is lifted: the next `ActionNode` starts in the tick the previous one finished. This also applies inside and after `Parallel`. Use it when one-frame delays between actions must not add up, as in bullet patterns or music sync.
+
+Repeating only `ActionNode`s that finish immediately, forever, then never ends the tick, just like `Script`.
+
 ## Repeating within a tick
 
 When the child finishes, `Repeat`, `Retry` and `While` enter it again within the same tick. If the child contains an `ActionNode`, the limit above ends the tick there.

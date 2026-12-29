@@ -48,6 +48,27 @@ namespace Kodama.Tests
         }
 
         [Test]
+        public void ChainActionsStartsTheNextActionInTheSameTick()
+        {
+            var count = 0;
+            var first = new ScriptedAction { Behavior = () => ++count < 3 ? Status.Running : Status.Success };
+            var second = new ScriptedAction { Behavior = () => Status.Running };
+            var tree = T(new TestSequence(), T(first), T(second)).Build(true);
+
+            tree.Tick();
+            tree.Tick();
+            Assert.That(second.Starts, Is.EqualTo(0));
+
+            Assert.That(tree.Tick(), Is.EqualTo(Status.Running));
+            Assert.That(first.Ticks, Is.EqualTo(3));
+            Assert.That(second.Ticks, Is.EqualTo(1));
+
+            tree.Tick();
+            Assert.That(second.Starts, Is.EqualTo(1));
+            Assert.That(second.Ticks, Is.EqualTo(2));
+        }
+
+        [Test]
         public void PushedActionIsNotHaltedBeforeItStarts()
         {
             var second = new ScriptedAction();

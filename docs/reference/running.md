@@ -13,6 +13,7 @@
 | `Asset` | Definition file |
 | `Tree Id` | Id of the entry tree |
 | `Ignore Time Scale` | Time for `Sleep`, `Timeout` and so on advances regardless of `Time.timeScale` |
+| `Chain Actions` | [Starts the next `ActionNode` in the tick the previous one finished](execution.md#chain-actions) |
 
 | Unity event | Behavior |
 | --- | --- |

@@ -15,7 +15,7 @@ namespace Kodama
             strands = new Strand[children.Length];
             for (var position = 0; position < strands.Length; position++)
             {
-                strands[position] = new Strand(nodes, maxDepth, context.Blackboard);
+                strands[position] = new Strand(nodes, maxDepth, context);
             }
 
             results = new Status[children.Length];
